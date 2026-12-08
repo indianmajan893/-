@@ -1,0 +1,773 @@
+
+/* =====================================
+   インディアン麻雀
+   高級麻雀ラウンジ デザイン
+===================================== */
+
+:root {
+  --bg: #102b25;
+  --bg-light: #183a30;
+  --panel: #20453a;
+  --panel-dark: #18382f;
+  --gold: #e9c878;
+  --gold-light: #f5dfa2;
+  --gold-dark: #a98742;
+  --cream: #f6e9ce;
+  --text: #fffaf0;
+  --muted: #c5d0c7;
+  --red: #a84c43;
+  --border: rgba(233,200,120,.32);
+  --shadow: 0 12px 32px rgba(0,0,0,.25);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 20px 14px 35px;
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      ellipse at top,
+      #285344 0%,
+      #102b25 48%,
+      #091b17 100%
+    );
+  color: var(--text);
+  font-family:
+    "Yu Gothic",
+    "Hiragino Kaku Gothic ProN",
+    "Meiryo",
+    sans-serif;
+  line-height: 1.6;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  transition:
+    transform .18s ease,
+    box-shadow .18s ease,
+    background .18s ease;
+}
+
+button:active {
+  transform: scale(.98);
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 650px;
+  margin: 0 auto;
+}
+
+/* ヘッダー */
+
+.main-header {
+  text-align: center;
+  padding: 20px 10px 28px;
+}
+
+.header-ornament {
+  color: var(--gold);
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.brand-subtitle {
+  color: var(--gold-light);
+  font-size: 12px;
+  letter-spacing: 4px;
+}
+
+.main-header h1 {
+  color: var(--gold-light);
+  font-size: clamp(25px, 6vw, 36px);
+  letter-spacing: 3px;
+  margin: 10px 0;
+  text-shadow: 0 3px 15px rgba(233,200,120,.25);
+}
+
+.header-line {
+  height: 1px;
+  width: 140px;
+  margin: 15px auto;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--gold),
+    transparent
+  );
+}
+
+.header-caption {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+
+/* パネル */
+
+.panel {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(36,78,63,.98),
+      rgba(20,54,44,.98)
+    );
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px;
+  margin: 16px 0;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+.panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(245,223,162,.65),
+    transparent
+  );
+}
+
+/* 見出し */
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.section-heading h2 {
+  color: var(--gold-light);
+  font-size: 19px;
+  margin: 0;
+  letter-spacing: 1px;
+}
+
+.heading-icon {
+  font-size: 21px;
+}
+
+/* ルール */
+
+.rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.rule-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  background: rgba(8,28,22,.25);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.rule-item span {
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: bold;
+  min-width: 22px;
+}
+
+.rule-item p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: left;
+}
+
+/* 入力 */
+
+.field-label {
+  display: block;
+  text-align: left;
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--gold-light);
+  margin: 17px 0 6px;
+}
+
+.luxury-input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #102b25;
+  color: white;
+  outline: none;
+  margin-bottom: 8px;
+}
+
+.luxury-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(233,200,120,.12);
+}
+
+.luxury-input option {
+  background: #183a30;
+  color: white;
+}
+
+/* ボタン */
+
+.gold-button,
+.outline-button,
+.small-gold-button,
+.danger-button {
+  width: 100%;
+  min-height: 49px;
+  border-radius: 10px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  margin-top: 13px;
+}
+
+.gold-button {
+  color: #302514;
+  background: linear-gradient(
+    135deg,
+    #f6dfa2,
+    #d9b45e,
+    #f1d38a
+  );
+  border: 1px solid #f7e4b3;
+  box-shadow: 0 4px 12px rgba(0,0,0,.2);
+}
+
+.gold-button:hover:not(:disabled) {
+  box-shadow: 0 5px 20px rgba(233,200,120,.25);
+}
+
+.outline-button {
+  background: transparent;
+  border: 1px solid var(--gold);
+  color: var(--gold-light);
+}
+
+.outline-button:hover:not(:disabled) {
+  background: rgba(233,200,120,.1);
+}
+
+.small-gold-button {
+  width: auto;
+  min-height: 38px;
+  padding: 7px 18px;
+  color: #302514;
+  background: var(--gold);
+  border: none;
+  font-size: 13px;
+}
+
+.danger-button {
+  background: linear-gradient(135deg,#a84c43,#78332d);
+  color: white;
+  border: 1px solid #d18a76;
+}
+
+.divider-label {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 25px 0;
+}
+
+.divider-label span {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.sub-heading {
+  color: var(--gold-light);
+  font-size: 16px;
+}
+
+/* 補足 */
+
+.small-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 12px 0;
+  line-height: 1.7;
+}
+
+.host-label {
+  display: inline-block;
+  background: rgba(233,200,120,.13);
+  border: 1px solid var(--gold-dark);
+  color: var(--gold-light);
+  border-radius: 30px;
+  padding: 4px 12px;
+  font-size: 11px;
+  margin-bottom: 12px;
+}
+
+/* ルーム情報 */
+
+.room-panel {
+  text-align: center;
+}
+
+.room-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.room-label {
+  color: var(--gold-light);
+  font-size: 13px;
+}
+
+.connection-badge {
+  font-size: 11px;
+  color: #a9e5b5;
+  border: 1px solid #609d72;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.room-number {
+  font-size: clamp(34px,9vw,48px);
+  color: var(--gold-light);
+  font-weight: bold;
+  letter-spacing: 7px;
+  margin: 12px 0;
+  text-shadow: 0 3px 15px rgba(233,200,120,.25);
+}
+
+.divider-gold {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--gold-dark),
+    transparent
+  );
+  margin: 22px 0;
+}
+
+.game-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 10px;
+}
+
+.info-tile {
+  background: rgba(8,28,22,.35);
+  border: 1px solid rgba(233,200,120,.16);
+  padding: 14px 8px;
+  border-radius: 10px;
+}
+
+.info-tile span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.info-tile strong {
+  display: block;
+  color: var(--gold-light);
+  font-size: 18px;
+  margin-top: 5px;
+}
+
+/* 設定 */
+
+.settings-inner {
+  background: rgba(8,28,22,.22);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.ng-editor,
+.ng-display {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+  margin-top: 15px;
+}
+
+.ng-item {
+  background: var(--cream);
+  color: #382a16;
+  border-radius: 9px;
+  padding: 11px 6px;
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.ng-item select {
+  display: block;
+  width: 90%;
+  margin: 7px auto 0;
+  border: 1px solid #d4c3a2;
+  border-radius: 6px;
+  background: white;
+  color: #382a16;
+  padding: 7px;
+}
+
+.total-count {
+  font-size: 22px;
+  font-weight: bold;
+  color: var(--gold-light);
+  text-align: center;
+  margin: 18px 0 8px;
+}
+
+.total-valid {
+  color: #8be0a4;
+}
+
+.total-invalid {
+  color: #ff9990;
+}
+
+.setting-message {
+  color: var(--gold-light);
+  font-size: 12px;
+  min-height: 20px;
+}
+
+/* 切り替えスイッチ */
+
+.toggle-setting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: rgba(8,28,22,.3);
+  border: 1px solid var(--border);
+  padding: 14px;
+  border-radius: 11px;
+  margin-top: 15px;
+}
+
+.toggle-setting strong {
+  display: block;
+  color: var(--gold-light);
+  font-size: 14px;
+}
+
+.toggle-setting p {
+  color: var(--muted);
+  font-size: 11px;
+  margin: 5px 0 0;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 27px;
+  flex-shrink: 0;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-slider {
+  position: absolute;
+  inset: 0;
+  background: #65756c;
+  border-radius: 30px;
+  cursor: pointer;
+  transition: .25s;
+}
+
+.switch-slider::before {
+  content: "";
+  position: absolute;
+  width: 19px;
+  height: 19px;
+  left: 4px;
+  top: 4px;
+  background: white;
+  border-radius: 50%;
+  transition: .25s;
+}
+
+.switch input:checked + .switch-slider {
+  background: var(--gold-dark);
+}
+
+.switch input:checked + .switch-slider::before {
+  transform: translateX(21px);
+}
+
+/* プレイヤー */
+
+.players-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.player-card {
+  background: var(--cream);
+  color: #382a16;
+  padding: 15px;
+  border-radius: 11px;
+  text-align: center;
+  box-shadow: 0 3px 8px rgba(0,0,0,.12);
+}
+
+.player-name {
+  font-weight: bold;
+  font-size: 15px;
+}
+
+.player-role {
+  color: #8a713e;
+  font-size: 11px;
+  margin-left: 5px;
+}
+
+.player-card .card-value {
+  font-size: 21px;
+  margin-top: 9px;
+  font-weight: bold;
+}
+
+.player-card.card-hidden {
+  background: linear-gradient(145deg,#304b86,#1e315f);
+  color: white;
+  border: 1px solid #8da4df;
+}
+
+.status-message {
+  color: var(--gold-light);
+  font-size: 13px;
+  text-align: center;
+  white-space: pre-wrap;
+  line-height: 1.7;
+  margin-top: 20px;
+}
+
+/* 自分のカード */
+
+.my-card {
+  border-radius: 15px;
+  min-height: 165px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  text-align: center;
+}
+
+.my-card:not(.hidden-card) {
+  background: linear-gradient(145deg,#f8e8c7,#e8d0a1);
+  color: #382a16;
+  border: 2px solid var(--gold);
+  box-shadow: inset 0 0 0 5px rgba(169,135,66,.13);
+}
+
+.hidden-card {
+  background: linear-gradient(145deg,#304b86,#1e315f);
+  border: 2px solid #8da4df;
+  color: white;
+}
+
+.my-card strong {
+  font-size: 29px;
+  margin: 10px 0;
+}
+
+.card-decoration {
+  color: var(--gold-dark);
+  font-size: 17px;
+}
+
+.card-subtitle {
+  font-size: 11px;
+  opacity: .75;
+}
+
+.exchange-area {
+  text-align: center;
+  margin-top: 15px;
+}
+
+.exchange-area p {
+  color: var(--gold-light);
+  font-size: 12px;
+}
+
+/* 半荘終了 */
+
+.half-finish-area {
+  background: rgba(120,40,35,.16);
+  border: 1px solid rgba(210,110,90,.4);
+  padding: 15px;
+  border-radius: 12px;
+  margin-top: 15px;
+}
+
+.finish-description strong {
+  color: #ffc0a9;
+  font-size: 17px;
+}
+
+.finish-description p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* フッター */
+
+.main-footer {
+  text-align: center;
+  padding: 25px 10px;
+  color: var(--muted);
+}
+
+.main-footer p {
+  color: var(--gold-light);
+  font-size: 14px;
+  letter-spacing: 2px;
+}
+
+.main-footer span {
+  font-size: 11px;
+}
+
+.footer-line {
+  width: 100px;
+  height: 1px;
+  margin: auto;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--gold),
+    transparent
+  );
+}
+
+/* 通知 */
+
+.toast {
+  position: fixed;
+  z-index: 1000;
+  left: 50%;
+  bottom: 25px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 30px);
+  background: #f6e4bb;
+  color: #382a16;
+  padding: 13px 20px;
+  border-radius: 10px;
+  box-shadow: 0 5px 25px rgba(0,0,0,.35);
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* スマホ対応 */
+
+@media(max-width:480px) {
+
+  body {
+    padding: 10px 9px 25px;
+  }
+
+  .panel {
+    padding: 17px;
+    margin: 12px 0;
+    border-radius: 15px;
+  }
+
+  .main-header {
+    padding: 15px 5px 20px;
+  }
+
+  .main-header h1 {
+    letter-spacing: 1px;
+  }
+
+  .section-heading h2 {
+    font-size: 17px;
+  }
+
+  .ng-editor,
+  .ng-display {
+    gap: 7px;
+  }
+
+  .ng-item {
+    font-size: 12px;
+  }
+
+  .rule-item {
+    padding: 10px;
+  }
+
+  .room-number {
+    letter-spacing: 5px;
+  }
+
+  .toggle-setting {
+    padding: 11px;
+  }
+
+}
+
+@media(max-width:340px) {
+
+  .ng-editor,
+  .ng-display {
+    grid-template-columns: 1fr;
+  }
+
+  .game-info-grid {
+    gap: 6px;
+  }
+
+}
