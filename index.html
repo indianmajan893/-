@@ -7,146 +7,414 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-*{box-sizing:border-box}
+/* =====================================
+   INDIAN MAHJONG
+   LUXURY MAHJONG LOUNGE DESIGN
+===================================== */
 
-body{
-  margin:0;padding:18px;
-  background:#102b25;color:white;
-  font-family:sans-serif;text-align:center;
+:root {
+  --bg: #071d19;
+  --bg-light: #102c25;
+  --panel: rgba(21, 53, 44, .94);
+  --panel-light: #1c4035;
+  --gold: #d9bd78;
+  --gold-light: #f2dda5;
+  --gold-dark: #a88a4c;
+  --text: #f5f0e4;
+  --muted: #a9b9ae;
+  --border: rgba(217,189,120,.28);
+  --card: #f4e8ca;
+  --card-text: #382c1c;
 }
 
-h1{color:#e9c878;font-size:28px}
-h2{color:#f3d991}
-
-.panel{
-  background:#20453a;border-radius:15px;
-  padding:18px;margin:16px auto;
-  max-width:480px;
+* {
+  box-sizing: border-box;
 }
 
-input,select,button{
-  padding:13px;border-radius:9px;
-  border:0;margin:6px;font-size:16px;
+body {
+  margin: 0;
+  padding: 24px 15px 45px;
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      #234b3c 0%,
+      #102b24 42%,
+      #061713 100%
+    );
+  color: var(--text);
+  font-family:
+    "Noto Sans JP",
+    "Yu Gothic",
+    sans-serif;
+  text-align: center;
 }
 
-input{width:85%}
+/* タイトル */
 
-button{
-  background:#e9c878;color:#222;
-  font-weight:bold;cursor:pointer;
+h1 {
+  color: var(--gold-light);
+  font-family: serif;
+  font-size: clamp(27px, 6vw, 38px);
+  letter-spacing: 5px;
+  margin: 24px 0 32px;
+  text-shadow: 0 2px 18px rgba(217,189,120,.3);
 }
 
-button:disabled{opacity:.4;cursor:not-allowed}
-.secondary{background:#ddd}
-
-.card{
-  background:#f6e4bb;color:#382a16;
-  padding:17px;border-radius:12px;
-  margin:12px 0;font-weight:bold;
+h2 {
+  color: var(--gold);
+  font-family: serif;
+  font-size: 21px;
+  letter-spacing: 2px;
+  margin: 15px 0 20px;
 }
 
-.hidden{
-  background:#263d70;color:white;
+h3 {
+  color: var(--gold-light);
 }
 
-.small{font-size:13px;color:#cbd8d1}
+/* パネル */
 
-#status{
-  color:#e9c878;
-  white-space:pre-wrap;
-  line-height:1.6;
+.panel {
+  position: relative;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(31,70,57,.97),
+      rgba(13,39,32,.98)
+    );
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  padding: 23px 19px;
+  margin: 20px auto;
+  max-width: 490px;
+  box-shadow:
+    0 12px 35px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,255,255,.035);
 }
 
-.room-number{
-  font-size:36px;color:#e9c878;
-  font-weight:bold;letter-spacing:4px;
+/* 入力欄 */
+
+input,
+select {
+  width: 85%;
+  max-width: 360px;
+  padding: 14px;
+  margin: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(217,189,120,.35);
+  background: #102d25;
+  color: white;
+  font-size: 16px;
+  outline: none;
 }
 
-hr{
-  border:0;
-  border-top:1px solid #557267;
-  margin:20px 0;
+input:focus,
+select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(217,189,120,.18);
 }
 
-[hidden]{display:none!important}
-
-/* NGカード設定 */
-.ng-list{
-  background:#f6e4bb;
-  color:#382a16;
-  border-radius:12px;
-  padding:15px;
-  margin:15px 0;
+input::placeholder {
+  color: #91a59a;
 }
 
-.ng-list h3{
-  color:#382a16;
-  margin:0 0 15px;
+/* ボタン */
+
+button {
+  position: relative;
+  padding: 14px 23px;
+  margin: 7px 4px;
+  border: 1px solid #f2dda5;
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      135deg,
+      #f2dda5,
+      #c5a45f
+    );
+  color: #292315;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  cursor: pointer;
+  box-shadow:
+    0 4px 12px rgba(0,0,0,.2),
+    inset 0 1px 0 rgba(255,255,255,.55);
+  transition: .2s ease;
 }
 
-.ng-grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:9px;
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(217,189,120,.22);
 }
 
-.ng-item{
-  background:#fff8e9;
-  border-radius:8px;
-  padding:10px 5px;
-  font-weight:bold;
-  font-size:14px;
+button:active {
+  transform: scale(.97);
 }
 
-.ng-item select{
-  display:block;
-  width:85%;
-  margin:8px auto 0;
-  padding:8px;
-  background:white;
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+  transform: none;
 }
 
-.ng-note{
-  font-size:12px;
-  margin:14px 0 0;
-  color:#6d573b;
+.secondary {
+  background: linear-gradient(135deg,#e7e4d9,#c6c3b9);
+  border-color: #ddd;
+  color: #26352d;
 }
 
-.total-count{
-  color:#382a16;
-  font-size:22px;
-  font-weight:bold;
-  margin:15px 0 5px;
+/* ルーム番号 */
+
+.room-number {
+  display: inline-block;
+  min-width: 220px;
+  padding: 18px 25px;
+  margin: 10px 0;
+  border: 1px solid var(--gold-dark);
+  border-radius: 13px;
+  background:
+    linear-gradient(145deg,#0b251e,#183d30);
+  color: var(--gold-light);
+  font-family: serif;
+  font-size: 39px;
+  font-weight: bold;
+  letter-spacing: 8px;
+  text-shadow: 0 0 15px rgba(242,221,165,.35);
+  box-shadow: inset 0 0 20px rgba(0,0,0,.25);
 }
 
-.total-valid{color:#18733b}
-.total-invalid{color:#b3261e}
+/* プレイヤーカード */
 
-.settings-box{
-  background:#183a30;
-  border:1px solid #557267;
-  border-radius:12px;
-  padding:12px;
-  margin:15px 0;
+.card {
+  position: relative;
+  padding: 19px 14px;
+  margin: 13px 0;
+  border-radius: 13px;
+  border: 1px solid #d5bd86;
+  background:
+    linear-gradient(
+      145deg,
+      #fff1d1,
+      #e5d1a7
+    );
+  color: var(--card-text);
+  font-size: 16px;
+  font-weight: bold;
+  box-shadow: 0 5px 14px rgba(0,0,0,.22);
+  transition: .2s ease;
 }
 
-.settings-box h3{
-  color:#e9c878;
-  margin-top:5px;
+.card.hidden {
+  background:
+    linear-gradient(
+      145deg,
+      #183f36,
+      #09231f
+    );
+  color: var(--gold-light);
+  border: 1px solid var(--gold-dark);
+  box-shadow:
+    inset 0 0 20px rgba(0,0,0,.3),
+    0 5px 14px rgba(0,0,0,.2);
 }
 
-.setting-message{
-  min-height:22px;
-  font-size:13px;
-  color:#e9c878;
+/* ステータス */
+
+#status {
+  color: var(--gold-light);
+  white-space: pre-wrap;
+  line-height: 1.8;
+  font-size: 14px;
+  padding: 13px;
+  margin: 15px 0;
+  border-radius: 10px;
+  background: rgba(0,0,0,.16);
+  border: 1px solid rgba(217,189,120,.13);
 }
 
-@media(max-width:360px){
-  body{padding:10px}
-  .panel{padding:12px}
-  .ng-grid{gap:6px}
-  .ng-item{font-size:13px}
+#round {
+  font-size: 25px;
+  color: var(--gold-light);
 }
+
+#playerCount {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* 区切り線 */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 25px 0;
+}
+
+/* NGカード一覧 */
+
+.ng-list {
+  background:
+    linear-gradient(
+      145deg,
+      #e9d8b3,
+      #f7edda
+    );
+  color: #382a16;
+  border: 1px solid #c7a96a;
+  border-radius: 15px;
+  padding: 17px;
+  margin: 18px 0;
+  box-shadow: 0 7px 20px rgba(0,0,0,.18);
+}
+
+.ng-list h3 {
+  color: #70552b;
+  font-family: serif;
+  letter-spacing: 1px;
+  margin: 5px 0 17px;
+}
+
+.ng-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ng-item {
+  padding: 13px 7px;
+  border-radius: 9px;
+  background:
+    linear-gradient(145deg,#fffaf0,#e9d9b8);
+  color: #49371f;
+  border: 1px solid #d7c49d;
+  font-weight: bold;
+  font-size: 14px;
+  box-shadow: 0 2px 5px rgba(75,52,20,.08);
+}
+
+.ng-item select {
+  display: block;
+  width: 90%;
+  margin: 8px auto 0;
+  padding: 9px;
+  background: white;
+  color: #382a16;
+  border: 1px solid #c6b58f;
+}
+
+.ng-note {
+  font-size: 12px;
+  margin: 14px 0 0;
+  color: #796344;
+  line-height: 1.7;
+}
+
+/* 設定エリア */
+
+.settings-box {
+  background: #17382e;
+  border: 1px solid #a98c52;
+  border-radius: 12px;
+  padding: 15px 10px;
+  margin: 15px 0;
+}
+
+.settings-box h3 {
+  color: var(--gold-light);
+}
+
+.setting-message {
+  min-height: 22px;
+  font-size: 13px;
+  color: var(--gold-light);
+  margin-top: 10px;
+}
+
+.total-count {
+  color: #49371f;
+  font-size: 23px;
+  font-weight: bold;
+  margin: 16px 0 5px;
+}
+
+.total-valid {
+  color: #18733b;
+}
+
+.total-invalid {
+  color: #b3261e;
+}
+
+/* 非表示 */
+
+[hidden] {
+  display: none !important;
+}
+
+/* スマホ */
+
+@media(max-width:480px) {
+  body {
+    padding: 13px 10px 30px;
+  }
+
+  h1 {
+    margin: 20px 0 25px;
+    letter-spacing: 3px;
+  }
+
+  .panel {
+    padding: 17px 12px;
+    border-radius: 15px;
+    margin: 14px auto;
+  }
+
+  .room-number {
+    font-size: 33px;
+    min-width: 190px;
+  }
+
+  .card {
+    padding: 17px 10px;
+  }
+
+  button {
+    max-width: 100%;
+  }
+
+  .ng-grid {
+    gap: 7px;
+  }
+
+  .ng-item {
+    font-size: 13px;
+  }
+}
+
+/* アニメーション */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel {
+  animation: fadeIn .45s ease both;
+}
+
 </style>
 </head>
 
