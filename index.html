@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>インディアン麻雀</title>
+<style>
+body{font-family:sans-serif;background:#102b25;color:white;text-align:center;padding:20px}
+h1{color:#e9c878}
+.panel{background:#20453a;border-radius:14px;padding:18px;margin:14px auto;max-width:420px}
+button,input,select{padding:12px;border-radius:9px;border:0;margin:6px;font-size:16px}
+button{background:#e9c878;color:#222;font-weight:bold}
+.card{background:#f6e4bb;color:#382a16;padding:15px;border-radius:10px;margin:8px;font-weight:bold}
+.hidden{background:#263d70;color:white}
+</style>
+</head>
+<body>
+<h1>🀄 インディアン麻雀</h1>
+<div class="panel">
+<h2>ゲーム設定</h2>
+<select id="count">
+<option value="3">3人対戦</option>
+<option value="4">4人対戦</option>
+</select>
+<input id="name" placeholder="あなたの名前">
+<button onclick="createGame()">ゲーム開始（試作）</button>
+</div>
+<div id="game" class="panel" hidden>
+<h2 id="round">第1局</h2>
+<div id="players"></div>
+<button onclick="reveal()">和了！全員公開</button>
+<button onclick="next()">次局・再配布</button>
+</div>
+<script>
+const deck=["リーチ","リーチ","役牌","役牌","闇テン","闇テン","副露","副露","ピンフ","タンヤオ","奇数飜","偶数飜","ツモ","ロン","跳満","倍満"];
+let cards=[],round=1,revealed=false;
+function deal(){
+let a=[...deck];
+for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+cards=a.slice(0,Number(document.getElementById("count").value));
+revealed=false;render();
+}
+function createGame(){
+let n=Number(document.getElementById("count").value);
+let name=document.getElementById("name").value.trim()||"あなた";
+window.names=[name,...Array.from({length:n-1},(_,i)=>"プレイヤー"+String.fromCharCode(66+i))];
+document.getElementById("game").hidden=false;
+deal();
+}
+function render(){
+document.getElementById("round").textContent="第"+round+"局";
+document.getElementById("players").innerHTML=cards.map((c,i)=>
+'<div class="card">'+window.names[i]+'：'+(i===0&&!revealed?"？？？":c)+'</div>'
+).join("");
+}
+function reveal(){revealed=true;render()}
+function next(){round++;deal()}
+</script>
+</body>
+</html>
