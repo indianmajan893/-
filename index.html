@@ -36,7 +36,7 @@ button{
   font-weight:bold;cursor:pointer;
 }
 
-button:disabled{opacity:.4}
+button:disabled{opacity:.4;cursor:not-allowed}
 .secondary{background:#ddd}
 
 .card{
@@ -70,7 +70,7 @@ hr{
 
 [hidden]{display:none!important}
 
-/* NGカード一覧 */
+/* NGカード設定 */
 .ng-list{
   background:#f6e4bb;
   color:#382a16;
@@ -93,15 +93,59 @@ hr{
 .ng-item{
   background:#fff8e9;
   border-radius:8px;
-  padding:12px 5px;
+  padding:10px 5px;
   font-weight:bold;
-  font-size:15px;
+  font-size:14px;
+}
+
+.ng-item select{
+  display:block;
+  width:85%;
+  margin:8px auto 0;
+  padding:8px;
+  background:white;
 }
 
 .ng-note{
   font-size:12px;
   margin:14px 0 0;
   color:#6d573b;
+}
+
+.total-count{
+  color:#382a16;
+  font-size:22px;
+  font-weight:bold;
+  margin:15px 0 5px;
+}
+
+.total-valid{color:#18733b}
+.total-invalid{color:#b3261e}
+
+.settings-box{
+  background:#183a30;
+  border:1px solid #557267;
+  border-radius:12px;
+  padding:12px;
+  margin:15px 0;
+}
+
+.settings-box h3{
+  color:#e9c878;
+  margin-top:5px;
+}
+
+.setting-message{
+  min-height:22px;
+  font-size:13px;
+  color:#e9c878;
+}
+
+@media(max-width:360px){
+  body{padding:10px}
+  .panel{padding:12px}
+  .ng-grid{gap:6px}
+  .ng-item{font-size:13px}
 }
 </style>
 </head>
@@ -118,7 +162,7 @@ hr{
   <p>👀 自分のNGカードは自分には見えず、他の人には見える！</p>
   <p>⚠️ 自分のNG役に該当する形で和了した場合、和了した人は通常の2倍の点数を支払う！</p>
   <p>🎉 和了したら全員のNGカードを公開！</p>
-  <p>🔄 次局はNGカードを再配布！</p>
+  <p>🔄 次局は設定を引き継いでNGカードを再配布！</p>
 
   <hr>
 
@@ -126,44 +170,7 @@ hr{
     自分のNG役を見破れ！
   </strong>
 
-  <hr>
-
-  <h2>🀄 NGカード一覧（全16枚）</h2>
-
-  <div class="ng-list">
-
-    <h3>今回使用するNGカード</h3>
-
-    <div class="ng-grid">
-
-      <div class="ng-item">リーチ ×2</div>
-      <div class="ng-item">役牌 ×2</div>
-
-      <div class="ng-item">ヤミテン ×2</div>
-      <div class="ng-item">副露 ×2</div>
-
-      <div class="ng-item">ピンフ ×1</div>
-      <div class="ng-item">タンヤオ ×1</div>
-
-      <div class="ng-item">奇数飜 ×1</div>
-      <div class="ng-item">偶数飜 ×1</div>
-
-      <div class="ng-item">ツモ ×1</div>
-      <div class="ng-item">ロン ×1</div>
-
-      <div class="ng-item">跳満 ×1</div>
-      <div class="ng-item">倍満 ×1</div>
-
-    </div>
-
-    <p class="ng-note">
-      全16枚から各プレイヤーにNGカードを1枚ずつ配布します。
-    </p>
-
-  </div>
-
 </div>
-
 
 <div class="panel" id="loginPanel">
 
@@ -197,7 +204,6 @@ hr{
 
 </div>
 
-
 <div class="panel" id="gamePanel" hidden>
 
   <h2>ルーム番号</h2>
@@ -208,36 +214,41 @@ hr{
 
   <hr>
 
-  <!-- 対戦中も表示するNGカード一覧 -->
+  <!-- NGカード一覧・設定はここ1か所に統一 -->
 
   <div class="ng-list">
 
-    <h3>🀄 今回のNGカード一覧（全16枚）</h3>
+    <h3>🀄 今回使用するNGカード</h3>
 
-    <div class="ng-grid">
+    <p class="ng-note">
+      ホストはカードの枚数を0〜2枚に変更できます。
+    </p>
 
-      <div class="ng-item">リーチ ×2</div>
-      <div class="ng-item">役牌 ×2</div>
+    <div id="ngSettings" class="settings-box" hidden>
 
-      <div class="ng-item">ヤミテン ×2</div>
-      <div class="ng-item">副露 ×2</div>
+      <h3>⚙️ NGカード設定（ホスト専用）</h3>
 
-      <div class="ng-item">ピンフ ×1</div>
-      <div class="ng-item">タンヤオ ×1</div>
+      <div class="ng-grid" id="ngEditor"></div>
 
-      <div class="ng-item">奇数飜 ×1</div>
-      <div class="ng-item">偶数飜 ×1</div>
+      <div class="total-count" id="totalCount">
+        合計：16枚
+      </div>
 
-      <div class="ng-item">ツモ ×1</div>
-      <div class="ng-item">ロン ×1</div>
+      <p class="ng-note" id="minimumCount"></p>
 
-      <div class="ng-item">跳満 ×1</div>
-      <div class="ng-item">倍満 ×1</div>
+      <button id="saveSettingsButton"
+        onclick="saveCardSettings()">
+        設定を保存
+      </button>
+
+      <div class="setting-message" id="settingMessage"></div>
 
     </div>
 
-    <p class="ng-note">
-      ※ 自分のNGカードは自分には見えません
+    <div id="ngDisplay" class="ng-grid"></div>
+
+    <p class="ng-note" id="ngNote">
+      設定されたカードから人数分をランダムに配布します。
     </p>
 
   </div>
@@ -276,9 +287,7 @@ hr{
 
 </div>
 
-
 <script>
-
 const SUPABASE_URL =
   "https://uczpjqyibjhirediwlqz.supabase.co";
 
@@ -301,6 +310,27 @@ let refreshing = false;
 
 const $ = id => document.getElementById(id);
 
+const CARD_DEFAULTS = {
+  "リーチ":2,
+  "役牌":2,
+  "ヤミテン":2,
+  "副露":2,
+  "ピンフ":1,
+  "タンヤオ":1,
+  "奇数飜":1,
+  "偶数飜":1,
+  "ツモ":1,
+  "ロン":1,
+  "跳満":1,
+  "倍満":1
+};
+
+const CARD_NAMES = Object.keys(CARD_DEFAULTS);
+
+let editingSettings = {...CARD_DEFAULTS};
+let settingsDirty = false;
+let lastRenderedSettings = "";
+
 function message(text){
   $("status").textContent = text;
 }
@@ -313,6 +343,60 @@ function escapeHtml(value){
     '"':"&quot;",
     "'":"&#39;"
   })[c]);
+}
+
+function isHost(){
+
+  return players.length > 0 &&
+    players[0].user_id === currentUser?.id;
+
+}
+
+function isDealt(){
+
+  return !!currentRoom &&
+    Number(currentRoom.round_no) > 0;
+
+}
+
+function getMinimumCards(){
+
+  return Number(currentRoom?.capacity || 3);
+
+}
+
+function getSavedSettings(){
+
+  const saved = currentRoom?.ng_card_settings;
+
+  if(!saved || typeof saved !== "object"){
+    return {...CARD_DEFAULTS};
+  }
+
+  const result = {};
+
+  CARD_NAMES.forEach(name => {
+
+    const value = Number(saved[name]);
+
+    result[name] =
+      Number.isInteger(value) && value >= 0 && value <= 2
+        ? value
+        : CARD_DEFAULTS[name];
+
+  });
+
+  return result;
+
+}
+
+function countCards(settings){
+
+  return Object.values(settings).reduce(
+    (total,value) => total + Number(value || 0),
+    0
+  );
+
 }
 
 // 匿名ログイン
@@ -469,6 +553,9 @@ async function enterRoom(code){
 
   currentCode = code;
 
+  settingsDirty = false;
+  lastRenderedSettings = "";
+
   $("loginPanel").hidden = true;
   $("gamePanel").hidden = false;
 
@@ -536,6 +623,165 @@ async function refreshRoom(){
 
 }
 
+// NGカード設定画面の作成
+function renderNgSettings(){
+
+  const host = isHost();
+  const dealt = isDealt();
+  const revealed = !!currentRoom.revealed;
+
+  // 対局中は編集不可。公開後は次局前の変更が可能。
+  const canEdit = host && (!dealt || revealed);
+
+  $("ngSettings").hidden = !host;
+
+  if(!host){
+
+    renderNgDisplay(getSavedSettings());
+    return;
+
+  }
+
+  const savedSettings = getSavedSettings();
+  const savedKey = JSON.stringify(savedSettings);
+
+  if(!settingsDirty && savedKey !== lastRenderedSettings){
+
+    editingSettings = {...savedSettings};
+    lastRenderedSettings = savedKey;
+
+    $("ngEditor").innerHTML = CARD_NAMES.map(name => {
+
+      return `
+        <div class="ng-item">
+          ${escapeHtml(name)}
+          <select
+            data-card="${escapeHtml(name)}"
+            onchange="changeCardCount(this)"
+            ${canEdit ? "" : "disabled"}
+          >
+            <option value="0" ${editingSettings[name]===0?"selected":""}>0枚</option>
+            <option value="1" ${editingSettings[name]===1?"selected":""}>1枚</option>
+            <option value="2" ${editingSettings[name]===2?"selected":""}>2枚</option>
+          </select>
+        </div>
+      `;
+
+    }).join("");
+
+  }else{
+
+    $("ngEditor").querySelectorAll("select").forEach(select => {
+      select.disabled = !canEdit;
+    });
+
+  }
+
+  $("saveSettingsButton").hidden = !canEdit;
+
+  $("saveSettingsButton").disabled =
+    !canEdit || !settingsDirty ||
+    countCards(editingSettings) < getMinimumCards();
+
+  $("settingMessage").textContent = !canEdit
+    ? (dealt && !revealed
+        ? "対局中は設定を変更できません。"
+        : "設定を変更できません。")
+    : (settingsDirty
+        ? "変更内容が保存されていません。"
+        : "設定は保存されています。");
+
+  updateSettingsTotal();
+
+  renderNgDisplay(
+    settingsDirty ? editingSettings : savedSettings
+  );
+
+}
+
+// 枚数変更
+function changeCardCount(select){
+
+  if(!isHost()) return;
+
+  if(isDealt() && !currentRoom.revealed) return;
+
+  const name = select.dataset.card;
+
+  if(!CARD_NAMES.includes(name)) return;
+
+  const value = Number(select.value);
+
+  if(!Number.isInteger(value) || value < 0 || value > 2){
+    return;
+  }
+
+  editingSettings[name] = value;
+
+  settingsDirty = true;
+
+  updateSettingsTotal();
+
+  renderNgDisplay(editingSettings);
+
+  $("saveSettingsButton").disabled =
+    countCards(editingSettings) < getMinimumCards();
+
+}
+
+// 合計枚数表示
+function updateSettingsTotal(){
+
+  const total = countCards(editingSettings);
+  const minimum = getMinimumCards();
+  const valid = total >= minimum;
+
+  $("totalCount").textContent =
+    "合計：" + total + "枚";
+
+  $("totalCount").className =
+    "total-count " +
+    (valid ? "total-valid" : "total-invalid");
+
+  $("minimumCount").textContent =
+    minimum + "人対戦のため、最低" + minimum + "枚必要です。" +
+    (valid ? "" : " あと" + (minimum-total) + "枚増やしてください。");
+
+  $("saveSettingsButton").disabled =
+    !valid || !settingsDirty ||
+    !isHost() ||
+    (isDealt() && !currentRoom.revealed);
+
+}
+
+// カード一覧表示
+function renderNgDisplay(settings){
+
+  $("ngDisplay").innerHTML = CARD_NAMES
+    .filter(name => Number(settings[name]) > 0)
+    .map(name => {
+
+      return `
+        <div class="ng-item">
+          ${escapeHtml(name)} ×${Number(settings[name])}
+        </div>
+      `;
+
+    }).join("");
+
+  if(countCards(settings) === 0){
+
+    $("ngDisplay").innerHTML =
+      '<div class="ng-item">カードが設定されていません</div>';
+
+  }
+
+  $("ngNote").textContent =
+    "合計" + countCards(settings) +
+    "枚から、参加人数分をランダムに配布します。余ったカードは配布されません。";
+
+}
+
 // 画面表示
 function render(){
 
@@ -544,11 +790,8 @@ function render(){
   const count = players.length;
   const capacity = currentRoom.capacity;
   const revealed = currentRoom.revealed;
-  const dealt = currentRoom.round_no > 0;
-
-  const isHost =
-    players.length > 0 &&
-    players[0].user_id === currentUser.id;
+  const dealt = isDealt();
+  const host = isHost();
 
   $("round").textContent =
     "第" + currentRoom.round_no + "局";
@@ -598,8 +841,10 @@ function render(){
 
   }).join("");
 
+  renderNgSettings();
+
   $("dealButton").hidden = !(
-    isHost && count === capacity && !dealt
+    host && count === capacity && !dealt
   );
 
   $("revealButton").hidden = !(
@@ -607,7 +852,7 @@ function render(){
   );
 
   $("nextButton").hidden = !(
-    isHost && dealt && revealed
+    host && dealt && revealed
   );
 
   if(count < capacity){
@@ -623,11 +868,82 @@ function render(){
 
   }else if(revealed){
 
-    message("全員のNGカードが公開されました！");
+    message("全員のNGカードが公開されました！次局の設定を変更できます。");
 
   }else{
 
     message("対局開始！自分のNG役に注意！");
+
+  }
+
+}  
+ // NGカード設定をSupabaseに保存
+async function saveCardSettings(){
+
+  if(busy) return;
+
+  if(!isHost()){
+    alert("設定を変更できるのはホストだけです。");
+    return;
+  }
+
+  if(isDealt() && !currentRoom.revealed){
+    alert("対局中は設定を変更できません。");
+    return;
+  }
+
+  const total = countCards(editingSettings);
+  const minimum = getMinimumCards();
+
+  if(total < minimum){
+    alert("NGカードは最低" + minimum + "枚必要です。");
+    return;
+  }
+
+  busy = true;
+
+  $("saveSettingsButton").disabled = true;
+
+  try{
+
+    const settings = {};
+
+    CARD_NAMES.forEach(name => {
+      settings[name] = Number(editingSettings[name]);
+    });
+
+    const {error} = await client.rpc(
+      "set_game_card_settings",
+      {
+        p_code:currentCode,
+        p_settings:settings
+      }
+    );
+
+    if(error) throw error;
+
+    settingsDirty = false;
+    lastRenderedSettings = JSON.stringify(settings);
+
+    currentRoom.ng_card_settings = settings;
+
+    $("settingMessage").textContent =
+      "設定を保存しました！";
+
+    await refreshRoom();
+
+  }catch(error){
+
+    alert(
+      "設定を保存できませんでした：\n" +
+      error.message
+    );
+
+  }finally{
+
+    busy = false;
+
+    renderNgSettings();
 
   }
 
@@ -638,13 +954,37 @@ async function dealCards(){
 
   if(busy) return;
 
+  if(!isHost()){
+    alert("カードを配布できるのはホストだけです。");
+    return;
+  }
+
+  if(players.length !== Number(currentRoom.capacity)){
+    alert("全員が参加してから配布してください。");
+    return;
+  }
+
+  const settings = getSavedSettings();
+
+  if(countCards(settings) < getMinimumCards()){
+    alert("NGカードの合計枚数が不足しています。");
+    return;
+  }
+
+  if(settingsDirty){
+    alert("先にNGカード設定を保存してください。");
+    return;
+  }
+
   busy = true;
 
   try{
 
     const {error} = await client.rpc(
       "deal_game_cards",
-      {p_code:currentCode}
+      {
+        p_code:currentCode
+      }
     );
 
     if(error) throw error;
@@ -668,13 +1008,19 @@ async function revealCards(){
 
   if(busy) return;
 
+  if(!isDealt() || currentRoom.revealed){
+    return;
+  }
+
   busy = true;
 
   try{
 
     const {error} = await client.rpc(
       "reveal_game_cards",
-      {p_code:currentCode}
+      {
+        p_code:currentCode
+      }
     );
 
     if(error) throw error;
@@ -696,12 +1042,31 @@ async function revealCards(){
 // 次局
 async function nextRound(){
 
+  if(busy) return;
+
+  if(!isHost()){
+    alert("次局を開始できるのはホストだけです。");
+    return;
+  }
+
   if(!currentRoom || !currentRoom.revealed){
     return;
   }
 
+  if(settingsDirty){
+    alert("先にNGカード設定を保存してください。");
+    return;
+  }
+
+  const settings = getSavedSettings();
+
+  if(countCards(settings) < getMinimumCards()){
+    alert("NGカードの枚数が不足しています。");
+    return;
+  }
+
   const ok = confirm(
-    "次局のNGカードを全員に再配布しますか？"
+    "現在の設定で次局のNGカードを再配布しますか？"
   );
 
   if(ok){
@@ -712,6 +1077,8 @@ async function nextRound(){
 
 // ルーム番号コピー
 async function copyCode(){
+
+  if(!currentCode) return;
 
   try{
 
@@ -740,16 +1107,24 @@ function leaveRoom(){
   players = [];
   cards = [];
 
+  editingSettings = {...CARD_DEFAULTS};
+  settingsDirty = false;
+  lastRenderedSettings = "";
+
   $("gamePanel").hidden = true;
   $("loginPanel").hidden = false;
+
+  $("ngEditor").innerHTML = "";
+  $("ngDisplay").innerHTML = "";
 
   message("トップ画面");
 
 }
 
+// 初期化
 initialize();
 
 </script>
 
 </body>
-</html>
+</html> 
