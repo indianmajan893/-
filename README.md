@@ -1,1 +1,1 @@
-# indian-mahjong
+# インディアン麻雀
