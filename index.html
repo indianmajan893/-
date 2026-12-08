@@ -1,14 +1,755 @@
-function changeCardCount(name,change){
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>インディアン麻雀</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  if(!isHost() || !draftSettings || busy) return;
+<style>
+*{box-sizing:border-box}
 
-  const current = draftSettings[name];
-  const next = current + change;
-
-  if(next < 0 || next > 2) return;
-
-  draftSettings[name] = next;
-
-  renderSettings();
-  renderCardList();
+body{
+  margin:0;padding:18px;
+  background:#102b25;color:white;
+  font-family:sans-serif;text-align:center;
 }
+
+h1{color:#e9c878;font-size:28px}
+h2{color:#f3d991}
+
+.panel{
+  background:#20453a;border-radius:15px;
+  padding:18px;margin:16px auto;
+  max-width:480px;
+}
+
+input,select,button{
+  padding:13px;border-radius:9px;
+  border:0;margin:6px;font-size:16px;
+}
+
+input{width:85%}
+
+button{
+  background:#e9c878;color:#222;
+  font-weight:bold;cursor:pointer;
+}
+
+button:disabled{opacity:.4}
+.secondary{background:#ddd}
+
+.card{
+  background:#f6e4bb;color:#382a16;
+  padding:17px;border-radius:12px;
+  margin:12px 0;font-weight:bold;
+}
+
+.hidden{
+  background:#263d70;color:white;
+}
+
+.small{font-size:13px;color:#cbd8d1}
+
+#status{
+  color:#e9c878;
+  white-space:pre-wrap;
+  line-height:1.6;
+}
+
+.room-number{
+  font-size:36px;color:#e9c878;
+  font-weight:bold;letter-spacing:4px;
+}
+
+hr{
+  border:0;
+  border-top:1px solid #557267;
+  margin:20px 0;
+}
+
+[hidden]{display:none!important}
+
+/* NGカード一覧 */
+.ng-list{
+  background:#f6e4bb;
+  color:#382a16;
+  border-radius:12px;
+  padding:15px;
+  margin:15px 0;
+}
+
+.ng-list h3{
+  color:#382a16;
+  margin:0 0 15px;
+}
+
+.ng-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+}
+
+.ng-item{
+  background:#fff8e9;
+  border-radius:8px;
+  padding:12px 5px;
+  font-weight:bold;
+  font-size:15px;
+}
+
+.ng-note{
+  font-size:12px;
+  margin:14px 0 0;
+  color:#6d573b;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🀄 インディアン麻雀</h1>
+
+<div class="panel">
+
+  <h2>📖 インディアン麻雀のルール</h2>
+
+  <p>🀄 各局の開始時に全員へNGカードを1枚配布！</p>
+  <p>👀 自分のNGカードは自分には見えず、他の人には見える！</p>
+  <p>⚠️ 自分のNG役に該当する形で和了した場合、和了した人は通常の2倍の点数を支払う！</p>
+  <p>🎉 和了したら全員のNGカードを公開！</p>
+  <p>🔄 次局はNGカードを再配布！</p>
+
+  <hr>
+
+  <strong style="color:#e9c878">
+    自分のNG役を見破れ！
+  </strong>
+
+  <hr>
+
+  <h2>🀄 NGカード一覧（全16枚）</h2>
+
+  <div class="ng-list">
+
+    <h3>今回使用するNGカード</h3>
+
+    <div class="ng-grid">
+
+      <div class="ng-item">リーチ ×2</div>
+      <div class="ng-item">役牌 ×2</div>
+
+      <div class="ng-item">ヤミテン ×2</div>
+      <div class="ng-item">副露 ×2</div>
+
+      <div class="ng-item">ピンフ ×1</div>
+      <div class="ng-item">タンヤオ ×1</div>
+
+      <div class="ng-item">奇数飜 ×1</div>
+      <div class="ng-item">偶数飜 ×1</div>
+
+      <div class="ng-item">ツモ ×1</div>
+      <div class="ng-item">ロン ×1</div>
+
+      <div class="ng-item">跳満 ×1</div>
+      <div class="ng-item">倍満 ×1</div>
+
+    </div>
+
+    <p class="ng-note">
+      全16枚から各プレイヤーにNGカードを1枚ずつ配布します。
+    </p>
+
+  </div>
+
+</div>
+
+
+<div class="panel" id="loginPanel">
+
+  <h2>プレイヤー名</h2>
+
+  <input id="name" maxlength="20" placeholder="名前を入力">
+
+  <h2>対戦人数</h2>
+
+  <select id="capacity">
+    <option value="3">3人対戦</option>
+    <option value="4">4人対戦</option>
+  </select>
+
+  <br>
+
+  <button id="createButton" onclick="createRoom()">
+    部屋を作る
+  </button>
+
+  <hr>
+
+  <h2>友達の部屋に参加</h2>
+
+  <input id="joinCode" maxlength="6"
+    inputmode="numeric" placeholder="6桁の番号">
+
+  <br>
+
+  <button onclick="joinRoom()">部屋に参加</button>
+
+</div>
+
+
+<div class="panel" id="gamePanel" hidden>
+
+  <h2>ルーム番号</h2>
+
+  <div class="room-number" id="roomCode"></div>
+
+  <p class="small">この番号を友達に教えてね！</p>
+
+  <hr>
+
+  <!-- 対戦中も表示するNGカード一覧 -->
+
+  <div class="ng-list">
+
+    <h3>🀄 今回のNGカード一覧（全16枚）</h3>
+
+    <div class="ng-grid">
+
+      <div class="ng-item">リーチ ×2</div>
+      <div class="ng-item">役牌 ×2</div>
+
+      <div class="ng-item">ヤミテン ×2</div>
+      <div class="ng-item">副露 ×2</div>
+
+      <div class="ng-item">ピンフ ×1</div>
+      <div class="ng-item">タンヤオ ×1</div>
+
+      <div class="ng-item">奇数飜 ×1</div>
+      <div class="ng-item">偶数飜 ×1</div>
+
+      <div class="ng-item">ツモ ×1</div>
+      <div class="ng-item">ロン ×1</div>
+
+      <div class="ng-item">跳満 ×1</div>
+      <div class="ng-item">倍満 ×1</div>
+
+    </div>
+
+    <p class="ng-note">
+      ※ 自分のNGカードは自分には見えません
+    </p>
+
+  </div>
+
+  <hr>
+
+  <h2 id="round">参加者を待っています</h2>
+
+  <p id="playerCount"></p>
+
+  <div id="players"></div>
+
+  <p id="status">接続中...</p>
+
+  <button id="dealButton" onclick="dealCards()" hidden>
+    NGカードを配布する
+  </button>
+
+  <button id="revealButton" onclick="revealCards()" hidden>
+    和了！全員のカードを公開
+  </button>
+
+  <button id="nextButton" onclick="nextRound()" hidden>
+    次局・NGカード再配布
+  </button>
+
+  <hr>
+
+  <button class="secondary" onclick="copyCode()">
+    ルーム番号をコピー
+  </button>
+
+  <button class="secondary" onclick="leaveRoom()">
+    トップに戻る
+  </button>
+
+</div>
+
+
+<script>
+
+const SUPABASE_URL =
+  "https://uczpjqyibjhirediwlqz.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_ypa8IWvTNI2u6ALhCZ-L5A_jvwm1Uzt";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentUser = null;
+let currentCode = null;
+let currentRoom = null;
+let players = [];
+let cards = [];
+let refreshTimer = null;
+let busy = false;
+let refreshing = false;
+
+const $ = id => document.getElementById(id);
+
+function message(text){
+  $("status").textContent = text;
+}
+
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+// 匿名ログイン
+async function initialize(){
+
+  try{
+
+    let result = await client.auth.getSession();
+
+    if(result.error) throw result.error;
+
+    if(!result.data.session){
+
+      result = await client.auth.signInAnonymously();
+
+      if(result.error) throw result.error;
+
+    }
+
+    const sessionResult = await client.auth.getSession();
+
+    if(sessionResult.error) throw sessionResult.error;
+
+    currentUser = sessionResult.data.session?.user;
+
+    if(!currentUser){
+      throw new Error("ログイン情報を取得できませんでした");
+    }
+
+    message("接続準備完了！");
+
+  }catch(error){
+
+    message("ログインエラー：" + error.message);
+
+  }
+
+}
+
+async function waitForLogin(){
+
+  if(!currentUser){
+    await initialize();
+  }
+
+  if(!currentUser){
+    throw new Error(
+      "ログインできません。ページを再読み込みしてください。"
+    );
+  }
+
+}
+
+function getName(){
+
+  const name = $("name").value.trim();
+
+  if(!name){
+    alert("名前を入力してください");
+    return null;
+  }
+
+  return name;
+
+}
+
+// 部屋作成
+async function createRoom(){
+
+  if(busy) return;
+
+  const name = getName();
+
+  if(!name) return;
+
+  busy = true;
+
+  try{
+
+    await waitForLogin();
+
+    const {data,error} = await client.rpc(
+      "create_game_room",
+      {
+        p_capacity:Number($("capacity").value),
+        p_name:name
+      }
+    );
+
+    if(error) throw error;
+
+    await enterRoom(data);
+
+  }catch(error){
+
+    alert("部屋を作れませんでした：\n" + error.message);
+
+  }finally{
+
+    busy = false;
+
+  }
+
+}
+
+// 部屋参加
+async function joinRoom(){
+
+  if(busy) return;
+
+  const name = getName();
+
+  if(!name) return;
+
+  const code = $("joinCode").value.trim();
+
+  if(!/^\d{6}$/.test(code)){
+    alert("6桁の番号を入力してください");
+    return;
+  }
+
+  busy = true;
+
+  try{
+
+    await waitForLogin();
+
+    const {error} = await client.rpc(
+      "join_game_room",
+      {
+        p_code:code,
+        p_name:name
+      }
+    );
+
+    if(error) throw error;
+
+    await enterRoom(code);
+
+  }catch(error){
+
+    alert("参加できませんでした：\n" + error.message);
+
+  }finally{
+
+    busy = false;
+
+  }
+
+}
+
+// 部屋に入る
+async function enterRoom(code){
+
+  currentCode = code;
+
+  $("loginPanel").hidden = true;
+  $("gamePanel").hidden = false;
+
+  $("roomCode").textContent = code;
+
+  await refreshRoom();
+
+  if(refreshTimer){
+    clearInterval(refreshTimer);
+  }
+
+  refreshTimer = setInterval(refreshRoom,2500);
+
+}
+
+// 情報更新
+async function refreshRoom(){
+
+  if(!currentCode || refreshing) return;
+
+  refreshing = true;
+
+  try{
+
+    const roomResult = await client
+      .from("rooms")
+      .select("*")
+      .eq("room_code",currentCode)
+      .single();
+
+    if(roomResult.error) throw roomResult.error;
+
+    currentRoom = roomResult.data;
+
+    const playerResult = await client
+      .from("players")
+      .select("id,user_id,display_name,seat")
+      .eq("room_id",currentRoom.id)
+      .order("seat");
+
+    if(playerResult.error) throw playerResult.error;
+
+    players = playerResult.data;
+
+    const cardResult = await client
+      .from("private_cards")
+      .select("player_id,card_name")
+      .eq("room_id",currentRoom.id);
+
+    if(cardResult.error) throw cardResult.error;
+
+    cards = cardResult.data;
+
+    render();
+
+  }catch(error){
+
+    message("更新エラー：" + error.message);
+
+  }finally{
+
+    refreshing = false;
+
+  }
+
+}
+
+// 画面表示
+function render(){
+
+  if(!currentRoom || !currentUser) return;
+
+  const count = players.length;
+  const capacity = currentRoom.capacity;
+  const revealed = currentRoom.revealed;
+  const dealt = currentRoom.round_no > 0;
+
+  const isHost =
+    players.length > 0 &&
+    players[0].user_id === currentUser.id;
+
+  $("round").textContent =
+    "第" + currentRoom.round_no + "局";
+
+  $("playerCount").textContent =
+    "参加人数：" + count + " / " + capacity + "人";
+
+  $("players").innerHTML = players.map(p => {
+
+    const own = p.user_id === currentUser.id;
+
+    const card = cards.find(
+      c => c.player_id === p.id
+    );
+
+    let cardText = "";
+
+    if(!dealt){
+
+      cardText = "配布待ち";
+
+    }else if(own && !revealed){
+
+      cardText = "？？？";
+
+    }else if(card){
+
+      cardText = escapeHtml(card.card_name);
+
+    }else{
+
+      cardText = "読み込み中...";
+
+    }
+
+    return `
+      <div class="card ${own && dealt && !revealed ? "hidden" : ""}">
+        <div>
+          ${escapeHtml(p.display_name)}
+          ${own ? "（あなた）" : ""}
+        </div>
+        <div style="font-size:23px;margin-top:12px">
+          ${cardText}
+        </div>
+      </div>
+    `;
+
+  }).join("");
+
+  $("dealButton").hidden = !(
+    isHost && count === capacity && !dealt
+  );
+
+  $("revealButton").hidden = !(
+    dealt && !revealed
+  );
+
+  $("nextButton").hidden = !(
+    isHost && dealt && revealed
+  );
+
+  if(count < capacity){
+
+    message(
+      "あと " + (capacity-count) +
+      " 人の参加を待っています..."
+    );
+
+  }else if(!dealt){
+
+    message("全員集合！ホストがNGカードを配布できます。");
+
+  }else if(revealed){
+
+    message("全員のNGカードが公開されました！");
+
+  }else{
+
+    message("対局開始！自分のNG役に注意！");
+
+  }
+
+}
+
+// カード配布
+async function dealCards(){
+
+  if(busy) return;
+
+  busy = true;
+
+  try{
+
+    const {error} = await client.rpc(
+      "deal_game_cards",
+      {p_code:currentCode}
+    );
+
+    if(error) throw error;
+
+    await refreshRoom();
+
+  }catch(error){
+
+    alert("カードを配布できませんでした：\n" + error.message);
+
+  }finally{
+
+    busy = false;
+
+  }
+
+}
+
+// 全員公開
+async function revealCards(){
+
+  if(busy) return;
+
+  busy = true;
+
+  try{
+
+    const {error} = await client.rpc(
+      "reveal_game_cards",
+      {p_code:currentCode}
+    );
+
+    if(error) throw error;
+
+    await refreshRoom();
+
+  }catch(error){
+
+    alert("公開できませんでした：\n" + error.message);
+
+  }finally{
+
+    busy = false;
+
+  }
+
+}
+
+// 次局
+async function nextRound(){
+
+  if(!currentRoom || !currentRoom.revealed){
+    return;
+  }
+
+  const ok = confirm(
+    "次局のNGカードを全員に再配布しますか？"
+  );
+
+  if(ok){
+    await dealCards();
+  }
+
+}
+
+// ルーム番号コピー
+async function copyCode(){
+
+  try{
+
+    await navigator.clipboard.writeText(currentCode);
+
+    alert("ルーム番号をコピーしました！");
+
+  }catch(error){
+
+    alert("ルーム番号：" + currentCode);
+
+  }
+
+}
+
+// トップに戻る
+function leaveRoom(){
+
+  if(refreshTimer){
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+
+  currentCode = null;
+  currentRoom = null;
+  players = [];
+  cards = [];
+
+  $("gamePanel").hidden = true;
+  $("loginPanel").hidden = false;
+
+  message("トップ画面");
+
+}
+
+initialize();
+
+</script>
+
+</body>
+</html>
