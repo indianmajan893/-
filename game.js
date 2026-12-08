@@ -1068,17 +1068,12 @@ function renderRound() {
   $("honba").textContent =
     Number(currentRoom.honba || 0) + "本場";
 
-  $("bakaze").textContent = wind + "場";
-
   const dealer = players.find(
     p => Number(p.seat) === Number(currentRoom.dealer_seat)
   );
 
   $("dealerName").textContent =
     dealer?.display_name || "未設定";
-
-  $("roundProgress").textContent =
-    wind + "場";
 
   $("halfNumber").textContent =
     "第" + Number(currentRoom.half_no || 1) + "半荘";
