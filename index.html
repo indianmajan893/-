@@ -10,382 +10,364 @@
 
   <link rel="stylesheet" href="style.css">
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="game.js" defer></script>
 </head>
 
 <body>
 
-  <div class="app-shell">
+<header class="app-header">
+  <div class="header-inner">
+    <h1>🀄 インディアン麻雀</h1>
+    <span class="connection-status" id="connectionStatus">
+      接続中...
+    </span>
+  </div>
+</header>
 
-    <!-- ヘッダー -->
-    <header class="main-header">
-      <div class="header-ornament">◆</div>
-      <div class="brand-subtitle">和の遊びを、上質な時間に。</div>
-      <h1>🀄 インディアン麻雀</h1>
-      <div class="header-line"></div>
-      <div class="header-caption">オンライン対戦ラウンジ</div>
-    </header>
+<main class="container">
 
-    <!-- ルール説明 -->
-    <section class="panel rules-panel">
-      <div class="section-heading">
-        <span class="heading-icon">📖</span>
-        <h2>ゲームの遊び方</h2>
-      </div>
+  <!-- トップ画面 -->
 
-      <div class="rule-list">
-        <div class="rule-item">
-          <span>01</span>
-          <p>各局の開始時に全員へNGカードを1枚配布します。</p>
-        </div>
-        <div class="rule-item">
-          <span>02</span>
-          <p>自分のNGカードは見えず、他の人のカードは見えます。</p>
-        </div>
-        <div class="rule-item">
-          <span>03</span>
-          <p>自分のNG役に該当する形で和了すると、通常の2倍の点数を支払います。</p>
-        </div>
-        <div class="rule-item">
-          <span>04</span>
-          <p>和了後は全員のNGカードを公開します。</p>
-        </div>
-        <div class="rule-item">
-          <span>05</span>
-          <p>交換機能がONなら、1半荘に1回だけNGカードを交換できます。</p>
-        </div>
-      </div>
-    </section>
+  <section id="loginPanel" class="panel">
 
-    <!-- ログイン・部屋作成 -->
-    <main id="loginPanel" class="panel login-panel">
+    <div class="section-heading">
+      <h2>オンライン対戦</h2>
+      <p>友達とルームを作って対戦しよう</p>
+    </div>
 
-      <div class="section-heading">
-        <span class="heading-icon">🏯</span>
-        <h2>対局ラウンジ</h2>
-      </div>
-
-      <label class="field-label" for="name">プレイヤー名</label>
+    <div class="form-group">
+      <label for="name">プレイヤー名</label>
       <input
         id="name"
-        class="luxury-input"
         type="text"
         maxlength="20"
-        placeholder="プレイヤー名を入力"
+        placeholder="名前を入力"
         autocomplete="nickname"
       >
+    </div>
 
-      <label class="field-label" for="capacity">対戦人数</label>
-      <select id="capacity" class="luxury-input">
-        <option value="3">3人対戦</option>
-        <option value="4">4人対戦</option>
+    <div class="form-group">
+      <label for="capacity">対戦人数</label>
+      <select id="capacity">
+        <option value="3">3人麻雀</option>
+        <option value="4">4人麻雀</option>
       </select>
+    </div>
 
-      <button id="createButton" class="gold-button" type="button">
-        部屋を作る
-      </button>
+    <div class="settings-card">
+      <h3>対戦設定</h3>
 
-      <div class="divider-label">
-        <span></span>
-        または
-        <span></span>
-      </div>
+      <label class="toggle-row">
+        <span>
+          <strong>NGカード交換</strong>
+          <small>1半荘につき1人1回交換可能</small>
+        </span>
+        <input type="checkbox" id="exchangeEnabled" checked>
+        <span class="toggle-switch"></span>
+      </label>
 
-      <h3 class="sub-heading">友達の部屋に参加</h3>
+      <p class="help-text">
+        交換は未使用のNGカードからランダムに行います。
+      </p>
+    </div>
 
-      <label class="field-label" for="joinCode">6桁のルーム番号</label>
+    <button id="createButton" class="primary-button">
+      部屋を作る
+    </button>
+
+    <div class="separator">
+      <span>または</span>
+    </div>
+
+    <h3 class="subheading">友達の部屋に参加</h3>
+
+    <div class="form-group">
+      <label for="joinCode">ルーム番号</label>
       <input
         id="joinCode"
-        class="luxury-input"
         type="text"
         maxlength="6"
         inputmode="numeric"
-        placeholder="000000"
+        placeholder="6桁の番号"
       >
+    </div>
 
-      <button id="joinButton" class="outline-button" type="button">
-        部屋に参加する
-      </button>
+    <button id="joinButton" class="secondary-button">
+      部屋に参加する
+    </button>
 
-      <p class="small-note">
-        部屋を作った人がホストになります。
+  </section>
+
+  <!-- ゲーム画面 -->
+
+  <section id="gamePanel" hidden>
+
+    <!-- ルーム情報 -->
+
+    <section class="panel room-panel">
+
+      <div class="room-top">
+        <div>
+          <span class="eyebrow">ROOM NUMBER</span>
+          <div class="room-number" id="roomCode">------</div>
+        </div>
+
+        <button id="copyButton" class="small-button">
+          番号をコピー
+        </button>
+      </div>
+
+      <div class="room-info">
+        <div class="info-item">
+          <span>対戦人数</span>
+          <strong id="playerCount">0 / 3人</strong>
+        </div>
+
+        <div class="info-item">
+          <span>半荘</span>
+          <strong id="halfNumber">第1半荘</strong>
+        </div>
+
+        <div class="info-item">
+          <span>交換機能</span>
+          <strong id="exchangeStatus">ON</strong>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 対局状況 -->
+
+    <section class="panel game-status-panel">
+
+      <div class="section-heading">
+        <h2>対局状況</h2>
+        <span class="game-badge" id="gameState">待機中</span>
+      </div>
+
+      <div class="round-display">
+        <span id="round">東1局</span>
+        <span id="honba">0本場</span>
+      </div>
+
+      <div class="round-details">
+
+        <div class="info-item">
+          <span>場風</span>
+          <strong id="bakaze">東</strong>
+        </div>
+
+        <div class="info-item">
+          <span>現在の親</span>
+          <strong id="dealerName">未設定</strong>
+        </div>
+
+        <div class="info-item">
+          <span>局の進行</span>
+          <strong id="roundProgress">東場</strong>
+        </div>
+
+      </div>
+
+      <p id="status" class="status-message">
+        接続準備中...
       </p>
 
-    </main>
+    </section>
 
-    <!-- ゲーム画面 -->
-    <main id="gamePanel" hidden>
+    <!-- プレイヤー -->
 
-      <!-- ルーム情報 -->
-      <section class="panel room-panel">
+    <section class="panel">
 
-        <div class="room-top">
-          <span class="room-label">あなたの対局ルーム</span>
-          <span id="connectionBadge" class="connection-badge">
-            接続中
-          </span>
-        </div>
+      <div class="section-heading">
+        <h2>参加プレイヤー</h2>
+      </div>
 
-        <div id="roomCode" class="room-number">000000</div>
+      <div id="players" class="players-list"></div>
 
-        <p class="small-note">
-          ルーム番号を友達に共有してください
-        </p>
+    </section>
 
-        <button id="copyButton" class="small-gold-button" type="button">
-          ルーム番号をコピー
-        </button>
+    <!-- 自分のNGカード -->
 
-        <div class="divider-gold"></div>
+    <section class="panel my-card-panel">
 
-        <div class="game-info-grid">
-          <div class="info-tile">
-            <span>現在の半荘</span>
-            <strong id="halfNumber">第1半荘</strong>
-          </div>
+      <div class="section-heading">
+        <h2>あなたのNGカード</h2>
+      </div>
 
-          <div class="info-tile">
-            <span>現在の局</span>
-            <strong id="round">配布待ち</strong>
-          </div>
+      <div id="myCard" class="my-card hidden-card">
+        <div id="myCardName">？？？</div>
+        <span id="myCardDescription">
+          自分のカードは自分には見えません
+        </span>
+      </div>
 
-          <div class="info-tile">
-            <span>参加人数</span>
-            <strong id="playerCount">0 / 3人</strong>
-          </div>
+      <div id="exchangeArea" class="exchange-area" hidden>
 
-          <div class="info-tile">
-            <span>交換機能</span>
-            <strong id="exchangeStatus">ON</strong>
-          </div>
-        </div>
-
-      </section>
-
-      <!-- 半荘設定 -->
-      <section class="panel settings-panel" id="halfSettingsPanel">
-
-        <div class="section-heading">
-          <span class="heading-icon">⚙️</span>
-          <h2>半荘の設定</h2>
-        </div>
-
-        <div class="host-label" id="hostLabel">
-          ホスト専用設定
-        </div>
-
-        <label class="field-label" for="maxRounds">
-          1半荘の局数
-        </label>
-
-        <select id="maxRounds" class="luxury-input">
-          <option value="1">1局</option>
-          <option value="2">2局</option>
-          <option value="3">3局</option>
-          <option value="4" selected>4局</option>
-          <option value="5">5局</option>
-          <option value="6">6局</option>
-          <option value="7">7局</option>
-          <option value="8">8局</option>
-          <option value="9">9局</option>
-          <option value="10">10局</option>
-          <option value="12">12局</option>
-          <option value="16">16局</option>
-        </select>
-
-        <div class="toggle-setting">
-          <div>
-            <strong>NGカード交換機能</strong>
-            <p>1人につき1半荘1回まで交換できます。</p>
-          </div>
-
-          <label class="switch">
-            <input id="exchangeEnabled" type="checkbox" checked>
-            <span class="switch-slider"></span>
-          </label>
-        </div>
-
-        <button
-          id="saveHalfSettingsButton"
-          class="outline-button"
-          type="button"
-        >
-          半荘設定を保存
-        </button>
-
-        <p id="halfSettingMessage" class="setting-message"></p>
-
-      </section>
-
-      <!-- NGカード設定 -->
-      <section class="panel ng-panel">
-
-        <div class="section-heading">
-          <span class="heading-icon">🀄</span>
-          <h2>NGカード設定</h2>
-        </div>
-
-        <p class="small-note">
-          ホストは使用するカードの枚数を0～2枚で設定できます。
-        </p>
-
-        <div id="ngSettings" class="settings-inner" hidden>
-
-          <div class="host-label">ホスト専用</div>
-
-          <div id="ngEditor" class="ng-editor"></div>
-
-          <div id="totalCount" class="total-count">
-            合計：16枚
-          </div>
-
-          <p id="minimumCount" class="small-note"></p>
-
-          <button
-            id="saveSettingsButton"
-            class="outline-button"
-            type="button"
-          >
-            NGカード設定を保存
-          </button>
-
-          <p id="settingMessage" class="setting-message"></p>
-
-        </div>
-
-        <div id="ngDisplay" class="ng-display"></div>
-
-        <p id="ngNote" class="small-note">
-          設定されたカードからランダムに配布します。
-        </p>
-
-      </section>
-
-      <!-- 参加者 -->
-      <section class="panel players-panel">
-
-        <div class="section-heading">
-          <span class="heading-icon">👥</span>
-          <h2>参加プレイヤー</h2>
-        </div>
-
-        <div id="players" class="players-list"></div>
-
-        <p id="status" class="status-message">
-          接続準備中...
-        </p>
-
-      </section>
-
-      <!-- 自分のカード -->
-      <section class="panel my-card-panel">
-
-        <div class="section-heading">
-          <span class="heading-icon">🎴</span>
-          <h2>あなたのNGカード</h2>
-        </div>
-
-        <div id="myCard" class="my-card hidden-card">
-          <span class="card-decoration">◆</span>
-          <strong id="myCardName">？？？</strong>
-          <span class="card-subtitle">自分のNG役を見破れ</span>
-        </div>
-
-        <div id="exchangeArea" class="exchange-area" hidden>
+        <div class="exchange-description">
+          <strong>NGカード交換</strong>
           <p id="exchangeMessage">
-            この半荘の交換権が残っています。
+            1半荘につき1回交換できます。
           </p>
-
-          <button
-            id="exchangeButton"
-            class="gold-button"
-            type="button"
-          >
-            NGカードを交換する
-          </button>
         </div>
 
-      </section>
+        <button id="exchangeButton" class="primary-button">
+          NGカードを交換する
+        </button>
 
-      <!-- 対局操作 -->
-      <section class="panel action-panel">
+      </div>
 
-        <div class="section-heading">
-          <span class="heading-icon">🎮</span>
-          <h2>対局操作</h2>
+    </section>
+
+    <!-- NGカード設定 -->
+
+    <section class="panel">
+
+      <div class="section-heading">
+        <h2>NGカード設定</h2>
+        <span class="host-label" id="hostLabel" hidden>
+          HOST
+        </span>
+      </div>
+
+      <p class="help-text">
+        ホストは各カードの枚数を0〜2枚に設定できます。
+        対局開始前または公開後に変更できます。
+      </p>
+
+      <div id="ngSettings" hidden>
+
+        <div id="ngEditor" class="ng-grid"></div>
+
+        <div class="settings-total">
+          <span>カード合計</span>
+          <strong id="totalCount">16枚</strong>
         </div>
 
-        <button
-          id="dealButton"
-          class="gold-button"
-          type="button"
-          hidden
-        >
-          NGカードを配布する
-        </button>
+        <p id="minimumCount" class="help-text"></p>
 
         <button
-          id="revealButton"
-          class="gold-button"
-          type="button"
-          hidden
+          id="saveSettingsButton"
+          class="secondary-button"
         >
-          和了！全員のカードを公開
+          NGカード設定を保存
         </button>
 
-        <button
-          id="nextButton"
-          class="outline-button"
-          type="button"
-          hidden
-        >
-          次の局へ進む
-        </button>
+        <p id="settingMessage" class="setting-message"></p>
 
-        <div id="halfFinishArea" class="half-finish-area" hidden>
-          <div class="finish-description">
-            <strong>半荘終了</strong>
-            <p>
-              この半荘を終了して、次の半荘を始めます。
-              交換使用回数はリセットされます。
-            </p>
-          </div>
+      </div>
 
-          <button
-            id="finishHalfButton"
-            class="danger-button"
-            type="button"
-          >
-            半荘を終了する
-          </button>
-        </div>
+      <div id="ngDisplay" class="ng-grid"></div>
 
-      </section>
+      <p id="ngNote" class="help-text">
+        設定されたカードからランダムに配布します。
+      </p>
 
-      <!-- ルーム操作 -->
-      <section class="panel bottom-panel">
+    </section>
 
-        <button id="leaveButton" class="outline-button" type="button">
-          トップ画面に戻る
-        </button>
+    <!-- ホスト用・配布操作 -->
 
-      </section>
+    <section class="panel" id="hostDealPanel">
 
-    </main>
+      <div class="section-heading">
+        <h2>対局操作</h2>
+        <span class="host-label">HOST ONLY</span>
+      </div>
 
-    <!-- フッター -->
-    <footer class="main-footer">
-      <div class="footer-line"></div>
-      <p>🀄 インディアン麻雀</p>
-      <span>楽しい対局のひとときを。</span>
-    </footer>
+      <button id="dealButton" class="primary-button" hidden>
+        NGカードを配布する
+      </button>
 
-  </div>
+      <button id="revealButton" class="secondary-button" hidden>
+        全員のNGカードを公開
+      </button>
 
-  <!-- 通知・確認ダイアログ -->
-  <div id="toast" class="toast" hidden></div>
+    </section>
 
-  <script src="game.js"></script>
+    <!-- 局の結果登録 -->
+
+    <section class="panel" id="resultPanel" hidden>
+
+      <div class="section-heading">
+        <h2>局の結果</h2>
+      </div>
+
+      <p class="help-text">
+        ホストが実際の対局結果を登録します。
+      </p>
+
+      <div class="form-group">
+        <label for="resultType">結果</label>
+        <select id="resultType">
+          <option value="normal">通常の和了</option>
+          <option value="ng">NG和了</option>
+          <option value="draw">流局</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="winnerGroup">
+        <label for="winnerSelect">和了者</label>
+        <select id="winnerSelect">
+          <option value="">選択してください</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="tenpaiGroup" hidden>
+        <label for="dealerTenpai">親のテンパイ状況</label>
+        <select id="dealerTenpai">
+          <option value="true">親テンパイ</option>
+          <option value="false">親ノーテン</option>
+        </select>
+      </div>
+
+      <p id="resultPreview" class="result-preview"></p>
+
+      <button id="submitResultButton" class="primary-button">
+        局の結果を確定する
+      </button>
+
+    </section>
+
+    <!-- 半荘終了 -->
+
+    <section class="panel" id="halfFinishArea" hidden>
+
+      <div class="section-heading">
+        <h2>半荘終了</h2>
+      </div>
+
+      <p class="help-text">
+        ホストが現在の半荘を終了し、次の半荘を開始します。
+      </p>
+
+      <button id="finishHalfButton" class="danger-button">
+        半荘を終了する
+      </button>
+
+    </section>
+
+    <!-- トップへ戻る -->
+
+    <section class="bottom-actions">
+      <button id="leaveButton" class="secondary-button">
+        トップに戻る
+      </button>
+    </section>
+
+  </section>
+
+</main>
+
+<footer class="app-footer">
+  <p>インディアン麻雀</p>
+</footer>
+
+<div id="toast" class="toast" hidden></div>
 
 </body>
 </html>
