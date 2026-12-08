@@ -1,511 +1,1398 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>インディアン麻雀</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
+/* =====================================
+   INDIAN MAHJONG
+   LUXURY MAHJONG LOUNGE DESIGN
+===================================== */
+
+:root {
+  --bg: #071d19;
+  --bg-light: #102c25;
+  --panel: rgba(21, 53, 44, .94);
+  --panel-light: #1c4035;
+  --gold: #d9bd78;
+  --gold-light: #f2dda5;
+  --gold-dark: #a88a4c;
+  --text: #f5f0e4;
+  --muted: #a9b9ae;
+  --border: rgba(217,189,120,.28);
+  --card: #f4e8ca;
+  --card-text: #382c1c;
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  padding: 20px 14px 40px;
-  background: #10251f;
-  color: #f5f3ec;
-  font-family: "Yu Gothic", "Meiryo", sans-serif;
+  padding: 24px 15px 45px;
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      #234b3c 0%,
+      #102b24 42%,
+      #061713 100%
+    );
+  color: var(--text);
+  font-family:
+    "Noto Sans JP",
+    "Yu Gothic",
+    sans-serif;
+  text-align: center;
 }
 
-header {
-  text-align: center;
-  margin: 15px 0 28px;
-}
+/* タイトル */
 
 h1 {
-  margin: 0;
-  text-align: center;
-  color: #e9c878;
-  font-family: Impact, sans-serif;
-  font-size: clamp(38px, 8vw, 58px);
-  letter-spacing: 2px;
-  font-weight: normal;
-}
-
-.subtitle {
-  color: #aebdb4;
-  font-size: 12px;
-  margin-top: 9px;
-  letter-spacing: 2px;
-}
-
-.container {
-  width: 100%;
-  max-width: 520px;
-  margin: auto;
-}
-
-.panel {
-  background: #1b3930;
-  border: 1px solid #49675b;
-  border-radius: 13px;
-  padding: 20px;
-  margin: 15px auto;
+  color: var(--gold-light);
+  font-family: serif;
+  font-size: clamp(27px, 6vw, 38px);
+  letter-spacing: 5px;
+  margin: 24px 0 32px;
+  text-shadow: 0 2px 18px rgba(217,189,120,.3);
 }
 
 h2 {
-  color: #e9c878;
-  font-size: 19px;
-  margin: 0 0 18px;
+  color: var(--gold);
+  font-family: serif;
+  font-size: 21px;
+  letter-spacing: 2px;
+  margin: 15px 0 20px;
 }
 
 h3 {
-  color: #e9c878;
-  font-size: 16px;
+  color: var(--gold-light);
 }
 
-p {
-  line-height: 1.8;
+/* パネル */
+
+.panel {
+  position: relative;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(31,70,57,.97),
+      rgba(13,39,32,.98)
+    );
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  padding: 23px 19px;
+  margin: 20px auto;
+  max-width: 490px;
+  box-shadow:
+    0 12px 35px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,255,255,.035);
 }
 
-input, select, button {
-  width: 100%;
+/* 入力欄 */
+
+input,
+select {
+  width: 85%;
+  max-width: 360px;
   padding: 14px;
-  border-radius: 8px;
-  border: 1px solid #62796e;
-  margin: 7px 0;
-  font-size: 15px;
+  margin: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(217,189,120,.35);
+  background: #102d25;
+  color: white;
+  font-size: 16px;
+  outline: none;
 }
 
-input, select {
-  background: #f7f5ed;
-  color: #26382f;
+input:focus,
+select:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(217,189,120,.18);
 }
+
+input::placeholder {
+  color: #91a59a;
+}
+
+/* ボタン */
 
 button {
-  background: #d9b96c;
-  color: #202a23;
-  border: none;
-  font-weight: bold;
+  position: relative;
+  padding: 14px 23px;
+  margin: 7px 4px;
+  border: 1px solid #f2dda5;
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      135deg,
+      #f2dda5,
+      #c5a45f
+    );
+  color: #292315;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .5px;
   cursor: pointer;
+  box-shadow:
+    0 4px 12px rgba(0,0,0,.2),
+    inset 0 1px 0 rgba(255,255,255,.55);
+  transition: .2s ease;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(217,189,120,.22);
+}
+
+button:active {
+  transform: scale(.97);
 }
 
 button:disabled {
   opacity: .4;
   cursor: not-allowed;
+  transform: none;
 }
 
-button.secondary {
-  background: #40594e;
-  color: white;
-  border: 1px solid #668074;
+.secondary {
+  background: linear-gradient(135deg,#e7e4d9,#c6c3b9);
+  border-color: #ddd;
+  color: #26352d;
 }
 
-hr {
-  border: 0;
-  border-top: 1px solid #49675b;
-  margin: 22px 0;
+/* ルーム番号 */
+
+.room-number {
+  display: inline-block;
+  min-width: 220px;
+  padding: 18px 25px;
+  margin: 10px 0;
+  border: 1px solid var(--gold-dark);
+  border-radius: 13px;
+  background:
+    linear-gradient(145deg,#0b251e,#183d30);
+  color: var(--gold-light);
+  font-family: serif;
+  font-size: 39px;
+  font-weight: bold;
+  letter-spacing: 8px;
+  text-shadow: 0 0 15px rgba(242,221,165,.35);
+  box-shadow: inset 0 0 20px rgba(0,0,0,.25);
+}
+
+/* プレイヤーカード */
+
+.card {
+  position: relative;
+  padding: 19px 14px;
+  margin: 13px 0;
+  border-radius: 13px;
+  border: 1px solid #d5bd86;
+  background:
+    linear-gradient(
+      145deg,
+      #fff1d1,
+      #e5d1a7
+    );
+  color: var(--card-text);
+  font-size: 16px;
+  font-weight: bold;
+  box-shadow: 0 5px 14px rgba(0,0,0,.22);
+  transition: .2s ease;
+}
+
+.card.hidden {
+  background:
+    linear-gradient(
+      145deg,
+      #183f36,
+      #09231f
+    );
+  color: var(--gold-light);
+  border: 1px solid var(--gold-dark);
+  box-shadow:
+    inset 0 0 20px rgba(0,0,0,.3),
+    0 5px 14px rgba(0,0,0,.2);
+}
+
+/* ステータス */
+
+#status {
+  color: var(--gold-light);
+  white-space: pre-wrap;
+  line-height: 1.8;
+  font-size: 14px;
+  padding: 13px;
+  margin: 15px 0;
+  border-radius: 10px;
+  background: rgba(0,0,0,.16);
+  border: 1px solid rgba(217,189,120,.13);
+}
+
+#round {
+  font-size: 25px;
+  color: var(--gold-light);
+}
+
+#playerCount {
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .small {
-  color: #aebdb4;
-  font-size: 12px;
-}
-
-.rules-panel {
-  text-align: left;
-}
-
-.rule-section {
-  border-top: 1px solid #49675b;
-  padding: 12px 0;
-}
-
-.rule-section h3 {
-  margin: 5px 0 10px;
-}
-
-.rule-section p {
-  color: #e1e9e3;
+  color: var(--muted);
   font-size: 13px;
-  margin: 7px 0;
 }
 
-.setting-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid #49675b;
+/* 区切り線 */
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 25px 0;
 }
 
-.setting-row input {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: #d9b96c;
+/* NGカード一覧 */
+
+.ng-list {
+  background:
+    linear-gradient(
+      145deg,
+      #e9d8b3,
+      #f7edda
+    );
+  color: #382a16;
+  border: 1px solid #c7a96a;
+  border-radius: 15px;
+  padding: 17px;
+  margin: 18px 0;
+  box-shadow: 0 7px 20px rgba(0,0,0,.18);
 }
 
-.room-number {
-  font-family: Impact, sans-serif;
-  color: #e9c878;
-  font-size: 40px;
-  letter-spacing: 5px;
-  text-align: center;
+.ng-list h3 {
+  color: #70552b;
+  font-family: serif;
+  letter-spacing: 1px;
+  margin: 5px 0 17px;
 }
 
 .ng-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 9px;
+  gap: 10px;
 }
 
 .ng-item {
-  background: #f4e8ca;
-  color: #352c1d;
-  padding: 12px 7px;
-  text-align: center;
-  border-radius: 7px;
+  padding: 13px 7px;
+  border-radius: 9px;
+  background:
+    linear-gradient(145deg,#fffaf0,#e9d9b8);
+  color: #49371f;
+  border: 1px solid #d7c49d;
   font-weight: bold;
-  font-size: 13px;
+  font-size: 14px;
+  box-shadow: 0 2px 5px rgba(75,52,20,.08);
 }
 
 .ng-item select {
-  padding: 7px;
+  display: block;
+  width: 90%;
+  margin: 8px auto 0;
+  padding: 9px;
+  background: white;
+  color: #382a16;
+  border: 1px solid #c6b58f;
 }
 
-.player-card {
-  background: #f4e8ca;
-  color: #30291d;
-  border-radius: 9px;
-  padding: 15px;
-  margin: 10px 0;
-}
-
-.player-name {
-  font-weight: bold;
-  font-size: 17px;
-}
-
-.player-role {
-  color: #776747;
+.ng-note {
   font-size: 12px;
-  margin-top: 5px;
-}
-
-.card-value {
-  font-size: 23px;
-  font-weight: bold;
-  margin-top: 12px;
-}
-
-.hidden-card {
-  background: #283f72;
-  color: white;
-  border-radius: 8px;
-  padding: 10px;
-}
-
-.status-text {
-  color: #e9c878;
-  text-align: center;
-  white-space: pre-wrap;
+  margin: 14px 0 0;
+  color: #796344;
   line-height: 1.7;
 }
 
-.stat-box {
-  background: #142e26;
-  border-radius: 9px;
-  padding: 13px;
-  text-align: center;
+/* 設定エリア */
+
+.settings-box {
+  background: #17382e;
+  border: 1px solid #a98c52;
+  border-radius: 12px;
+  padding: 15px 10px;
+  margin: 15px 0;
 }
 
-.stat-label {
-  font-size: 12px;
-  color: #aebdb4;
+.settings-box h3 {
+  color: var(--gold-light);
 }
 
-.stat-value {
-  color: #e9c878;
-  font-size: 19px;
-  font-weight: bold;
-  margin-top: 5px;
-}
-
-.stat-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-}
-
-#toast {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #e9c878;
-  color: #202a23;
-  padding: 12px 20px;
-  border-radius: 8px;
+.setting-message {
+  min-height: 22px;
   font-size: 13px;
-  z-index: 100;
-  width: max-content;
-  max-width: 90%;
+  color: var(--gold-light);
+  margin-top: 10px;
 }
+
+.total-count {
+  color: #49371f;
+  font-size: 23px;
+  font-weight: bold;
+  margin: 16px 0 5px;
+}
+
+.total-valid {
+  color: #18733b;
+}
+
+.total-invalid {
+  color: #b3261e;
+}
+
+/* 非表示 */
 
 [hidden] {
   display: none !important;
 }
 
-@media(max-width:360px) {
+/* スマホ */
+
+@media(max-width:480px) {
   body {
-    padding: 12px 9px;
+    padding: 13px 10px 30px;
+  }
+
+  h1 {
+    margin: 20px 0 25px;
+    letter-spacing: 3px;
   }
 
   .panel {
-    padding: 14px;
+    padding: 17px 12px;
+    border-radius: 15px;
+    margin: 14px auto;
+  }
+
+  .room-number {
+    font-size: 33px;
+    min-width: 190px;
+  }
+
+  .card {
+    padding: 17px 10px;
+  }
+
+  button {
+    max-width: 100%;
+  }
+
+  .ng-grid {
+    gap: 7px;
+  }
+
+  .ng-item {
+    font-size: 13px;
   }
 }
+
+/* アニメーション */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel {
+  animation: fadeIn .45s ease both;
+}
+
 </style>
 </head>
 
 <body>
 
-<header>
-  <h1>インディアン麻雀</h1>
-  <div class="subtitle">INDIAN MAHJONG</div>
-</header>
+<h1>🀄 インディアン麻雀</h1>
 
-<main class="container">
+<div class="panel">
 
-<!-- ルール説明 -->
+  <h2>📖 インディアン麻雀のルール</h2>
 
-<section class="panel rules-panel">
-  <h2>🀄 ルール説明</h2>
+  <p>🀄 各局の開始時に全員へNGカードを1枚配布！</p>
+  <p>👀 自分のNGカードは自分には見えず、他の人には見える！</p>
+  <p>⚠️ 自分のNG役に該当する形で和了した場合、和了した人は通常の2倍の点数を支払う！</p>
+  <p>🎉 和了したら全員のNGカードを公開！</p>
+  <p>🔄 次局は設定を引き継いでNGカードを再配布！</p>
 
-  <div class="rule-section">
-    <h3>基本ルール</h3>
-    <p>・各局の開始時に全員へNGカードを1枚配布します。</p>
-    <p>・自分のNGカードは自分には見えず、他の人には見えます。</p>
-    <p>・自分のNG役で和了すると、通常の2倍の点数を支払います。</p>
-    <p>・NG和了の場合、親・局・本場は維持されます。</p>
-    <p>・結果確定後、全員のNGカードが公開されます。</p>
-  </div>
+  <hr>
 
-  <div class="rule-section">
-    <h3>NGカード交換</h3>
-    <p>・交換機能は半荘ごとにON・OFFを設定できます。</p>
-    <p>・ONの場合、各プレイヤーは1半荘につき1回交換できます。</p>
-    <p>・交換先は未使用のNGカードからランダムに選ばれます。</p>
-  </div>
+  <strong style="color:#e9c878">
+    自分のNG役を見破れ！
+  </strong>
 
-  <div class="rule-section">
-    <h3>半荘ルール</h3>
-    <p>・3人麻雀は南3局、4人麻雀は南4局が基準です。</p>
-    <p>・あがりやめはありません。</p>
-    <p>・親の和了・テンパイ流局は連荘します。</p>
-    <p>・NG和了では親交代しません。</p>
-    <p>・半荘終了後、ホストが次の半荘へ進めます。</p>
-  </div>
-</section>
+</div>
 
-<!-- 入室画面 -->
-
-<section class="panel" id="loginPanel">
+<div class="panel" id="loginPanel">
 
   <h2>プレイヤー名</h2>
+
   <input id="name" maxlength="20" placeholder="名前を入力">
 
   <h2>対戦人数</h2>
+
   <select id="capacity">
     <option value="3">3人対戦</option>
     <option value="4">4人対戦</option>
   </select>
 
-  <div class="setting-row">
-    <label for="exchangeEnabled">NGカード交換機能を使用する</label>
-    <input type="checkbox" id="exchangeEnabled" checked>
-  </div>
+  <br>
 
-  <button id="createButton">部屋を作る</button>
+  <button id="createButton" onclick="createRoom()">
+    部屋を作る
+  </button>
 
   <hr>
 
   <h2>友達の部屋に参加</h2>
 
-  <input
-    id="joinCode"
-    maxlength="6"
-    inputmode="numeric"
-    placeholder="6桁のルーム番号"
-  >
+  <input id="joinCode" maxlength="6"
+    inputmode="numeric" placeholder="6桁の番号">
 
-  <button id="joinButton">部屋に参加</button>
+  <br>
 
-  <p class="small" id="connectionStatus">接続準備中...</p>
+  <button onclick="joinRoom()">部屋に参加</button>
 
-</section>
+</div>
 
-<!-- ゲーム画面 -->
-
-<section class="panel" id="gamePanel" hidden>
+<div class="panel" id="gamePanel" hidden>
 
   <h2>ルーム番号</h2>
+
   <div class="room-number" id="roomCode"></div>
-  <p class="small" style="text-align:center">
-    友達にルーム番号を共有してください
-  </p>
+
+  <p class="small">この番号を友達に教えてね！</p>
 
   <hr>
 
-  <div class="stat-grid">
-    <div class="stat-box">
-      <div class="stat-label">半荘</div>
-      <div class="stat-value" id="halfNumber">第1半荘</div>
+  <!-- NGカード一覧・設定はここ1か所に統一 -->
+
+  <div class="ng-list">
+
+    <h3>🀄 今回使用するNGカード</h3>
+
+    <p class="ng-note">
+      ホストはカードの枚数を0〜2枚に変更できます。
+    </p>
+
+    <div id="ngSettings" class="settings-box" hidden>
+
+      <h3>⚙️ NGカード設定（ホスト専用）</h3>
+
+      <div class="ng-grid" id="ngEditor"></div>
+
+      <div class="total-count" id="totalCount">
+        合計：16枚
+      </div>
+
+      <p class="ng-note" id="minimumCount"></p>
+
+      <button id="saveSettingsButton"
+        onclick="saveCardSettings()">
+        設定を保存
+      </button>
+
+      <div class="setting-message" id="settingMessage"></div>
+
     </div>
 
-    <div class="stat-box">
-      <div class="stat-label">現在の局</div>
-      <div class="stat-value" id="round">東1局</div>
-    </div>
+    <div id="ngDisplay" class="ng-grid"></div>
 
-    <div class="stat-box">
-      <div class="stat-label">本場</div>
-      <div class="stat-value" id="honba">0本場</div>
-    </div>
+    <p class="ng-note" id="ngNote">
+      設定されたカードから人数分をランダムに配布します。
+    </p>
 
-    <div class="stat-box">
-      <div class="stat-label">親</div>
-      <div class="stat-value" id="dealerName">未設定</div>
-    </div>
   </div>
 
-  <p class="small" id="playerCount"></p>
+  <hr>
+
+  <h2 id="round">参加者を待っています</h2>
+
+  <p id="playerCount"></p>
 
   <div id="players"></div>
 
-  <hr>
+  <p id="status">接続中...</p>
 
-  <h2>あなたのNGカード</h2>
-  <div class="player-card" id="myCard">
-    <div class="card-value" id="myCardName">？？？</div>
-    <p class="small" id="myCardDescription">
-      カード配布待ち
-    </p>
-  </div>
+  <button id="dealButton" onclick="dealCards()" hidden>
+    NGカードを配布する
+  </button>
 
-  <div id="exchangeArea" hidden>
-    <hr>
-    <h2>NGカード交換</h2>
-    <p class="small" id="exchangeMessage"></p>
-    <button id="exchangeButton">NGカードを交換する</button>
-  </div>
+  <button id="revealButton" onclick="revealCards()" hidden>
+    和了！全員のカードを公開
+  </button>
+
+  <button id="nextButton" onclick="nextRound()" hidden>
+    次局・NGカード再配布
+  </button>
 
   <hr>
 
-  <h2>NGカード設定</h2>
-
-  <div id="ngSettings" hidden>
-    <p class="small" id="hostLabel">ホスト専用設定</p>
-
-    <div class="ng-grid" id="ngEditor"></div>
-
-    <div class="stat-box" style="margin-top:12px">
-      <span class="stat-label">設定カード合計</span>
-      <div class="stat-value" id="totalCount">0枚</div>
-    </div>
-
-    <p class="small" id="minimumCount"></p>
-
-    <button id="saveSettingsButton">設定を保存</button>
-
-    <p class="small" id="settingMessage"></p>
-  </div>
-
-  <div class="ng-grid" id="ngDisplay"></div>
-
-  <p class="small" id="ngNote"></p>
-
-  <hr>
-
-  <div id="hostDealPanel" hidden>
-    <h2>対局操作</h2>
-    <button id="dealButton">NGカードを配布する</button>
-  </div>
-
-  <div id="resultPanel" hidden>
-    <hr>
-    <h2>局の結果登録</h2>
-
-    <label>結果</label>
-    <select id="resultType">
-      <option value="normal">通常和了</option>
-      <option value="ng">NG和了</option>
-      <option value="draw">流局</option>
-    </select>
-
-    <div id="winnerGroup">
-      <label>和了者</label>
-      <select id="winnerSelect"></select>
-    </div>
-
-    <div id="tenpaiGroup" hidden>
-      <label>親のテンパイ状況</label>
-      <select id="dealerTenpai">
-        <option value="true">テンパイ</option>
-        <option value="false">ノーテン</option>
-      </select>
-    </div>
-
-    <p class="small" id="resultPreview"></p>
-
-    <button id="submitResultButton">結果を確定する</button>
-  </div>
-
-  <hr>
-
-  <div class="stat-grid">
-    <div class="stat-box">
-      <div class="stat-label">交換機能</div>
-      <div class="stat-value" id="exchangeStatus">OFF</div>
-    </div>
-
-    <div class="stat-box">
-      <div class="stat-label">ゲーム状態</div>
-      <div class="stat-value" id="gameState">待機中</div>
-    </div>
-  </div>
-
-  <p class="status-text" id="status">接続中...</p>
-
-  <div id="halfFinishArea" hidden>
-    <button id="finishHalfButton">
-      半荘終了・次の半荘へ
-    </button>
-  </div>
-
-  <hr>
-
-  <button class="secondary" id="copyButton">
+  <button class="secondary" onclick="copyCode()">
     ルーム番号をコピー
   </button>
 
-  <button class="secondary" id="leaveButton">
+  <button class="secondary" onclick="leaveRoom()">
     トップに戻る
   </button>
 
-</section>
+</div>
 
-</main>
+<script>
+const SUPABASE_URL =
+  "https://uczpjqyibjhirediwlqz.supabase.co";
 
-<div id="toast" hidden></div>
+const SUPABASE_KEY =
+  "sb_publishable_ypa8IWvTNI2u6ALhCZ-L5A_jvwm1Uzt";
 
-<script src="./game.js"></script>
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentUser = null;
+let currentCode = null;
+let currentRoom = null;
+let players = [];
+let cards = [];
+let refreshTimer = null;
+let busy = false;
+let refreshing = false;
+
+const $ = id => document.getElementById(id);
+
+const CARD_DEFAULTS = {
+  "リーチ":2,
+  "役牌":2,
+  "ヤミテン":2,
+  "副露":2,
+  "ピンフ":1,
+  "タンヤオ":1,
+  "奇数飜":1,
+  "偶数飜":1,
+  "ツモ":1,
+  "ロン":1,
+  "跳満":1,
+  "倍満":1
+};
+
+const CARD_NAMES = Object.keys(CARD_DEFAULTS);
+
+let editingSettings = {...CARD_DEFAULTS};
+let settingsDirty = false;
+let lastRenderedSettings = "";
+
+function message(text){
+  $("status").textContent = text;
+}
+
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+function isHost(){
+
+  return players.length > 0 &&
+    players[0].user_id === currentUser?.id;
+
+}
+
+function isDealt(){
+
+  return !!currentRoom &&
+    Number(currentRoom.round_no) > 0;
+
+}
+
+function getMinimumCards(){
+
+  return Number(currentRoom?.capacity || 3);
+
+}
+
+function getSavedSettings(){
+
+  const saved = currentRoom?.ng_card_settings;
+
+  if(!saved || typeof saved !== "object"){
+    return {...CARD_DEFAULTS};
+  }
+
+  const result = {};
+
+  CARD_NAMES.forEach(name => {
+
+    const value = Number(saved[name]);
+
+    result[name] =
+      Number.isInteger(value) && value >= 0 && value <= 2
+        ? value
+        : CARD_DEFAULTS[name];
+
+  });
+
+  return result;
+
+}
+
+function countCards(settings){
+
+  return Object.values(settings).reduce(
+    (total,value) => total + Number(value || 0),
+    0
+  );
+
+}
+
+// 匿名ログイン
+async function initialize(){
+
+  try{
+
+    let result = await client.auth.getSession();
+
+    if(result.error) throw result.error;
+
+    if(!result.data.session){
+
+      result = await client.auth.signInAnonymously();
+
+      if(result.error) throw result.error;
+
+    }
+
+    const sessionResult = await client.auth.getSession();
+
+    if(sessionResult.error) throw sessionResult.error;
+
+    currentUser = sessionResult.data.session?.user;
+
+    if(!currentUser){
+      throw new Error("ログイン情報を取得できませんでした");
+    }
+
+    message("接続準備完了！");
+
+  }catch(error){
+
+    message("ログインエラー：" + error.message);
+
+  }
+
+}
+
+async function waitForLogin(){
+
+  if(!currentUser){
+    await initialize();
+  }
+
+  if(!currentUser){
+    throw new Error(
+      "ログインできません。ページを再読み込みしてください。"
+    );
+  }
+
+}
+
+function getName(){
+
+  const name = $("name").value.trim();
+
+  if(!name){
+    alert("名前を入力してください");
+    return null;
+  }
+
+  return name;
+
+}
+
+// 部屋作成
+async function createRoom(){
+
+  if(busy) return;
+
+  const name = getName();
+
+  if(!name) return;
+
+  busy = true;
+
+  try{
+
+    await waitForLogin();
+
+    const {data,error} = await client.rpc(
+      "create_game_room",
+      {
+        p_capacity:Number($("capacity").value),
+        p_name:name
+      }
+    );
+
+    if(error) throw error;
+
+    await enterRoom(data);
+
+  }catch(error){
+
+    alert("部屋を作れませんでした：\n" + error.message);
+
+  }finally{
+
+    busy = false;
+
+  }
+
+}
+
+// 部屋参加
+async function joinRoom(){
+
+  if(busy) return;
+
+  const name = getName();
+
+  if(!name) return;
+
+  const code = $("joinCode").value.trim();
+
+  if(!/^\d{6}$/.test(code)){
+    alert("6桁の番号を入力してください");
+    return;
+  }
+
+  busy = true;
+
+  try{
+
+    await waitForLogin();
+
+    const {error} = await client.rpc(
+      "join_game_room",
+      {
+        p_code:code,
+        p_name:name
+      }
+    );
+
+    if(error) throw error;
+
+    await enterRoom(code);
+
+  }catch(error){
+
+    alert("参加できませんでした：\n" + error.message);
+
+  }finally{
+
+    busy = false;
+
+  }
+
+}
+
+// 部屋に入る
+async function enterRoom(code){
+
+  currentCode = code;
+
+  settingsDirty = false;
+  lastRenderedSettings = "";
+
+  $("loginPanel").hidden = true;
+  $("gamePanel").hidden = false;
+
+  $("roomCode").textContent = code;
+
+  await refreshRoom();
+
+  if(refreshTimer){
+    clearInterval(refreshTimer);
+  }
+
+  refreshTimer = setInterval(refreshRoom,2500);
+
+}
+
+// 情報更新
+async function refreshRoom(){
+
+  if(!currentCode || refreshing) return;
+
+  refreshing = true;
+
+  try{
+
+    const roomResult = await client
+      .from("rooms")
+      .select("*")
+      .eq("room_code",currentCode)
+      .single();
+
+    if(roomResult.error) throw roomResult.error;
+
+    currentRoom = roomResult.data;
+
+    const playerResult = await client
+      .from("players")
+      .select("id,user_id,display_name,seat")
+      .eq("room_id",currentRoom.id)
+      .order("seat");
+
+    if(playerResult.error) throw playerResult.error;
+
+    players = playerResult.data;
+
+    const cardResult = await client
+      .from("private_cards")
+      .select("player_id,card_name")
+      .eq("room_id",currentRoom.id);
+
+    if(cardResult.error) throw cardResult.error;
+
+    cards = cardResult.data;
+
+    render();
+
+  }catch(error){
+
+    message("更新エラー：" + error.message);
+
+  }finally{
+
+    refreshing = false;
+
+  }
+
+}
+
+// NGカード設定画面の作成
+function renderNgSettings(){
+
+  const host = isHost();
+  const dealt = isDealt();
+  const revealed = !!currentRoom.revealed;
+
+  // 対局中は編集不可。公開後は次局前の変更が可能。
+  const canEdit = host && (!dealt || revealed);
+
+  $("ngSettings").hidden = !host;
+
+  if(!host){
+
+    renderNgDisplay(getSavedSettings());
+    return;
+
+  }
+
+  const savedSettings = getSavedSettings();
+  const savedKey = JSON.stringify(savedSettings);
+
+  if(!settingsDirty && savedKey !== lastRenderedSettings){
+
+    editingSettings = {...savedSettings};
+    lastRenderedSettings = savedKey;
+
+    $("ngEditor").innerHTML = CARD_NAMES.map(name => {
+
+      return `
+        <div class="ng-item">
+          ${escapeHtml(name)}
+          <select
+            data-card="${escapeHtml(name)}"
+            onchange="changeCardCount(this)"
+            ${canEdit ? "" : "disabled"}
+          >
+            <option value="0" ${editingSettings[name]===0?"selected":""}>0枚</option>
+            <option value="1" ${editingSettings[name]===1?"selected":""}>1枚</option>
+            <option value="2" ${editingSettings[name]===2?"selected":""}>2枚</option>
+          </select>
+        </div>
+      `;
+
+    }).join("");
+
+  }else{
+
+    $("ngEditor").querySelectorAll("select").forEach(select => {
+      select.disabled = !canEdit;
+    });
+
+  }
+
+  $("saveSettingsButton").hidden = !canEdit;
+
+  $("saveSettingsButton").disabled =
+    !canEdit || !settingsDirty ||
+    countCards(editingSettings) < getMinimumCards();
+
+  $("settingMessage").textContent = !canEdit
+    ? (dealt && !revealed
+        ? "対局中は設定を変更できません。"
+        : "設定を変更できません。")
+    : (settingsDirty
+        ? "変更内容が保存されていません。"
+        : "設定は保存されています。");
+
+  updateSettingsTotal();
+
+  renderNgDisplay(
+    settingsDirty ? editingSettings : savedSettings
+  );
+
+}
+
+// 枚数変更
+function changeCardCount(select){
+
+  if(!isHost()) return;
+
+  if(isDealt() && !currentRoom.revealed) return;
+
+  const name = select.dataset.card;
+
+  if(!CARD_NAMES.includes(name)) return;
+
+  const value = Number(select.value);
+
+  if(!Number.isInteger(value) || value < 0 || value > 2){
+    return;
+  }
+
+  editingSettings[name] = value;
+
+  settingsDirty = true;
+
+  updateSettingsTotal();
+
+  renderNgDisplay(editingSettings);
+
+  $("saveSettingsButton").disabled =
+    countCards(editingSettings) < getMinimumCards();
+
+}
+
+// 合計枚数表示
+function updateSettingsTotal(){
+
+  const total = countCards(editingSettings);
+  const minimum = getMinimumCards();
+  const valid = total >= minimum;
+
+  $("totalCount").textContent =
+    "合計：" + total + "枚";
+
+  $("totalCount").className =
+    "total-count " +
+    (valid ? "total-valid" : "total-invalid");
+
+  $("minimumCount").textContent =
+    minimum + "人対戦のため、最低" + minimum + "枚必要です。" +
+    (valid ? "" : " あと" + (minimum-total) + "枚増やしてください。");
+
+  $("saveSettingsButton").disabled =
+    !valid || !settingsDirty ||
+    !isHost() ||
+    (isDealt() && !currentRoom.revealed);
+
+}
+
+// カード一覧表示
+function renderNgDisplay(settings){
+
+  $("ngDisplay").innerHTML = CARD_NAMES
+    .filter(name => Number(settings[name]) > 0)
+    .map(name => {
+
+      return `
+        <div class="ng-item">
+          ${escapeHtml(name)} ×${Number(settings[name])}
+        </div>
+      `;
+
+    }).join("");
+
+  if(countCards(settings) === 0){
+
+    $("ngDisplay").innerHTML =
+      '<div class="ng-item">カードが設定されていません</div>';
+
+  }
+
+  $("ngNote").textContent =
+    "合計" + countCards(settings) +
+    "枚から、参加人数分をランダムに配布します。余ったカードは配布されません。";
+
+}
+
+// 画面表示
+function render(){
+
+  if(!currentRoom || !currentUser) return;
+
+  const count = players.length;
+  const capacity = currentRoom.capacity;
+  const revealed = currentRoom.revealed;
+  const dealt = isDealt();
+  const host = isHost();
+
+  $("round").textContent =
+    "第" + currentRoom.round_no + "局";
+
+  $("playerCount").textContent =
+    "参加人数：" + count + " / " + capacity + "人";
+
+  $("players").innerHTML = players.map(p => {
+
+    const own = p.user_id === currentUser.id;
+
+    const card = cards.find(
+      c => c.player_id === p.id
+    );
+
+    let cardText = "";
+
+    if(!dealt){
+
+      cardText = "配布待ち";
+
+    }else if(own && !revealed){
+
+      cardText = "？？？";
+
+    }else if(card){
+
+      cardText = escapeHtml(card.card_name);
+
+    }else{
+
+      cardText = "読み込み中...";
+
+    }
+
+    return `
+      <div class="card ${own && dealt && !revealed ? "hidden" : ""}">
+        <div>
+          ${escapeHtml(p.display_name)}
+          ${own ? "（あなた）" : ""}
+        </div>
+        <div style="font-size:23px;margin-top:12px">
+          ${cardText}
+        </div>
+      </div>
+    `;
+
+  }).join("");
+
+  renderNgSettings();
+
+  $("dealButton").hidden = !(
+    host && count === capacity && !dealt
+  );
+
+  $("revealButton").hidden = !(
+    dealt && !revealed
+  );
+
+  $("nextButton").hidden = !(
+    host && dealt && revealed
+  );
+
+  if(count < capacity){
+
+    message(
+      "あと " + (capacity-count) +
+      " 人の参加を待っています..."
+    );
+
+  }else if(!dealt){
+
+    message("全員集合！ホストがNGカードを配布できます。");
+
+  }else if(revealed){
+
+    message("全員のNGカードが公開されました！次局の設定を変更できます。");
+
+  }else{
+
+    message("対局開始！自分のNG役に注意！");
+
+  }
+
+}  
+ // NGカード設定をSupabaseに保存
+async function saveCardSettings(){
+
+  if(busy) return;
+
+  if(!isHost()){
+    alert("設定を変更できるのはホストだけです。");
+    return;
+  }
+
+  if(isDealt() && !currentRoom.revealed){
+    alert("対局中は設定を変更できません。");
+    return;
+  }
+
+  const total = countCards(editingSettings);
+  const minimum = getMinimumCards();
+
+  if(total < minimum){
+    alert("NGカードは最低" + minimum + "枚必要です。");
+    return;
+  }
+
+  busy = true;
+
+  $("saveSettingsButton").disabled = true;
+
+  try{
+
+    const settings = {};
+
+    CARD_NAMES.forEach(name => {
+      settings[name] = Number(editingSettings[name]);
+    });
+
+    const {error} = await client.rpc(
+      "set_game_card_settings",
+      {
+        p_code:currentCode,
+        p_settings:settings
+      }
+    );
+
+    if(error) throw error;
+
+    settingsDirty = false;
+    lastRenderedSettings = JSON.stringify(settings);
+
+    currentRoom.ng_card_settings = settings;
+
+    $("settingMessage").textContent =
+      "設定を保存しました！";
+
+    await refreshRoom();
+
+  }catch(error){
+
+    alert(
+      "設定を保存できませんでした：\n" +
+      error.message
+    );
+
+  }finally{
+
+    busy = false;
+
+    renderNgSettings();
+
+  }
+
+}
+
+// カード配布
+async function dealCards(){
+
+  if(busy) return;
+
+  if(!isHost()){
+    alert("カードを配布できるのはホストだけです。");
+    return;
+  }
+
+  if(players.length !== Number(currentRoom.capacity)){
+    alert("全員が参加してから配布してください。");
+    return;
+  }
+
+  const settings = getSavedSettings();
+
+  if(countCards(settings) < getMinimumCards()){
+    alert("NGカードの合計枚数が不足しています。");
+    return;
+  }
+
+  if(settingsDirty){
+    alert("先にNGカード設定を保存してください。");
+    return;
+  }
+
+  busy = true;
+
+  try{
+
+    const {error} = await client.rpc(
+      "deal_game_cards",
+      {
+        p_code:currentCode
+      }
+    );
+
+    if(error) throw error;
+
+    await refreshRoom();
+
+  }catch(error){
+
+    alert("カードを配布できませんでした：\n" + error.message);
+
+  }finally{
+
+    busy = false;
+
+  }
+
+}
+
+// 全員公開
+async function revealCards(){
+
+  if(busy) return;
+
+  if(!isDealt() || currentRoom.revealed){
+    return;
+  }
+
+  busy = true;
+
+  try{
+
+    const {error} = await client.rpc(
+      "reveal_game_cards",
+      {
+        p_code:currentCode
+      }
+    );
+
+    if(error) throw error;
+
+    await refreshRoom();
+
+  }catch(error){
+
+    alert("公開できませんでした：\n" + error.message);
+
+  }finally{
+
+    busy = false;
+
+  }
+
+}
+
+// 次局
+async function nextRound(){
+
+  if(busy) return;
+
+  if(!isHost()){
+    alert("次局を開始できるのはホストだけです。");
+    return;
+  }
+
+  if(!currentRoom || !currentRoom.revealed){
+    return;
+  }
+
+  if(settingsDirty){
+    alert("先にNGカード設定を保存してください。");
+    return;
+  }
+
+  const settings = getSavedSettings();
+
+  if(countCards(settings) < getMinimumCards()){
+    alert("NGカードの枚数が不足しています。");
+    return;
+  }
+
+  const ok = confirm(
+    "現在の設定で次局のNGカードを再配布しますか？"
+  );
+
+  if(ok){
+    await dealCards();
+  }
+
+}
+
+// ルーム番号コピー
+async function copyCode(){
+
+  if(!currentCode) return;
+
+  try{
+
+    await navigator.clipboard.writeText(currentCode);
+
+    alert("ルーム番号をコピーしました！");
+
+  }catch(error){
+
+    alert("ルーム番号：" + currentCode);
+
+  }
+
+}
+
+// トップに戻る
+function leaveRoom(){
+
+  if(refreshTimer){
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+
+  currentCode = null;
+  currentRoom = null;
+  players = [];
+  cards = [];
+
+  editingSettings = {...CARD_DEFAULTS};
+  settingsDirty = false;
+  lastRenderedSettings = "";
+
+  $("gamePanel").hidden = true;
+  $("loginPanel").hidden = false;
+
+  $("ngEditor").innerHTML = "";
+  $("ngDisplay").innerHTML = "";
+
+  message("トップ画面");
+
+}
+
+// 初期化
+initialize();
+
+</script>
 
 </body>
-</html>
+</html> 
