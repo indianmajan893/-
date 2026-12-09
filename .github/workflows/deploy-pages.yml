@@ -54,9 +54,14 @@ jobs:
             const page = await browser.newPage();
             page.setDefaultTimeout(30000);
             page.on('pageerror', e => console.error('PAGE_ERROR', e.message));
+            page.on('console', m => { if(m.type()==='error') console.error('CONSOLE_ERROR',m.text()); });
+            page.on('requestfailed', r => console.error('REQUEST_FAILED',r.url(),r.failure()?.errorText));
+            page.on('response', r => { if(r.status()>=400) console.error('HTTP_ERROR',r.status(),r.url()); });
             await page.goto(process.env.PAGE_URL + '/keiba/', {waitUntil:'networkidle'});
-            await page.waitForFunction(() => document.querySelectorAll('#race-list .race-item').length === 36, null, {timeout:45000});
+            await page.waitForTimeout(20000);
             const count = await page.locator('#race-list .race-item').count();
+            console.log('DIAGNOSTIC status='+await page.locator('#system-status').innerText()+' list='+await page.locator('#race-list').innerText());
+            if(count !== 36) throw new Error('Expected 36 races, got ' + count);
             if (count !== 36) throw new Error('Expected 36 races, got ' + count);
             await page.locator('#race-list .race-item').first().click();
             await page.getByText('確定払戻金（全8券種・JRA公式）').waitFor({state:'visible',timeout:45000});
