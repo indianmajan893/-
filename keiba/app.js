@@ -104,7 +104,7 @@
   }
   async function loadDbTotals(){
     if(!db)return;
-    const [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts]=await Promise.all([
+    const [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates]=await Promise.all([
       db.from("races").select("race_key",{count:"exact",head:true}),
       db.from("entries").select("id",{count:"exact",head:true}),
       db.from("race_horse_results").select("id",{count:"exact",head:true}),
@@ -115,9 +115,10 @@
       db.from("trainer_jockey_pair_stats").select("id",{count:"exact",head:true}).eq("model_version","observed_raw_current").is("surface",null).is("venue_name",null).gte("rides",5),
       db.from("source_sync_runs").select("*").eq("source_id","jra_public_html").order("started_at",{ascending:false}).limit(1),
       db.from("jra_horse_registry").select("registry_key",{count:"exact",head:true}).eq("registration_status","registered"),
-      db.from("race_payouts").select("id",{count:"exact",head:true})
+      db.from("race_payouts").select("id",{count:"exact",head:true}),
+      db.from("entries").select("id",{count:"exact",head:true}).not("gate_number","is",null)
     ]);
-    for(const x of [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts])if(x.error)throw x.error;
+    for(const x of [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates])if(x.error)throw x.error;
     $("data-total-races").textContent=Number(r.count||0).toLocaleString("ja-JP");
     $("data-total-entries").textContent=Number(e.count||0).toLocaleString("ja-JP");
     $("data-total-results").textContent=Number(h.count||0).toLocaleString("ja-JP");
@@ -129,6 +130,7 @@
     // This is a dated JRA starter snapshot, not a complete live registration census.
     $("data-current-roster").textContent=Number(roster.count||0).toLocaleString("ja-JP");
     $("data-total-payouts").textContent=Number(payouts.count||0).toLocaleString("ja-JP");
+    $("data-total-gates").textContent=Number(gates.count||0).toLocaleString("ja-JP");
     const latest=(run.data||[])[0];
     if(latest)$("import-status").textContent="最終取得 "+new Date(latest.started_at).toLocaleString("ja-JP")+" · "+({success:"成功",partial:"一部成功",failed:"失敗",running:"実行中"}[latest.status]||latest.status)+" · "+latest.pages_scanned+"レースページ";
   }
@@ -333,13 +335,14 @@
     if(!data){$("backtest-summary").innerHTML='<div class="empty-state">バックテスト履歴はまだありません。</div>';return;}
     const m=data.metrics||{},fmt=v=>v===null||v===undefined?"—":Number(v).toFixed(3);
     const roi=m.roi_percent===null||m.roi_percent===undefined?"未算出（払戻修復待ち）":Number(m.roi_percent).toFixed(1)+"%";
-    const brier=Number(m.brier_score),market=Number(m.market_brier_score);
+    const brier=Number(m.model_brier_score_odds_subset??m.brier_score),market=Number(m.market_brier_score);
     const comparison=Number.isFinite(brier)&&Number.isFinite(market)?(brier<market?"市場基準より改善":"市場基準より未改善"):"比較待ち";
     const cards=[
       ["検証対象",Number(m.races||0).toLocaleString("ja-JP")+"レース",data.test_start+"〜"+data.test_end],
       ["出走馬",Number(m.runners||0).toLocaleString("ja-JP")+"頭","オッズ取得 "+Number(m.odds_covered||0).toLocaleString("ja-JP")+"頭"],
       ["実回収率",roi,Number(m.recommended_tickets||0)+"券 · 購入額 ¥"+Number(m.stake_yen||0).toLocaleString("ja-JP")],
-      ["モデルBrier",fmt(m.brier_score),"小さいほど確率予測が良い"],
+      ["モデルBrier",fmt(m.model_brier_score_odds_subset??m.brier_score),"完全オッズ取得レースで市場と同条件"],
+      ["全レースBrier",fmt(m.brier_score),Number(m.races||0)+"レース / "+Number(m.runners||0)+"頭"],
       ["市場Brier",fmt(m.market_brier_score),comparison],
       ["参考ROI（代理）",m.odds_proxy_threshold_015_roi_percent===undefined?"—":Number(m.odds_proxy_threshold_015_roi_percent).toFixed(1)+"%","535券・2日分のみ／確定オッズ×100円の概算。実回収率ではありません"],
       ["払戻データ",m.payout_data_available?"一部取得済み":"未修復","確定オッズは発走前スナップショットではありません"],
