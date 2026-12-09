@@ -391,7 +391,18 @@ function setup(){
  $("clearHand").addEventListener("click",()=>{state.hand=[];state.win=null;renderTiles();clearError();});
  $("addMeld").addEventListener("click",addMeld);
  $("calculate").addEventListener("click",calculateHand);
- $("analyzeDiscards").addEventListener("click",analyzeDiscards);
+ $("analyzeDiscards").onclick=()=>{
+  const output=$("discardResult");
+  output.hidden=false;
+  output.innerHTML='<p class="help-text">分析しています…</p>';
+  try{
+   analyzeDiscards();
+  }catch(error){
+   console.error("何切る分析エラー",error);
+   output.hidden=false;
+   output.innerHTML='<p class="calc-error">分析中にエラーが発生しました：'+esc(error?.message||error)+'。牌の入力を確認して、もう一度お試しください。</p>';
+  }
+ };
  $("players").addEventListener("change",updatePlayerOptions);
  $("winType").addEventListener("change",updatePlayerOptions);
  $("meldType").addEventListener("change",updatePlayerOptions);
