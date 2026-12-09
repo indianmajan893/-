@@ -147,18 +147,18 @@
           <div id="ngDisplay" class="ng-grid"></div>
           <p id="ngNote" class="help-text">設定されたカードからランダムに配布します。</p>
         </details>
-        <div id="ngSettings" class="settings-card" hidden>
-          <h3>ホスト設定</h3>
+        <details id="ngSettings" class="settings-card host-settings" hidden>
+          <summary><strong>NGカード枚数のホスト設定</strong><small>タップして設定を開閉</small></summary>
           <div id="ngEditor" class="ng-grid"></div>
           <div class="settings-total"><span>設定合計</span><strong id="totalCount">0枚</strong></div>
           <p id="minimumCount" class="help-text"></p>
           <button id="saveSettingsButton" class="primary-button" type="button" disabled>NGカード設定を保存</button>
           <p id="settingMessage" class="setting-message" role="status"></p>
-        </div>
+        </details>
       </section>
 
-      <section id="chanceSettings" class="panel" hidden>
-        <div class="section-heading"><div><span class="eyebrow">CHANCE CARD SETTINGS</span><h2>チャンスカード設定</h2></div></div>
+      <details id="chanceSettings" class="panel host-settings" hidden>
+        <summary class="section-heading"><div><span class="eyebrow">CHANCE CARD SETTINGS</span><h2>チャンスカード設定</h2><small>タップして設定を開閉</small></div></summary>
         <label class="toggle-row chance-toggle" for="chanceEnabled">
           <span><strong>チャンスカード機能</strong><small>全体のON/OFF</small></span>
           <input id="chanceEnabled" type="checkbox">
@@ -182,17 +182,17 @@
         <p id="chanceMinimum" class="help-text">最低6種類必要です。</p>
         <button id="saveChanceButton" class="primary-button" type="button" hidden disabled>チャンスカード設定を保存</button>
         <p class="help-text">カードは新しい10種類から抽選します。説明と効果はカードに表示されます。</p>
-      </section>
+      </details>
 
-      <section id="hostDealPanel" class="panel" hidden>
-        <div class="section-heading"><div><span class="eyebrow">HOST CONTROL</span><h2>ホスト操作</h2></div><span class="host-label">HOST ONLY</span></div>
+      <details id="hostDealPanel" class="panel host-settings" hidden>
+        <summary class="section-heading"><div><span class="eyebrow">HOST CONTROL</span><h2>ホスト操作</h2><small>タップして操作を開閉</small></div><span class="host-label">HOST ONLY</span></summary>
         <p class="help-text">全員が参加したらNGカードを配布してください。</p>
         <button id="dealButton" class="primary-button" type="button" hidden>NGカードを配布する</button>
         <div id="halfFinishArea" hidden>
           <p class="help-text">この対局形式の終了条件に達しました。</p>
           <button id="finishHalfButton" class="primary-button" type="button">対局を終了する</button>
         </div>
-      </section>
+      </details>
 
       <section id="resultPanel" class="panel" hidden>
         <div class="section-heading"><div><span class="eyebrow">ROUND RESULT</span><h2>局の結果</h2></div></div>
