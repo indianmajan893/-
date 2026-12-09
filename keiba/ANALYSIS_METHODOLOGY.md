@@ -568,3 +568,17 @@
 - These figures use final odds × 100 yen as a payout proxy, not normalized official payouts, and the odds have no verified pre-race capture timestamp. They must not be reported as realized ROI.
 - A form-score adjustment sweep against normalized market probabilities gave Brier 0.063136 at alpha 0.0, 0.063209 at 0.25, 0.063325 at 0.5, 0.063707 at 1.0, 0.064324 at 1.5, 0.065209 at 2.0, and 0.067827 at 3.0. Thus the current form feature score worsens calibration and is rejected.
 - No positive-ROI claim or live bet recommendation is allowed until normalized JRA payouts, timestamped pre-race odds, broader date coverage, and independent chronological holdouts are available.
+
+
+## 2026-12-09 payout and frame audit
+- All 240 imported official JRA result pages were reparsed for payout text. The payout block is identified from the actual body heading followed by the win/place payout sequence, not by searching table tags or the first navigation occurrence.
+- 2,866 normalized payout combinations were stored across all eight bet types. Missing bracket quinella rows are expected for fields where JRA does not offer the bet; fewer place rows occur in small fields; dead heats may produce multiple rows for exacta/quinella/trifecta.
+- Frame numbers are recovered from the JRA racecard frame-color image alt text (e.g. `枠1白`) and saved to `entries.gate_number` / `race_horse_results.gate_number`. No synthetic frame assignment is used.
+
+## Full-sample rejection decision (run 6)
+- 240 races / 3,302 runners; 930 odds rows, but only 71 complete-odds races, one partial race, and 168 races with no odds.
+- Actual win-EV test (+15% estimated ROI threshold): 535 tickets, ¥53,500 stake, ¥39,460 official payout, ROI 73.76%. Reject.
+- On the 71 complete-odds races, model Brier 0.071013 vs normalized market Brier 0.062756. Reject the form-only probability model.
+- Only 243/3,302 runners have any earlier start in the current DB. Top-rank model testing is therefore restricted to history-eligible races. On the matched 28-race set, model tickets returned 64.6% vs market 92.7%.
+- Some individual exotics appeared profitable in the small matched sample, but this is not enough to accept them. A separate alpha-10 blend's 166.1% exacta+quinella return is invalid as an operational test because it used final odds with no verified pre-race timestamp.
+- Do not force a positive ROI by tuning the same small holdout. The current strategy is rejected; expand history and capture timestamped pre-race odds, then test on untouched dates.
