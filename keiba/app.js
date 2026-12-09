@@ -37,7 +37,7 @@
   async function loadRace(key){
     const race=races.find(r=>r.race_key===key); if(!race)return; selectedRace=race; renderRaces();
     $("race-detail").innerHTML='<div class="empty-state">詳細データを取得しています。</div>';
-    const [entriesRes,horseResultRes,oddsRes,recsRes,lapRes,horseLapRes,resultRes,ledgerRes,paceRes,routeRes,pedigreeRes]=await Promise.all([
+    const [entriesRes,horseResultRes,oddsRes,recsRes,lapRes,horseLapRes,resultRes,payoutRes,ledgerRes,paceRes,routeRes,pedigreeRes]=await Promise.all([
       db.from("entries").select("*").eq("race_key",key).order("horse_number"),
       db.from("race_horse_results").select("*").eq("race_key",key).order("finish_position",{ascending:true,nullsFirst:false}),
       db.from("odds_snapshots").select("*").eq("race_key",key).neq("source_id","jra_official_final_odds").order("captured_at",{ascending:false}).limit(100),
@@ -45,13 +45,14 @@
       db.from("lap_splits").select("*").eq("race_key",key).order("split_no"),
       db.from("horse_lap_sections").select("*").eq("race_key",key).eq("source_id","jra_individual_lap_pdf").order("horse_number").order("section_no"),
       db.from("race_results").select("*").eq("race_key",key).maybeSingle(),
+      db.from("race_payouts").select("bet_type,selection,payout_yen,popularity,payout_rank,source_url,parsed_at").eq("race_key",key).order("bet_type").order("payout_rank"),
       db.from("bet_recommendation_ledger").select("*").eq("race_key",key).order("locked_at",{ascending:false}),
       db.from("race_pace_scenarios").select("*").eq("race_key",key).order("probability",{ascending:false}),
       db.from("horse_route_assessments").select("*").eq("race_key",key).order("route_fit_score",{ascending:false}),
       Promise.resolve({data:[],error:null})
     ]);
-    for(const x of [entriesRes,horseResultRes,oddsRes,recsRes,lapRes,horseLapRes,resultRes,ledgerRes,paceRes,routeRes,pedigreeRes])if(x.error)throw x.error;
-    const entries=entriesRes.data||[],horseResults=horseResultRes.data||[],horseLapSections=horseLapRes.data||[],entryByNo=new Map(entries.map(e=>[e.horse_number,e])),odds=oddsRes.data||[],recs=recsRes.data||[],laps=lapRes.data||[],ledger=ledgerRes.data||[],paces=paceRes.data||[],routes=routeRes.data||[],pedigrees=pedigreeRes.data||[];
+    for(const x of [entriesRes,horseResultRes,oddsRes,recsRes,lapRes,horseLapRes,resultRes,payoutRes,ledgerRes,paceRes,routeRes,pedigreeRes])if(x.error)throw x.error;
+    const entries=entriesRes.data||[],horseResults=horseResultRes.data||[],horseLapSections=horseLapRes.data||[],entryByNo=new Map(entries.map(e=>[e.horse_number,e])),odds=oddsRes.data||[],recs=recsRes.data||[],laps=lapRes.data||[],payouts=payoutRes.data||[],ledger=ledgerRes.data||[],paces=paceRes.data||[],routes=routeRes.data||[],pedigrees=pedigreeRes.data||[];
     let finalOdds=[];
     for(let offset=0;offset<6000;offset+=1000){const page=await db.from("odds_snapshots").select("*").eq("race_key",key).eq("source_id","jra_official_final_odds").range(offset,offset+999);if(page.error)throw page.error;const batch=page.data||[];finalOdds.push(...batch);if(batch.length<1000)break;}
     const finalOddsTypes=Object.keys(BET_LABELS).filter(t=>finalOdds.some(x=>x.bet_type===t));
@@ -102,7 +103,9 @@
       ${laps.length?`<div class="filter-row">${laps.map(l=>`<span class="tag">${esc(l.distance_from_start_m??l.split_no*200)}m ${(l.split_ms/1000).toFixed(1)}秒</span>`).join("")}</div>`:'<div class="empty-state">ラップデータ未取得。レース全体ラップと各馬個別ラップは別データとして管理します。</div>'}
       <div class="section-title">JRA公式 最終オッズ（全券種）</div><div id="final-odds-panel"></div>
       <div class="section-title">発走前オッズ更新履歴</div><div class="subtle">${odds.length?esc(new Date(odds[0].captured_at).toLocaleString("ja-JP"))+" 時点のデータを取得":"発走前の時系列オッズは未取得"}</div>
-      <div class="section-title">確定結果</div><div class="subtle">${resultRes.data?"確定結果データあり":"未確定または結果未取得"}</div>`;
+      <div class="section-title">確定結果</div><div class="subtle">${resultRes.data?"確定結果データあり":"未確定または結果未取得"}</div>
+      <div class="section-title">確定払戻金（全8券種・JRA公式）</div>
+      ${payouts.length?'<div class="subtle">100円あたりの公式払戻金です。複数的中組合せはすべて表示します。</div><div style="overflow:auto"><table class="bet-table"><thead><tr><th>券種</th><th>的中組合せ</th><th>払戻金</th><th>人気</th></tr></thead><tbody>'+payouts.map(x=>'<tr><td>'+esc(BET_LABELS[x.bet_type]||x.bet_type)+'</td><td>'+esc(x.selection)+'</td><td>¥'+Number(x.payout_yen).toLocaleString("ja-JP")+'</td><td>'+(x.popularity?esc(x.popularity)+'人気':'—')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state">公式払戻データ未登録です。未発売・該当なしとは判定せず、取得待ちとして扱います。</div>'}`;
     if(finalOdds.length){
       let activeType=finalOddsTypes[0],showAll=false;
       const renderFinalOdds=()=>{
