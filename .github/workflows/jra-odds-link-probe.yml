@@ -1,0 +1,31 @@
+name: Probe JRA official odds links
+
+on:
+  workflow_dispatch:
+    inputs:
+      racecard_cname:
+        description: "JRA accessD CNAME for a completed race"
+        required: true
+        type: string
+        default: "pw01dde1007202604021120261206/A8"
+  push:
+    paths:
+      - ".github/workflows/jra-odds-link-probe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect JRA official result page odds links
+        env:
+          RACE_CNAME: ${{ github.event.inputs.racecard_cname || 'pw01dde1007202604021120261206/A8' }}
+        run: |
+          curl --fail-with-body --silent --show-error --get \
+            --data-urlencode "cname=$RACE_CNAME" \
+            "https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-odds-link-probe" \
+            | tee odds-probe.json
+          jq -e '.status == 200 and (.odds_links | type == "array")' odds-probe.json
