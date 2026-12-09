@@ -416,7 +416,7 @@
     const styles=(styleRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
     const gates=(gateRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
     const cornerRows=(cornerRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
-    const pedigreeRows=(pedigreeRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===x.venue_name&&x.venue_name===venue));
+    const pedigreeRows=(pedigreeRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
     const trackNotes=notes.filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
     const entryByRaceHorse=new Map(allEntries.map(e=>[e.race_key+"|"+e.horse_number,e]));
     const styleRaceKeys=new Map(),gateRaceKeys=new Map();
