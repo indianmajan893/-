@@ -345,18 +345,21 @@
     if(!data){$("backtest-summary").innerHTML='<div class="empty-state">バックテスト履歴はまだありません。</div>';return;}
     const m=data.metrics||{},fmt=v=>v===null||v===undefined?"—":Number(v).toFixed(3);
     const roi=m.roi_percent===null||m.roi_percent===undefined?"未算出（払戻修復待ち）":Number(m.roi_percent).toFixed(1)+"%";
-    const brier=Number(m.model_brier_score_odds_subset??m.brier_score),market=Number(m.market_brier_score);
+    const brier=Number(m.model_brier_score_win_matched??m.model_brier_score_win_odds_subset??m.model_brier_score_odds_subset??m.brier_score),market=Number(m.market_brier_win_matched??m.market_brier_score_win??m.market_brier_score);
     const comparison=Number.isFinite(brier)&&Number.isFinite(market)?(brier<market?"市場基準より改善":"市場基準より未改善"):"比較待ち";
     const cards=[
       ["検証対象",Number(m.races||0).toLocaleString("ja-JP")+"レース",data.test_start+"〜"+data.test_end],
       ["出走馬",Number(m.runners||0).toLocaleString("ja-JP")+"頭","オッズ取得 "+Number(m.odds_covered||0).toLocaleString("ja-JP")+"頭 · 完全オッズ "+Number(m.odds_races||0)+"レース"],
-      ["実回収率",roi,Number(m.recommended_tickets||0)+"券 · 購入額 ¥"+Number(m.stake_yen||0).toLocaleString("ja-JP")],
+      ["確定オッズ代理ROI",roi,Number(m.recommended_tickets||0)+"券 · 事前オッズ時刻未検証。実戦成績ではありません"],
       ["モデルBrier",fmt(m.model_brier_score_odds_subset??m.brier_score),"完全オッズ取得レースで市場と同条件"],
       ["全レースBrier",fmt(m.brier_score),Number(m.races||0)+"レース / "+Number(m.runners||0)+"頭"],
-      ["市場Brier",fmt(m.market_brier_score),comparison],
+      ["市場Brier",fmt(m.market_brier_score_win??m.market_brier_score),comparison],
+      ["本命勝率（同一"+Number(m.matched_market_races||0)+"R）",Number.isFinite(Number(m.model_top1_win_rate_matched))?(Number(m.model_top1_win_rate_matched)*100).toFixed(1)+"% / 市場 "+(Number(m.market_top1_win_rate_matched)*100).toFixed(1)+"%":"—","モデル1位馬と市場1位馬の勝率"],
+      ["本命3着内率（同一"+Number(m.matched_market_races||0)+"R）",Number.isFinite(Number(m.model_top1_top3_rate_matched))?(Number(m.model_top1_top3_rate_matched)*100).toFixed(1)+"% / 市場 "+(Number(m.market_top1_top3_rate_matched)*100).toFixed(1)+"%":"—","本命馬の複勝圏精度"],
+      ["3着内確率Brier",fmt(m.model_brier_top3_matched)+" / 市場 "+fmt(m.market_brier_top3_matched),"小さいほど確率予測が良い"],
       ["参考ROI（代理）",m.odds_proxy_threshold_015_roi_percent===undefined?"—":Number(m.odds_proxy_threshold_015_roi_percent).toFixed(1)+"%","535券・2日分のみ／確定オッズ×100円の概算。実回収率ではありません"],
       ["払戻データ",Number(m.payout_rows||0).toLocaleString("ja-JP")+"組合せ","JRA公式払戻 "+Number(m.races||0)+"レース分を正規化"],
-      ["採用判定",String(data.notes||"").startsWith("REJECTED")?"不採用":"要確認","市場との同条件比較で未改善。現時点で買い目には使用しません"]
+      ["採用判定",String(data.notes||"").startsWith("REJECTED")?"不採用":"要確認","本命精度が市場を下回るため、現時点で買い目には使用しません"]
     ];
     $("backtest-summary").innerHTML=cards.map(x=>'<article class="source-card"><strong>'+esc(x[0])+'</strong><p>'+esc(x[1])+'</p><span class="source-state">'+esc(x[2])+'</span></article>').join("");
     const ticketRes=await db.from("backtest_ticket_summary").select("*").eq("run_id",data.id).order("strategy_name").order("bet_type");
