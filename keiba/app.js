@@ -104,7 +104,7 @@
   }
   async function loadDbTotals(){
     if(!db)return;
-    const [r,e,h,l,hl,ped,pair,pair5,run,roster]=await Promise.all([
+    const [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts]=await Promise.all([
       db.from("races").select("race_key",{count:"exact",head:true}),
       db.from("entries").select("id",{count:"exact",head:true}),
       db.from("race_horse_results").select("id",{count:"exact",head:true}),
@@ -114,9 +114,10 @@
       db.from("trainer_jockey_pair_stats").select("id",{count:"exact",head:true}).eq("model_version","observed_raw_current").is("surface",null).is("venue_name",null),
       db.from("trainer_jockey_pair_stats").select("id",{count:"exact",head:true}).eq("model_version","observed_raw_current").is("surface",null).is("venue_name",null).gte("rides",5),
       db.from("source_sync_runs").select("*").eq("source_id","jra_public_html").order("started_at",{ascending:false}).limit(1),
-      db.from("jra_horse_registry").select("registry_key",{count:"exact",head:true}).eq("registration_status","registered")
+      db.from("jra_horse_registry").select("registry_key",{count:"exact",head:true}).eq("registration_status","registered"),
+      db.from("race_payouts").select("id",{count:"exact",head:true})
     ]);
-    for(const x of [r,e,h,l,hl,ped,pair,pair5,run,roster])if(x.error)throw x.error;
+    for(const x of [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts])if(x.error)throw x.error;
     $("data-total-races").textContent=Number(r.count||0).toLocaleString("ja-JP");
     $("data-total-entries").textContent=Number(e.count||0).toLocaleString("ja-JP");
     $("data-total-results").textContent=Number(h.count||0).toLocaleString("ja-JP");
@@ -127,6 +128,7 @@
     $("data-total-pairs-stable").textContent=Number(pair5.count||0).toLocaleString("ja-JP");
     // This is a dated JRA starter snapshot, not a complete live registration census.
     $("data-current-roster").textContent=Number(roster.count||0).toLocaleString("ja-JP");
+    $("data-total-payouts").textContent=Number(payouts.count||0).toLocaleString("ja-JP");
     const latest=(run.data||[])[0];
     if(latest)$("import-status").textContent="最終取得 "+new Date(latest.started_at).toLocaleString("ja-JP")+" · "+({success:"成功",partial:"一部成功",failed:"失敗",running:"実行中"}[latest.status]||latest.status)+" · "+latest.pages_scanned+"レースページ";
   }
