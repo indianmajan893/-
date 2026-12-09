@@ -60,3 +60,5 @@ jobs:
             "$SUPABASE_FUNCTION_URL")"
           echo "$response"
           echo "$response" | jq -e '.status == "started" or .status == "queue_empty"'
+
+# Re-import existing race days to replace unverified pedigree fields with exact JRA rows.
