@@ -427,7 +427,7 @@
       db.from("daily_gate_bias").select("*").in("race_date",targetDates),
       db.from("daily_corner_position_outcomes").select("*").in("race_date",targetDates).order("venue_name").order("surface").order("distance_m").order("corner_no").order("relative_position_band").range(0,4999),
       db.from("daily_pedigree_bias").select("*").in("race_date",targetDates).order("runners",{ascending:false}).range(0,1999),
-      db.from("races").select("race_key,race_date,venue_name,race_no,status,surface,distance_m").in("race_date",targetDates),
+      db.from("races").select("race_key,race_date,venue_name,race_no,status,surface,distance_m,field_size,start_at").in("race_date",targetDates),
       db.from("daily_track_notes").select("*").in("race_date",targetDates).order("calculated_at",{ascending:false}).limit(200)
     ]);
     for(const x of [styleRes,gateRes,cornerRes,pedigreeRes,raceRes,trackRes])if(x.error)throw x.error;
@@ -455,7 +455,8 @@
     const scopedRaces=allRaces.filter(inScopeRace);
     const scopedKeys=scopedRaces.map(x=>x.race_key);
     const raceByKey=new Map(allRaces.filter(r=>r.race_date===day).map(r=>[r.race_key,r]));
-    const selectedRaceKeys=[...raceByKey.values()].filter(r=>r.status!=="finished"&&r.status!=="cancelled").map(r=>r.race_key);
+    const candidateRaces=[...raceByKey.values()].filter(r=>r.status!=="finished"&&r.status!=="cancelled"&&r.start_at&&new Date(r.start_at).getTime()>Date.now());
+    const selectedRaceKeys=candidateRaces.map(r=>r.race_key);
     const [resultRes,entryRes]=await Promise.all([
       scopedKeys.length?db.from("race_horse_results").select("race_key,horse_number,finish_position,finish_status,gate_number,running_style,final_3f_ms,corner_positions,sire_name,damsire_name,raw_payload").in("race_key",scopedKeys).eq("finish_status","finished").not("finish_position","is",null):Promise.resolve({data:[],error:null}),
       scopedKeys.length?db.from("entries").select("race_key,horse_number,gate_number,horse_name,running_style,sire_name,damsire_name,pedigree_verified,status,entry_stage").in("race_key",scopedKeys):Promise.resolve({data:[],error:null})
@@ -565,7 +566,11 @@
     const weekendText=saturdayIncluded.size?[...saturdayIncluded].map(x=>x.replace("|"," ")).join("・")+" の土曜分を統合":isSunday?"土曜分は馬場状態の一致を確認できず統合していません":"日曜日を選択すると、馬場状態が一致した土曜分を自動統合します";
     $("daily-bias-summary").innerHTML='<article class="source-card"><strong>対象日</strong><p>'+esc(dateLabel)+'</p><span class="source-state">選択した開催日</span></article><article class="source-card"><strong>確定レース</strong><p>'+totalRaces+'レース</p><span class="source-state">実際の確定着順から抽出</span></article><article class="source-card"><strong>確定出走馬</strong><p>'+totalRunners+'頭</p><span class="source-state">3着以内 '+totalTop3+'頭を含む</span></article><article class="source-card"><strong>脚質・枠集計</strong><p>'+(styles.length+gates.length)+'区分</p><span class="source-state">競馬場・芝ダート・距離別</span></article><article class="source-card"><strong>コーナー位置集計</strong><p>'+cornerRows.length+'区分</p><span class="source-state">5段階・3着以内／4・5着／6着以下</span></article><article class="source-card"><strong>血統集計</strong><p>'+pedigreeRows.length+'区分</p><span class="source-state">JRA公式照合済みの父・母父のみ</span></article><article class="source-card"><strong>土曜データ</strong><p>'+esc(saturdayIncluded.size?"条件一致分を統合":"統合なし")+'</p><span class="source-state">'+esc(weekendText)+'</span></article>';
     renderDailyBiasHighlights(signals);
-    renderDailyBiasMatches(entries,raceByKey,signals);
+    const signalsByRace=new Map();
+    for(const targetRace of candidateRaces){
+      signalsByRace.set(targetRace.race_key,buildPreRaceConditionSignals(targetRace,scopedRaces,resultRows,entryByRaceHorse));
+    }
+    renderDailyBiasMatches(entries,raceByKey,signalsByRace);
     renderBiasCards("daily-style-bias",styles,r=>(r.running_style||"脚質不明"));
     renderBiasCards("daily-gate-bias",gates,r=>(r.gate_band||"枠不明"));
     if(pedigreeRows.length){
