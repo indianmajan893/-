@@ -835,8 +835,21 @@
 - Daily main-pick performance is rank-1 horse's actual top-3 rate, with count, hit count, list of picks/results, and model version. Show "途中経過" and suppress strong conclusions on small samples.
 - Keep this separate from betting ROI: a top-3 hit is not the same as a winning bet.
 
-### Current implementation status (2026-12-09)
-- Race detail UI now reads `top3_probability_estimates` for the ranking and result comparison, and intentionally no longer displays run 13's identity-contaminated rank rows.
-- A daily main-pick panel reads saved top-3 estimates and matches official results by race_key + horse_number.
-- Current database has 0 `top3_probability_estimates`, 0 `model_runs`, 0 `recommendations`, and 0 locked bet recommendations. Therefore no live rank, score, main pick, or daily hit rate can truthfully be shown yet.
-- Race volatility classification and the dedicated maiden model are not implemented. Do not present them as operational until identity-safe historical features, pre-race snapshots, calibration, and chronological holdout validation exist.
+### Historical implementation status (2026-12-09)
+- At that checkpoint the live rank pipeline was not yet active; `top3_probability_estimates` was empty.
+- The earlier `backtest_predictions` runs 10/12/13 remain excluded from operational predictions because their horse identities were not sufficiently verified.
+- Race volatility classification remains `判定保留` until a calibrated model is validated chronologically.
+
+### 2026-12-10 data and live-evaluation update (DB-verified)
+- The official JRA horse-profile page contains a structured career-history table with date, venue, race name, distance, going, field size, popularity, finish, jockey, carried weight, body weight, time, and opponent. The importer now parses this table into `jra_horse_career_records` and cross-links only rows whose race CNAME matches the official profile identity.
+- Fixed the importer to select the horse master birth year when parsing profile history. Existing verified career rows were backfilled with age = race-year minus the horse's registered birth year. New imports now receive the age field at ingestion.
+- Current measured snapshot: 772 rows in `verified_horse_race_history`, 499 horses represented; 282 official profile career rows for 38 horses. The profile queue has 701 pending records, 39 parsed records, and 2 identity conflicts. Queue counts are not completed imports; conflicts remain quarantined.
+- Current verified-history race-type samples include 207 age-2 maiden starts and 97 age-3 maiden starts; age-2 debut samples include 31 starts. These are still small relative to the number of sires/damsires and must be shrunk toward the age/surface/field-size baseline.
+- Current verified-history aggregate includes 142 sires and 203 damsires with verified offspring records. Do not make categorical sire claims from sparse samples; expose numerator, denominator, age, surface, distance band, and aggregation level.
+- The maiden/debut scorer now computes age-bounded offspring maiden win-up rates for sire and damsire, distinguishes debut and maiden progeny performance, and uses a conservative baseline when individual or pedigree evidence is missing. Individual career form is used only when the horse identity and the official profile career-history completeness flag are both verified.
+- The JRA profile backfill workflow now runs every 5 minutes, up to 8 profiles per batch, with a 10-second pause between profile requests and a 120-batch daily cap. One retry-safe batch completed 8 profiles and added verified career rows. A stale, incomplete run was marked failed so pending records could be retried; parsed records were not deleted.
+- The live evaluator stores immutable `provisional` and `final` snapshots in `live_top3_evaluations`. It refreshes provisional ranks on its scheduled cadence and fixes the final rank between T-20 and T-15 minutes, before the T-15 cutoff. These are experimental rank scores, not calibrated 3着内 probabilities.
+- Live evaluator v0.3 now includes verified results from earlier races on the same calendar day when (and only when) their official race start time is earlier than the target race. Later races on the same day are excluded. The feature snapshot records the number of earlier same-day verified result rows and prior race keys used. This avoids same-day future leakage while allowing later races to learn from earlier completed races.
+- The live table currently contains 176 provisional rows across 6 races from the previous v0.2 run. New v0.3 snapshots still require a successful scheduled run before they can be treated as current.
+- Race-level volatility remains `判定保留`. A rank score is not a probability, and no betting recommendation should be based on the experimental score until chronological holdout calibration and hit-rate validation are complete.
+- Main-pick daily results must use only the final snapshot's rank-1 horse and match actual results by race_key + horse_number. Keep top-3 hit rate separate from betting ROI.
