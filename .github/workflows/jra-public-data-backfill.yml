@@ -48,7 +48,7 @@ jobs:
   # The database claim RPC imports discovered race days oldest-first to build chronological horse histories.
   import-race-day:
     needs: discover-month
-    if: always() && (github.event.schedule == '0,20,40 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.task != 'discover'))
+    if: always() && (github.event.schedule == '0,20,40 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'discover'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
