@@ -88,10 +88,14 @@ jobs:
           SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-live-top3-evaluation
         run: |
           set -euo pipefail
-          response="$(curl --fail-with-body --silent --show-error \
+          response="$(curl --silent --show-error --write-out '\n%{http_code}' \
             --request POST \
             --header 'Content-Type: application/json' \
             --data '{}' \
             "$SUPABASE_FUNCTION_URL")"
-          echo "$response"
-          echo "$response" | jq -e '.status == "success" or .status == "throttled"'
+          body="$(printf '%s' "$response" | sed '$d')"
+          http_code="$(printf '%s' "$response" | tail -n 1)"
+          echo "$body"
+          echo "HTTP $http_code"
+          test "$http_code" = "200"
+          echo "$body" | jq -e '.status == "success" or .status == "throttled"'
