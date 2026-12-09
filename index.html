@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261222">
+  <link rel="stylesheet" href="./style.css?v=20261224">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./game.js?v=20261223" defer></script>
+  <script src="./game.js?v=20261224" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -37,6 +37,12 @@
         <label for="name">プレイヤー名</label>
         <input id="name" type="text" maxlength="20" autocomplete="nickname" placeholder="名前を入力してください">
       </div>
+      <section class="rule-choice-panel">
+        <strong>新しい部屋のルール</strong>
+        <label class="rule-choice"><input id="ruleChoiceReuse" type="radio" name="ruleChoice" value="reuse" disabled><span><b>前回と同じルールを使う</b><small id="lastRulesSummary">前回のルールはまだありません</small></span></label>
+        <label class="rule-choice"><input id="ruleChoiceCustom" type="radio" name="ruleChoice" value="custom" checked><span><b>設定を変更して作る</b><small>人数・対局形式・NGカード・チャンスカードを調整できます</small></span></label>
+      </section>
+      <fieldset id="homeRuleFields" class="home-rule-fields">
       <div class="form-group">
         <label for="capacity">対戦人数</label>
         <select id="capacity">
@@ -58,6 +64,11 @@
           <span class="toggle-switch" aria-hidden="true"></span>
         </label>
       </div>
+      <details id="homeNgSettings" class="settings-card">
+        <summary><strong>NGカード設定</strong><small>各カードの枚数を0〜2枚で設定できます。</small></summary>
+        <div id="homeNgEditor" class="home-ng-editor"></div>
+        <p id="homeNgMessage" class="help-text" aria-live="polite"></p>
+      </details>
       <details id="homeChanceSettings" class="settings-card home-chance-settings">
         <summary><strong>チャンスカード設定</strong><small>ルーム作成前に設定できます。作成したルームに引き継がれます。</small></summary>
         <label class="toggle-row chance-toggle" for="homeChanceEnabled">
@@ -81,6 +92,7 @@
         </div>
         <p id="homeChanceMessage" class="help-text" aria-live="polite">初期設定：大当たり10%・中当たり40%・小当たり40%・ハズレ10%。</p>
       </details>
+      </fieldset>
       <button id="createButton" class="primary-button" type="button">ルームを作成</button>
       <div class="separator">または</div>
       <h3 class="subheading">ルームに参加</h3>
