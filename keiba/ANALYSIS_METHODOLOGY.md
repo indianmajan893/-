@@ -808,3 +808,35 @@
 - 対策として日次claim RPCを最古日付優先に変更し、全体で同時に1つだけimport leaseを取得するよう変更。5分以上更新のないleaseは次回claim時に回復する。月探索とレース結果importの定期実行時刻を15分ずらし、同時にJRAへアクセスしないようGitHub Actionsを分離。手動で両方を実行する場合も探索完了後にimportする。
 - 以後、JRA公式の過去履歴は古い開催日から順に取得し、同一馬の時系列を作る。429/503は部分状態として記録し、再取得で埋まるまで予測特徴量に使わない。
 
+## 2026-12-09 UI / model requirements update
+
+### Race-result evaluation display
+- The race detail must show each runner's pre-race top-3 evaluation rank, calibrated top-3 probability (displayed as a percentage score), model version, confidence, and actual finish position side by side.
+- Only rows from `top3_probability_estimates` are eligible for this display. The earlier `backtest_predictions` runs 10/12/13 are explicitly excluded from operational display because most horse IDs were provisional and could contaminate same-horse histories.
+- Match the actual result by the same `race_key` + `horse_number`, not by a provisional horse ID.
+- Do not convert a rank-only score into a probability. Do not label an uncalibrated score as a percentage.
+
+### Race volatility / solidity assessment
+- A race-level "荒れ度 / 堅さ" label must be derived from a validated, calibrated pre-race distribution, not intuition.
+- Candidate measurable inputs: top-3 probability concentration, gap between the leading runners, uncertainty/calibration interval, field size, and pre-race market dispersion when timestamped odds exist.
+- Thresholds must be fitted on a chronological training period and evaluated on a later holdout. Report sample count and calibration quality. If inputs or validation are insufficient, show "判定保留" rather than a guessed label.
+- Final odds and same-day results after the target race's cutoff are prohibited as pre-race features.
+
+### Dedicated maiden-race model
+- Do not reuse the open-class model weights without validation. Separate at least 2yo maiden, 3yo maiden, and obstacle maiden races; further split by turf/dirt, distance band, and season only when sample size supports it.
+- Features to evaluate with exact identity and timestamped evidence: number of prior starts, debut-to-maiden transition, days since last start, age at race date, sire and damsire offspring win/top-3 rates at the same age, debut-race vs maiden-race progeny performance, surface/distance suitability, trainer/jockey history, and opponent quality.
+- "新馬向き / 未勝利向き" is a measured sire/damsire and individual-horse comparison, not a categorical pedigree stereotype.
+- Pedigree aggregates must include denominator, time window, age, surface, distance, race type, and confidence; shrink small samples and suppress low-coverage cells.
+- Do not use name+birth-year provisional horse IDs as proof of identity. Require the official JRA horse-profile CNAME / verified identity link.
+
+### Intraday updating and daily main-pick record
+- Every prediction must be stored before post time with race_key, horse_number, model_version, input_cutoff_at, top-3 probability, rank/score, and feature snapshot.
+- After a race is confirmed, update only subsequent races using information available before their own cutoff. Never rewrite an earlier prediction with later results.
+- Daily main-pick performance is rank-1 horse's actual top-3 rate, with count, hit count, list of picks/results, and model version. Show "途中経過" and suppress strong conclusions on small samples.
+- Keep this separate from betting ROI: a top-3 hit is not the same as a winning bet.
+
+### Current implementation status (2026-12-09)
+- Race detail UI now reads `top3_probability_estimates` for the ranking and result comparison, and intentionally no longer displays run 13's identity-contaminated rank rows.
+- A daily main-pick panel reads saved top-3 estimates and matches official results by race_key + horse_number.
+- Current database has 0 `top3_probability_estimates`, 0 `model_runs`, 0 `recommendations`, and 0 locked bet recommendations. Therefore no live rank, score, main pick, or daily hit rate can truthfully be shown yet.
+- Race volatility classification and the dedicated maiden model are not implemented. Do not present them as operational until identity-safe historical features, pre-race snapshots, calibration, and chronological holdout validation exist.
