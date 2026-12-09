@@ -988,3 +988,10 @@
 ## Additional feature coverage audit
 - The current training-related table contains 376 official body-weight notice rows linked to 101 horses, latest publication 2026-12-03. It is body-weight data, not timed workouts or trainer comments. For the 190 unique runners currently registered in 2026-12-12/13 special-race cards, zero have a matching official training-weight notice. Do not describe this source as a full training/追切 dataset or use it as if it contained workout times.
 - The odds table currently contains 47,827 rows from 13 races, all under source_id jra_official_final_odds. These are final odds captured after the race, not timestamped pre-race odds. The live top-three evaluator does not yet use pre-race odds. A separate live-odds capture path is still required before odds can be included in final predictions.
+
+
+## Live pre-race odds collection path
+- A separate Supabase Edge Function jra-live-odds-import (parser v1.0.0) and GitHub Actions workflow jra-live-odds-import.yml are now deployed. The workflow runs five minutes apart, offset two minutes after the top-three evaluator, and only targets official JRA accessD racecards with assigned horse numbers for races 15-30 minutes from post time.
+- It captures official current win/place odds into odds_snapshots under source_id jra_official_live_odds, preserving timestamped snapshots and keeping them separate from post-race jra_official_final_odds. It permits an early capture and one refresh before T-20; it does not continuously poll each race.
+- The workflow's first run completed successfully through the idle path (0 eligible final-card races). Current upcoming entries are still registered/accessT pages with no horse numbers, so no live-odds rows have been captured yet. The parser still requires a real final-card race to verify end-to-end odds parsing.
+- The live evaluator has not yet consumed these live odds snapshots as a score feature. First validate the captured odds against JRA's displayed page and compare them chronologically with actual outcomes; only then decide how to combine market information with the horse/pedigree model.
