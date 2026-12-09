@@ -1,6 +1,7 @@
 name: JRA official horse profile pedigree import
 # Prioritize official profile CNAMEs attached to races within the next seven days.
 # Prioritize the nearest post-time races across up to 100 upcoming races.
+# The importer enforces a single-flight 45-minute lease to prevent overlapping JRA profile batches.
 on:
   schedule:
     - cron: "*/5 * * * *"
