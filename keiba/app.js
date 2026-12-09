@@ -104,7 +104,7 @@
   }
   async function loadDbTotals(){
     if(!db)return;
-    const [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officalRoster,historyDays,historyMonths,historyImported,trainingWeights]=await Promise.all([
+    const [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officialRoster,trainingWeights,historyDays,historyMonths,historyImported]=await Promise.all([
       db.from("races").select("race_key",{count:"exact",head:true}),
       db.from("entries").select("id",{count:"exact",head:true}),
       db.from("race_horse_results").select("id",{count:"exact",head:true}),
