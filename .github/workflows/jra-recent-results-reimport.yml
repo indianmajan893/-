@@ -1,0 +1,73 @@
+name: Reimport recent JRA official results and profile links
+
+on:
+  push:
+    paths:
+      - ".github/workflows/jra-recent-results-reimport.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Queue behind the two-hour profile/evaluation worker to avoid overlapping JRA traffic.
+concurrency:
+  group: jra-data-orchestrator
+  cancel-in-progress: false
+
+jobs:
+  reimport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Reparse recent official JRA result pages with the current CNAME and pedigree parser
+        shell: bash
+        env:
+          IMPORT_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-results-html-import
+        run: |
+          set -euo pipefail
+          batches=(
+            "2026-12-05|07|pw01sde1007202604010120261205/E2"
+            "2026-12-05|06|pw01sde1006202605010120261205/C9"
+            "2026-12-05|09|pw01sde1009202605010120261205/A7"
+            "2026-11-30|05|pw01sde1005202605090120261130/F9"
+            "2026-11-29|08|pw01sde1008202605080120261129/AF"
+            "2026-11-29|05|pw01sde1005202605080120261129/D1"
+            "2026-11-28|08|pw01sde1008202605070120261128/7F"
+            "2026-11-28|05|pw01sde1005202605070120261128/A1"
+            "2026-11-23|05|pw01sde1005202605060120261123/7D"
+            "2026-11-23|03|pw01sde1003202603060120261123/87"
+            "2026-11-22|08|pw01sde1008202605060120261122/9E"
+            "2026-11-22|05|pw01sde1005202605050120261122/4D"
+            "2026-11-21|08|pw01sde1008202605050120261121/6E"
+            "2026-11-21|03|pw01sde1003202603050120261121/9A"
+          )
+          total="${#batches[@]}"
+          index=0
+          for batch in "${batches[@]}"; do
+            index=$((index + 1))
+            IFS='|' read -r race_date venue seed <<< "$batch"
+            echo "===== Reimport ${index}/${total}: ${race_date} venue ${venue} ====="
+            response="$(curl --silent --show-error --write-out '\n%{http_code}' --get "$IMPORT_URL" \
+              --data-urlencode "seed=$seed" \
+              --data-urlencode "venue=$venue" \
+              --data-urlencode "startRace=1" \
+              --data-urlencode "limit=12")"
+            body="$(printf '%s' "$response" | sed '$d')"
+            http_code="$(printf '%s' "$response" | tail -n 1)"
+            echo "$body"
+            if [ "$http_code" = "429" ]; then
+              echo "Rate guard returned 429; wait 20 seconds and retry this venue-day once."
+              sleep 20
+              response="$(curl --silent --show-error --write-out '\n%{http_code}' --get "$IMPORT_URL" \
+                --data-urlencode "seed=$seed" \
+                --data-urlencode "venue=$venue" \
+                --data-urlencode "startRace=1" \
+                --data-urlencode "limit=12")"
+              body="$(printf '%s' "$response" | sed '$d')"
+              http_code="$(printf '%s' "$response" | tail -n 1)"
+              echo "$body"
+            fi
+            test "$http_code" = "200"
+            printf '%s' "$body" | jq -e '.status == "success" or .status == "partial"'
+            if [ "$index" -lt "$total" ]; then sleep 12; fi
+          done
