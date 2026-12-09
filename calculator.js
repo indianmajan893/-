@@ -23,13 +23,31 @@ const tileFace = code => {
  const rank=Number(code[0]),s=code[1];
  if(s==="z"){
   const honor=suits[3].names[rank-1];
-  const cls=rank<=4?"wind":rank===5?"white-dragon":rank===6?"green-dragon":"red-dragon";
-  return `<span class="tile-honor ${cls}">${honor}</span><span class="tile-suit-label">字牌</span>`;
+  if(rank===5) return `<span class="honor-glyph dragon-white"><i></i></span>`;
+  return `<span class="honor-glyph ${rank<=4?"wind":rank===6?"dragon-green":"dragon-red"}">${honor}</span>`;
  }
  const n=rank===0?5:rank;
- if(s==="m") return `<span class="tile-number">${["","一","二","三","四","五","六","七","八","九"][n]}</span><span class="tile-suit-mark man-mark">萬</span>`;
- if(s==="p") return `<span class="tile-pips pip-count-${n}">${Array.from({length:n},()=>"<i></i>").join("")}</span><span class="tile-suit-label">筒子</span>`;
- return `<span class="tile-bamboos bamboo-count-${n}">${Array.from({length:n},(_,i)=>`<i class="bamboo-${i%3}"></i>`).join("")}</span><span class="tile-suit-label">索子</span>`;
+ if(s==="m") return `<span class="manzu-face"><b>${["","一","二","三","四","五","六","七","八","九"][n]}</b><i>萬</i></span>`;
+ if(s==="p"){
+  const positions={
+   1:[[2,2]],2:[[0,0],[4,4]],3:[[0,0],[2,2],[4,4]],
+   4:[[0,0],[0,4],[4,0],[4,4]],5:[[0,0],[0,4],[2,2],[4,0],[4,4]],
+   6:[[0,0],[0,2],[0,4],[4,0],[4,2],[4,4]],
+   7:[[0,0],[0,2],[0,4],[2,2],[4,0],[4,2],[4,4]],
+   8:[[0,0],[0,2],[0,4],[2,0],[2,4],[4,0],[4,2],[4,4]],
+   9:[[0,0],[0,2],[0,4],[2,0],[2,2],[2,4],[4,0],[4,2],[4,4]]
+  };
+  return `<span class="pinzu-face">${positions[n].map(([r,col])=>`<i style="grid-row:${r+1};grid-column:${col+1}"></i>`).join("")}</span>`;
+ }
+ const bambooLayouts={
+  1:[[2,2]],2:[[0,0],[4,4]],3:[[0,0],[2,2],[4,4]],
+  4:[[0,0],[0,4],[4,0],[4,4]],5:[[0,0],[0,4],[2,2],[4,0],[4,4]],
+  6:[[0,0],[0,2],[0,4],[4,0],[4,2],[4,4]],
+  7:[[0,0],[0,2],[0,4],[2,2],[4,0],[4,2],[4,4]],
+  8:[[0,0],[0,2],[0,4],[2,0],[2,4],[4,0],[4,2],[4,4]],
+  9:[[0,0],[0,2],[0,4],[2,0],[2,2],[2,4],[4,0],[4,2],[4,4]]
+ };
+ return `<span class="souzu-face">${bambooLayouts[n].map(([r,col],i)=>`<i class="bamboo-${i%3}" style="grid-row:${r+1};grid-column:${col+1}"></i>`).join("")}</span>`;
 };
 const tileName = code => {
  const rank=Number(code[0]),s=code[1];
