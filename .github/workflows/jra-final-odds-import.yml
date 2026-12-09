@@ -8,7 +8,7 @@ on:
       max_races:
         description: "Number of completed races to import"
         required: true
-        default: "3"
+        default: "2"
         type: string
   push:
     paths:
@@ -28,7 +28,7 @@ jobs:
     steps:
       - name: Import JRA official final odds
         env:
-          MAX_RACES: ${{ github.event.inputs.max_races || '3' }}
+          MAX_RACES: ${{ github.event.inputs.max_races || '2' }}
         run: |
           response="$(curl --fail-with-body --silent --show-error \
             --request POST \
