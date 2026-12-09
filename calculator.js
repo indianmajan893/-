@@ -305,21 +305,22 @@ function analyzeDiscards(){
  const result=$("discardResult");
  result.hidden=false;
  const players=Number($("players").value);
- if(state.hand.length!==13-state.melds.length*3){
-  result.innerHTML='<p class="calc-error">何切る分析には、和了牌を除く手牌を必要枚数入力してください。</p>';return;
+ if(state.hand.length!==13-state.melds.length*3||!state.win){
+  result.innerHTML='<p class="calc-error">何切る分析には、手牌13枚（鳴き面子がある場合は必要枚数）と、ツモ牌1枚を入力してください。ツモ牌は「和了牌」欄に選択してください。</p>';return;
  }
- if(state.hand.some(t=>players===3&&t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8)){
+ const analysisTiles=[...state.hand,state.win];
+ if(analysisTiles.some(t=>players===3&&t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8)){
   result.innerHTML='<p class="calc-error">三麻で使用できない二萬〜八萬が含まれています。</p>';return;
  }
- const known=[...state.hand,...state.melds.flatMap(m=>m.tiles)];
+ const known=[...analysisTiles,...state.melds.flatMap(m=>m.tiles)];
  const visible=Array(34).fill(0);
  known.forEach(t=>visible[tileIndex(t)]++);
  if(visible.some(n=>n>4)){
   result.innerHTML='<p class="calc-error">同じ種類の牌は合計4枚までです。手牌と鳴き面子を確認してください。</p>';return;
  }
  const legal=Array.from({length:34},(_,i)=>i).filter(i=>!(players===3&&i>=1&&i<=7));
- const candidates=[...new Set(state.hand)].map(discard=>{
-  const after=state.hand.slice();after.splice(after.indexOf(discard),1);
+ const candidates=[...new Set(analysisTiles)].map(discard=>{
+  const after=analysisTiles.slice();after.splice(after.indexOf(discard),1);
   const sh=shantenOf(after,state.melds.length,players);
   const ukeire=[];
   let outs=0;
@@ -337,14 +338,14 @@ function analyzeDiscards(){
  const bestSh=candidates[0]?.sh;
  const bestOuts=candidates[0]?.outs;
  result.innerHTML=`
-  <div class="discard-summary">おすすめ候補：<strong>${bestSh===0?"テンパイ":bestSh+"シャンテン"}</strong> · 受け入れ ${bestOuts||0}枚</div>
+  <div class="discard-summary">おすすめ候補：<strong>${bestSh===0?"テンパイ":bestSh+"シャンテン"}</strong> · ${bestSh===0?"待ち牌":"受け入れ"} ${bestOuts||0}枚</div>
   <div class="discard-list">${candidates.map((c)=>`
    <article class="discard-option ${c.sh===bestSh&&c.outs===bestOuts?"discard-best":""}">
     <div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">${tileFace(c.discard)}</strong></div>
      <div class="discard-stats"><strong>${c.sh===0?"テンパイ":c.sh+"シャンテン"}</strong><span>受け入れ ${c.outs}枚</span></div></div>
-    <div class="discard-waits"><span>受け入れ牌</span><div>${c.ukeire.length?c.ukeire.map(w=>`<span class="discard-wait">${tileFace(w.code)}<small>${w.remain}枚</small></span>`).join(""):"<small>改善牌なし</small>"}</div></div>
+    <div class="discard-waits"><span>${c.sh===0?"待ち牌":"受け入れ牌"}</span><div>${c.ukeire.length?c.ukeire.map(w=>`<span class="discard-wait">${tileFace(w.code)}<small>${w.remain}枚</small></span>`).join(""):"<small>改善牌なし</small>"}</div></div>
    </article>`).join("")}</div>
-  <p class="help-text">※手牌・鳴き面子に見えている牌を除いた残り枚数です。赤五は通常の五と同じ牌として数えます。受け入れは次の1枚でシャンテン数が下がる牌です。</p>`;
+  <p class="help-text">※手牌・鳴き面子に見えている牌を除いた残り枚数です。赤五は通常の五と同じ牌として数えます。14枚から1枚切った後、シャンテン数を下げる牌を表示します。テンパイなら待ち牌です。</p>`;
 }
 function setup(){
  buildPalette();renderTiles();
