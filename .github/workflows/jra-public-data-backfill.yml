@@ -64,3 +64,5 @@ jobs:
 # Re-import existing race days to replace unverified pedigree fields with exact JRA rows.
 
 # Retry using smaller batches to stay within Edge Function compute limits.
+
+# Include official non-finisher rows and resolve the race-day entry list.
