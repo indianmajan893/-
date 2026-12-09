@@ -22,9 +22,9 @@
     <nav class="section-nav" aria-label="ページ内ナビゲーション"><a href="#races">レース分析</a><a href="#daily-track">当日傾向</a><a href="#golden-route">ゴールデンルート</a><a href="#performance">収支・回収率</a><a href="#data-center">データ管理</a></nav>
     <section class="stats-grid">
       <article class="stat-card"><span>対象日のレース</span><strong id="stat-races">--</strong><small>登録済みレース</small></article>
-      <article class="stat-card"><span>結果登録済み</span><strong id="stat-analyzed">--</strong><small>出走馬・モデルデータあり</small></article>
-      <article class="stat-card"><span>期待値候補</span><strong id="stat-value">--</strong><small>最新モデル算出分</small></article>
-      <article class="stat-card"><span>データソース</span><strong id="stat-sources">--</strong><small>利用条件確認済み / 登録数</small></article>
+      <article class="stat-card"><span>結果登録済み</span><strong id="stat-analyzed">--</strong><small>JRA公式結果を登録したレース数</small></article>
+      <article class="stat-card"><span>期待値候補</span><strong id="stat-value">--</strong><small>確率・期待値モデルは未算出</small></article>
+      <article class="stat-card"><span>データソース</span><strong id="stat-sources">--</strong><small>登録済みの情報源</small></article>
     </section>
     
     <section class="panel data-panel" id="performance">
@@ -36,10 +36,10 @@
     </section>
 <section class="panel data-panel" id="daily-track">
       <div class="panel-head"><div><p class="eyebrow">TODAY'S TRACK INTELLIGENCE</p><h2>当日の馬場・脚質・血統傾向</h2></div><span class="tag">TOP 3 FOCUS</span></div>
-      <p class="subtle">当日すでに確定したレースを集計し、内外・脚質・血統・距離・芝ダート別の3着以内率を表示します。サンプル不足時は傾向を断定しません。</p>
+      <p class="subtle">当日すでに確定したレースを集計し、内外・4角位置から推定した脚質・血統・距離・芝ダート別の3着以内率を表示します。サンプル不足時は傾向を断定しません。</p>
       <div id="daily-bias-summary" class="source-grid"><div class="empty-state">当日確定レースのデータを確認しています。</div></div>
       <div class="section-title">公式馬場数値・天候</div><div id="daily-track-notes" class="source-grid"><div class="empty-state">JRA公式の含水率・クッション値・馬場状態を確認しています。</div></div>
-      <div class="section-title">脚質別・3着以内率</div><div id="daily-style-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
+      <div class="section-title">4角通過順位からの脚質推定・3着以内率</div><div id="daily-style-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
       <div class="section-title">枠・馬番の内外傾向</div><div id="daily-gate-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
       <div class="section-title">父系別・3着以内率</div><div id="daily-sire-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
     </section>
@@ -74,7 +74,7 @@
         <label class="url-field"><span>結果ページURL</span><input id="jra-result-url" type="url" value="https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0106202605020120261206%2F1A" placeholder="https://www.jra.go.jp/JRADB/accessS.html?CNAME=..."></label>
         <div class="import-actions"><button id="import-jra-btn" class="primary-btn">この開催日の公式結果を取り込む</button><span id="import-status" class="subtle">最新取得日：2026年12月6日 · JRA公式データ</span></div>
       </div>
-      <p class="notice">現在の取り込み対象はJRA公式のレース結果・通過順位・推定上り・レース全体ラップなどです。各馬個別ラップ、血統、調教、進路映像の情報は別途取得が必要で、未取得の項目は未取得として扱います。</p>
+      <p class="notice">現在の取り込み対象はJRA公式のレース結果・通過順位・推定上り・レース全体ラップです。出馬表が公開されている開催では、父・母父・単勝オッズ・人気も取得します。各馬個別ラップ・調教・進路映像は別途取得が必要で、未取得の項目は未取得として扱います。</p>
     </section>
     <section class="panel data-panel" id="sources">
       <div class="panel-head"><div><p class="eyebrow">DATA PROVENANCE</p><h2>データソースと取得状況</h2></div><button id="sync-jra-btn" class="ghost-btn">JRA公式リンクを同期</button></div>
