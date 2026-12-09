@@ -581,6 +581,8 @@
     $("venue-filter").addEventListener("change",()=>{renderRaces();loadDailyBias().catch(e=>console.error(e));loadDailyMainPickPerformance().catch(e=>console.error(e));loadGoldenRouteDay().catch(e=>console.error(e));});
     $("status-filter").addEventListener("change",renderRaces);
     $("race-date").addEventListener("change",refresh);
+    $("daily-bias-venue-filter").addEventListener("change",()=>loadDailyBias().catch(e=>console.error(e)));
+    $("daily-bias-sort").addEventListener("change",()=>loadDailyBias().catch(e=>console.error(e)));
     $("refresh-btn").addEventListener("click",refresh);
     $("sync-jra-btn").addEventListener("click",syncJraCatalog);
     if(!window.supabase){setStatus("Supabase SDK読込失敗");return;}
