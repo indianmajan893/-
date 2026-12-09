@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css?v=20261231">
-<link rel="stylesheet" href="./calculator.css?v=20261232">
-<script type="module" src="./calculator.js?v=20261232"></script>
+<link rel="stylesheet" href="./calculator.css?v=20261233">
+<script type="module" src="./calculator.js?v=20261233"></script>
 </head>
 <body class="calc-body">
 <header class="app-header"><div class="header-inner"><div><span class="eyebrow">RIICHI MAHJONG SCORER</span><h1>🀄 麻雀 点数計算</h1></div><a class="small-button calc-back" href="./index.html">アプリに戻る</a></div></header>
@@ -37,9 +37,9 @@
  </div>
 </section>
 <section class="panel">
- <div class="section-heading"><div><span class="eyebrow">YOUR HAND</span><h2>手牌を入力</h2><p>牌をタップして13枚入力し、最後に和了牌を選びます。鳴いた面子は下の欄から追加できます。</p></div></div>
+ <div class="section-heading"><div><span class="eyebrow">YOUR HAND</span><h2>手牌を入力</h2><p>手牌13枚と和了牌を入力します。何切る分析では、和了牌欄をツモ牌として扱い、14枚から切る牌を比較します。鳴いた面子は下の欄から追加できます。</p></div></div>
  <div class="tile-zone"><div class="tile-zone-head"><strong>手牌（和了前）</strong><span id="handCount">0 / 13枚</span></div><div id="handTiles" class="selected-tiles"></div></div>
- <div class="tile-zone"><div class="tile-zone-head"><strong>和了牌</strong><span id="winTileLabel">未選択</span></div><div id="winningTile" class="selected-tiles"></div></div>
+ <div class="tile-zone"><div class="tile-zone-head"><strong>和了牌／何切る用のツモ牌</strong><span id="winTileLabel">未選択</span></div><div id="winningTile" class="selected-tiles"></div></div>
  <div class="tile-zone"><div class="tile-zone-head"><strong>牌を選択</strong><span class="help-text">タップで選択中の場所に追加</span></div><div id="tilePalette" class="tile-palette"></div></div>
  <div class="calc-action-row"><button id="targetHand" class="secondary-button active-target" type="button">手牌に追加</button><button id="targetWin" class="secondary-button" type="button">和了牌に追加</button><button id="clearHand" class="danger-button" type="button">手牌をクリア</button></div>
  <div class="what-to-discard"><button id="analyzeDiscards" class="secondary-button" type="button">何切る？を分析</button><p class="help-text">手牌から1枚切った場合のシャンテン数と受け入れ枚数を比較します。</p><div id="discardResult" hidden></div></div>
