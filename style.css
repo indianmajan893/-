@@ -619,3 +619,22 @@ select:focus {
     min-height: 45px;
   }
 }
+
+
+/* 追加画面：チャンスカード・結果確認 */
+.chance-toggle { padding: 10px 0; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.chance-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 14px; }
+.chance-option { display:flex; align-items:center; gap:9px; min-width:0; padding:10px; background:#f6e8c9; color:#382a16; border-radius:8px; cursor:pointer; }
+.chance-option input { width:18px; height:18px; flex-shrink:0; accent-color:#8b713b; }
+.chance-option span,.chance-option strong,.chance-option small { display:block; min-width:0; }
+.chance-option strong { font-size:12px; }
+.chance-option small { color:#6d614d; font-size:10px; line-height:1.35; margin-top:2px; }
+.ng-count { display:block; color:#75664d; font-size:10px; margin-top:3px; }
+#resultSummaryContent { line-height:1.8; overflow-wrap:anywhere; }
+#resultSummaryContent ul { margin:8px 0 15px; padding-left:22px; }
+#resultSummaryContent li { margin:4px 0; }
+#nextRoundButton { margin-top:15px; }
+@media (max-width:480px) {
+  .chance-grid { grid-template-columns:1fr; }
+  .chance-option { min-height:48px; }
+}
