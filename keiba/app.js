@@ -67,16 +67,16 @@
     const finalOddsTypes=Object.keys(BET_LABELS).filter(t=>finalOdds.some(x=>x.bet_type===t));
     const result=resultRes.data||null;
     const entryNames=[...new Set(entries.map(x=>x.horse_name).filter(Boolean))];
-    const trainingRes=entryNames.length?await db.from("training_records").select("*").in("horse_name",entryNames).order("training_date",{ascending:false}).limit(500):{data:[],error:null};
+    const trainingSinceDate=new Date(race.race_date+"T00:00:00Z");trainingSinceDate.setUTCDate(trainingSinceDate.getUTCDate()-45);
+    const trainingSince=trainingSinceDate.toISOString().slice(0,10);
+    const trainingRes=entryNames.length?await db.from("training_records").select("*").in("horse_name",entryNames).gte("training_date",trainingSince).lte("training_date",race.race_date).order("training_date",{ascending:false}).limit(500):{data:[],error:null};
     if(trainingRes.error)throw trainingRes.error;
     const trainingByName=new Map();
     for(const t of trainingRes.data||[])if(!trainingByName.has(t.horse_name))trainingByName.set(t.horse_name,t);
-    const trainingWeightRes=entryNames.length?await db.from("jra_training_body_weights").select("*").in("horse_name",entryNames).order("training_date",{ascending:false}).limit(500):{data:[],error:null};
+    const trainingWeightRes=entryNames.length?await db.from("jra_training_body_weights").select("*").in("horse_name",entryNames).lte("training_date",race.race_date).order("training_date",{ascending:false}).limit(500):{data:[],error:null};
     if(trainingWeightRes.error)throw trainingWeightRes.error;
     const raceNameKey=String(race.race_name||"").normalize("NFKC").replace(/[\s　]/g,"");
     const trainingWeightRows=(trainingWeightRes.data||[]).filter(t=>{const n=String(t.race_name||"").normalize("NFKC").replace(/[\s　]/g,"");return n&&(raceNameKey.includes(n)||n.includes(raceNameKey));});
-    const trainingWeightByName=new Map();
-    for(const t of trainingWeightRows)if(!trainingWeightByName.has(t.horse_name))trainingWeightByName.set(t.horse_name,t);
     const trainerNames=[...new Set(entries.map(x=>x.trainer_name).filter(Boolean))],jockeyNames=[...new Set(entries.map(x=>x.jockey_name).filter(Boolean))];
     if(trainerNames.length&&jockeyNames.length){
       const pairQueries=[
