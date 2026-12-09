@@ -923,3 +923,7 @@
 - Orchestrator run `48368215033` started successfully on the cloud runner. Cycle 1 profile batch #310 completed: 8 pages processed, 1 newly discovered link, and no error. Cycle 1 evaluator run #311 then completed successfully in 62.2 seconds and wrote all 11 upcoming race snapshots.
 - After the profile batch and evaluation, v0.3.10 coverage on the 173 upcoming runners moved from 39 ranked / 134 held to 54 ranked / 119 held. Nine runners now carry explicitly marked partial-history coverage. This is an increase in evidence-backed coverage only, not a measured increase in hit rate.
 - Upcoming official profile coverage now stands at 54/88 for 2026-12-12 and 2/83 for 2026-12-13; 116 profiles remain pending among the 171 registered runners. The nearest Saturday profiles are intentionally processed first.
+
+
+## v0.3.11 refresh cadence alignment
+- The orchestrator cycle is approximately 4.7–5.1 minutes. A five-minute per-race provisional cooldown could suppress some races at the next cycle because each race's snapshot is written at a slightly different time. The evaluator cooldown is now three minutes; this preserves protection against rapid duplicate calls while allowing every race to refresh on each orchestrator cycle. The separate final-lock window remains T-24..T-15 and final snapshots remain immutable.
