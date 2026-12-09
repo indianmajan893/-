@@ -313,14 +313,14 @@ function yakuDirectionHints(tiles){
  if(pairs>=2)hints.push({name:"対々和",desc:"刻子を中心に組み立てる方向",han:2,fu:40});
  const winds=[$("round").value,$("seat").value].map(v=>({east:1,south:2,west:3,north:4})[v]),yakuhai=[5,6,7,...winds].filter((v,i,a)=>a.indexOf(v)===i);
  yakuhai.forEach(rank=>{if(counts[26+rank]>=2)hints.push({name:({5:"白",6:"發",7:"中"})[rank]||"役牌",desc:"字牌の対子を刻子にする方向",han:1,fu:30});});
- if(allTerminalHonor)hints.push({name:"混老頭",desc:"么九牌と字牌を中心にする方向",han:2,fu:40});
+ if(allTerminalHonor)hints.push({name:"混老頭",desc:"么九牌と字牌に寄せ、対々和または七対子と複合",han:2,fu:40,extraHan:2});
  if(state.melds.length===0&&allTerminalHonor)hints.push({name:"国士無双",desc:"么九牌13種類を集める特殊形",han:13,fu:0,limit:"yakuman"});
  if(!hints.length)hints.push({name:"役はまだ絞れません",desc:"手牌の伸び方とテンパイ形で候補が変わります",han:0,fu:0});
  return [...new Map(hints.map(x=>[x.name,x])).values()];
 }
 function estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks){
  if(!h.han)return null;
- const han=h.han+kita,base=h.limit?8000:basePoints(han,h.fu,h.limit);
+ const han=h.han+(h.extraHan||0)+kita,base=h.limit?8000:basePoints(han,h.fu,h.limit);
  const payments=calcPayments(base,seat,isTsumo,players,from,honba,han,h.fu,h.limit);
  return {han,fu:h.fu,limit:h.limit,payments,total:payments.reduce((sum,p)=>sum+p.amount,0)+sticks};
 }
@@ -375,7 +375,7 @@ function analyzeDiscards(){
   if(c.sh===0){
    target='<div class="discard-yaku-target"><strong>目指せる役・点数（待ち牌別）</strong>'+c.scored.map(w=>'<div class="discard-wait-score"><div>'+tileFace(w.code)+'<span>残り'+w.remain+'枚</span></div>'+renderScore(w.score)+'</div>').join("")+'</div>';
   }else{
-   target='<div class="discard-yaku-target"><strong>目指せる役と完成時の点数目安</strong><div class="discard-hints">'+c.hints.map(h=>{const e=estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks);return '<span><b>'+esc(h.name)+'</b><small>'+esc(h.desc)+'</small>'+(e?'<em>'+ (h.limit?"役満":e.han+"翻 "+e.fu+"符")+' · '+fmtPoints(e.total)+'</em>':'')+'</span>';}).join("")+'</div><p class="discard-score-note">'+c.sh+'シャンテン時点の仮目標です。単独の役が成立した場合の概算で、完成形の符・複合役・ドラ・待ち牌により実際の点数は変わります。</p></div>';
+   target='<div class="discard-yaku-target"><strong>目指せる役と完成時の点数目安</strong><div class="discard-hints">'+c.hints.map(h=>{const e=estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks);return '<span><b>'+esc(h.name)+'</b><small>'+esc(h.desc)+'</small>'+(e?'<em>'+ (h.limit?"役満":e.han+"翻 "+e.fu+"符")+' · '+fmtPoints(e.total)+'</em>':'')+'</span>';}).join("")+'</div><p class="discard-score-note">'+c.sh+'シャンテン時点の仮目標です。役の方向性を成立させるために必要な複合役を含む概算です。完成形の符・追加役・ドラ・待ち牌により実際の点数は変わります。</p></div>';
   }
   return '<article class="discard-option '+(c.sh===bestSh&&c.outs===bestOuts?"discard-best":"")+'"><div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">'+tileFace(c.discard)+'</strong></div><div class="discard-stats"><strong>'+(c.sh===0?"テンパイ":c.sh+"シャンテン")+'</strong><span>受け入れ '+c.outs+'枚</span>'+(c.bestScore?'<em>最高 '+fmtPoints(c.bestScore.total)+'</em>':"")+'</div></div><div class="discard-waits"><span>'+(c.sh===0?"待ち牌":"受け入れ牌")+'</span><div>'+waits+'</div></div>'+target+'</article>';
  }).join("");
