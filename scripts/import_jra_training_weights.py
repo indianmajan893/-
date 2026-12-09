@@ -125,7 +125,7 @@ def main():
                 if re.match(r"https://www\.jra\.go\.jp/news/20\d{4}/\d{6}\.html$",target):
                     articles[target]=title
             time.sleep(.4)
-    print(f"Found {len(articles)} official training-weight articles; already imported {len(set(articles)&known)}")
+    print(f"Found {len(articles)} official training-weight articles; already imported {sum(1 for u in articles if u in known and known[u])}")
     imported=0
     for url,title in sorted(articles.items()):
         if url in known and known[url]: continue
