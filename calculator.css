@@ -129,7 +129,7 @@
 .tile-suit-heading{display:flex;align-items:baseline;gap:9px;margin-bottom:8px;padding-left:2px}
 .tile-suit-heading strong{color:#e7c77e;font-size:13px;letter-spacing:.12em}
 .tile-suit-heading span{color:#8f8980;font-size:9px;letter-spacing:.18em}
-.tile-suit-tiles{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.tile-suit-tiles{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
 .tile-suit-row.suit-row-z .tile-suit-tiles{grid-template-columns:repeat(7,minmax(0,1fr))}
 .tile-button{min-width:0;width:100%;min-height:76px;overflow:hidden;border:1px solid #d6cdbb;border-bottom:4px solid #a99d87;border-radius:7px;background:linear-gradient(145deg,#fffef8 0%,#f2ead9 70%,#e5dac5 100%);box-shadow:0 4px 7px rgba(0,0,0,.32),inset 1px 1px rgba(255,255,255,.95);color:#20211f}
 .tile-number{font-family:serif;font-size:29px;font-weight:900;line-height:1;color:#9e2927;text-shadow:0 1px #fff}
