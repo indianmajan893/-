@@ -1036,3 +1036,9 @@
 - Daily track intelligence now has its own date selector in addition to venue filtering. The result count is derived from actual finished result rows, not merely the race status field. Corner-position analysis combines the first two and last two quintiles, separately counts 3rd-or-better and 4th/5th outcomes, and reports when rear-position runners tend to stop at 4th/5th. It also reports how often the last-quintile fastest-final-3F runner misses the top three. All directional conclusions remain sample-gated (at least 3 races and 15 runners in both front and rear groups); otherwise show 判定保留.
 - The daily track panel supports sorting by sample size, front top-three rate, rear top-three rate, front/rear difference, and venue/distance. The date selector is initialized to the selected race date and can be changed independently.
 - Latest UI validation run for the HTML/date-control commit passed the script syntax check. Public-page browser smoke test was still running at the last check; do not claim browser rendering is verified until that job completes.
+
+
+## Live odds and jockey/trainer feature snapshot update
+- Evaluator v0.3.19 now reads only jra_official_live_odds snapshots captured within the 30-minute pre-post window and stores each runner's latest win odds, place odds range, popularity, snapshot time, freshness, and market-implied win probability in feature_snapshot.market_odds. These market values are diagnostic only and remain used_in_score=false; the experimental ranking score is unchanged.
+- The first odds workflow run returned idle because no eligible accessD final racecards were present. End-to-end live odds parsing and the new market_odds feature still require a real final-card race to validate.
+- The next successful evaluator run must confirm that jockey/trainer candidate features and market_odds fields are present. They must not be used to produce a calibrated top-three probability until chronological validation is available.
