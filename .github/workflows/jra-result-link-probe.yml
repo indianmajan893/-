@@ -9,6 +9,6 @@ jobs:
     steps:
       - name: Inspect official result links
         env:
-          CNAME: pw01sde1006202505010120251206/7F
+          CNAME: pw01dud102023102158/40
         run: |
           curl --silent --show-error "https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-odds-link-probe?cname=$(python -c 'import os,urllib.parse; print(urllib.parse.quote(os.environ["CNAME"], safe=""))')" | tee /tmp/jra-probe.json
