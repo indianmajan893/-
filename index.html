@@ -40,8 +40,8 @@
       <div class="form-group">
         <label for="capacity">対戦人数</label>
         <select id="capacity">
-          <option value="3">3人麻雀</option>
-          <option value="4" selected>4人麻雀</option>
+          <option value="3" selected>3人麻雀</option>
+          <option value="4">4人麻雀</option>
         </select>
       </div>
       <div class="form-group">
@@ -71,6 +71,7 @@
           <span class="toggle-switch" aria-hidden="true"></span>
         </label>
         <div id="homeChanceEditor" class="chance-grid"></div>
+        <label class="chance-mode-label">抽選モード<select id="homeChanceMode"><option value="heaven">天国</option><option value="normal" selected>普通</option><option value="hell">地獄</option><option value="custom">自由設定</option></select></label>
         <h3 class="subheading chance-prob-heading">抽選確率（合計100%）</h3>
         <div class="chance-prob-grid">
           <label>大当たり <input id="homeProbBig" type="number" min="0" max="100" value="10"></label>
@@ -157,6 +158,7 @@
           <span class="toggle-switch" aria-hidden="true"></span>
         </label>
         <div id="chanceEditor" class="chance-grid"></div>
+        <label class="chance-mode-label">抽選モード<select id="chanceMode"><option value="heaven">天国</option><option value="normal" selected>普通</option><option value="hell">地獄</option><option value="custom">自由設定</option></select></label>
         <h3 class="subheading chance-prob-heading">抽選確率（合計100%）</h3>
         <div class="chance-prob-grid">
           <label>大当たり <input id="probBig" type="number" min="0" max="100" value="10"></label>
