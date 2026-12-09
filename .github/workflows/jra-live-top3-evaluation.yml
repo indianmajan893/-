@@ -5,7 +5,7 @@ name: JRA live top-three evaluation
 # Rank only runners with verified individual or condition-relevant pedigree evidence; otherwise hold.
 # Scan up to 100 races so both weekend cards fit inside the seven-day horizon.
 # Pedigree aggregates require a verified official JRA profile CNAME, even when the internal horse key was created provisionally.
-# Evaluator v0.3.5 resolves identity through horses.profile before sire/damsire aggregation.
+# Evaluator v0.3.6 resolves identity through horses.profile in 100-ID chunks to stay under request limits.
 on:
   schedule:
     - cron: "*/5 * * * *"
