@@ -93,12 +93,27 @@ function calcPayments(base,seat,isTsumo,players,from,honba){
   return payments;
  }
  if(players===3){
+  const tier = base>=8000 ? (base>=16000 ? (base>=24000 ? (base>=32000 ? (base>=48000 ? 5 : 4) : 3) : 2) : 1) : 0;
+  const sanmaChildPayments = [
+   null,
+   [5000,3000],
+   [8000,4000],
+   [10000,6000],
+   [16000,8000],
+   [20000,12000]
+  ];
   if(seat==="east"){
+   // 親ツモの支払い額は別途ルール確認が必要なため、現行の親ツモ計算を維持
    for(const s of ["south","west"])payments.push({seat:s,amount:ceil100(base*3)+100*honba});
   }else{
-   payments.push({seat:"east",amount:ceil100(base*2.5)+100*honba});
    const other=["east","south","west"].find(s=>s!==seat&&s!=="east");
-   payments.push({seat:other,amount:ceil100(base*1.5)+100*honba});
+   if(tier>0){
+    payments.push({seat:"east",amount:sanmaChildPayments[tier][0]+100*honba});
+    payments.push({seat:other,amount:sanmaChildPayments[tier][1]+100*honba});
+   }else{
+    payments.push({seat:"east",amount:ceil100(base*2.5)+100*honba});
+    payments.push({seat:other,amount:ceil100(base*1.5)+100*honba});
+   }
   }
   return payments;
  }
