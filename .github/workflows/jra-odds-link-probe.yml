@@ -7,7 +7,7 @@ on:
         description: "JRA accessD CNAME for a completed race"
         required: true
         type: string
-        default: "pw01sde1006202505010120251206/7F"
+        default: "pw151ou1006202505010120251206Z/C1"
   push:
     paths:
       - ".github/workflows/jra-odds-link-probe.yml"
