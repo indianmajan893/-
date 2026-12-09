@@ -4,6 +4,20 @@ on:
   schedule:
     - cron: "0 */2 * * *"
     - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Run discovery, historical import, or both"
+        type: choice
+        required: true
+        default: both
+        options:
+          - both
+          - discover
+          - import
+  push:
+    paths:
+      - ".github/workflows/jra-public-data-backfill.yml"
 
 permissions:
   contents: read
@@ -14,7 +28,7 @@ concurrency:
 
 jobs:
   discover-month:
-    if: github.event.schedule == '0 */2 * * *'
+    if: github.event.schedule == '0 */2 * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'import')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -31,7 +45,7 @@ jobs:
           echo "$response" | jq -e '.status == "started" or .status == "queue_empty"'
 
   import-race-day:
-    if: github.event.schedule == '*/30 * * * *'
+    if: github.event.schedule == '*/30 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'discover')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
