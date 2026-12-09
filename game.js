@@ -41,7 +41,35 @@ function savedChance(){const s=currentRoom?.chance_card_settings||{};return Obje
 function roundLabel(){return (currentRoom?.wind||"東")+Number(currentRoom?.hand_no||1)+"局";}
 function dealer(){return players.find(p=>Number(p.seat)===Number(currentRoom?.dealer_seat));}
 
-async function initialize(){
+function homeChanceConfig(){
+  const probabilities={大当たり:Number($("homeProbBig").value),中当たり:Number($("homeProbMedium").value),小当たり:Number($("homeProbSmall").value),ハズレ:Number($("homeProbLose").value)};
+  return {enabled:$("homeChanceEnabled").checked,globalEnabled:$("homeChanceGlobalEnabled").checked,cards:Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,!!$("homeChanceEditor").querySelector(`input[data-home-chance="${CSS.escape(n)}"]`)?.checked])),probabilities};
+}
+function saveHomeChanceConfig(){
+  const config=homeChanceConfig(),values=Object.values(config.probabilities);
+  const valid=values.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&values.reduce((a,b)=>a+b,0)===100;
+  const count=Object.values(config.cards).filter(Boolean).length;
+  if(!valid){$("homeChanceMessage").textContent="抽選確率の合計を100%にしてください。";return false;}
+  if(config.enabled&&count<6){$("homeChanceMessage").textContent="チャンスカードONの場合は最低6種類必要です。";return false;}
+  localStorage.setItem("indianMahjongChanceSettings",JSON.stringify(config));
+  $("homeChanceMessage").textContent="設定を保存しました。次に作成するルームへ引き継がれます。";
+  return true;
+}
+function initializeHomeChanceSettings(){
+  let config={enabled:false,globalEnabled:false,cards:{...CHANCE_DEFAULTS},probabilities:{大当たり:10,中当たり:40,小当たり:40,ハズレ:10}};
+  try{const saved=JSON.parse(localStorage.getItem("indianMahjongChanceSettings")||"null");if(saved)config={...config,...saved,cards:{...config.cards,...(saved.cards||{})},probabilities:{...config.probabilities,...(saved.probabilities||{})}};}catch(e){console.warn("チャンスカード設定を読み込めません",e);}
+  $("homeChanceEnabled").checked=!!config.enabled;
+  $("homeChanceGlobalEnabled").checked=!!config.globalEnabled;
+  $("homeChanceEditor").innerHTML=CHANCE_CARDS.map(([n,d])=>`<label class="chance-option"><input type="checkbox" data-home-chance="${esc(n)}" ${config.cards[n]!==false?"checked":""}><span><strong>${esc(n)}</strong><small>${esc(d)}</small></span></label>`).join("");
+  $("homeProbBig").value=config.probabilities.大当たり;
+  $("homeProbMedium").value=config.probabilities.中当たり;
+  $("homeProbSmall").value=config.probabilities.小当たり;
+  $("homeProbLose").value=config.probabilities.ハズレ;
+  $("homeChanceSettings").addEventListener("change",saveHomeChanceConfig);
+  $("homeChanceSettings").addEventListener("input",saveHomeChanceConfig);
+  saveHomeChanceConfig();
+}
+\nasync function initialize(){
   try{
     $("connectionStatus").textContent="接続中…";
     let r=await client.auth.getSession();if(r.error)throw r.error;
@@ -53,7 +81,7 @@ async function initialize(){
     const savedCapacity=localStorage.getItem("indianMahjongCapacity");if(savedCapacity)$("capacity").value=savedCapacity;
     const savedMode=localStorage.getItem("indianMahjongMode");if(savedMode)$("gameMode").value=savedMode;
     const savedExchange=localStorage.getItem("indianMahjongExchange");if(savedExchange!==null)$("exchangeEnabled").checked=savedExchange==="true";
-    const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode)showResumeOption(savedCode);
+    initializeHomeChanceSettings();\n    const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode)showResumeOption(savedCode);
   }catch(e){console.error(e);$("connectionStatus").textContent="接続エラー";message("ログインエラー："+e.message);}
 }
 function showResumeOption(code){
