@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Import official JRA upcoming schedule (official schedule headings and start times, parser v5 raw-html heading association)
+      - name: Import official JRA upcoming schedule (official schedule headings and start times, parser v6 body-text table association)
         env:
           SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-upcoming-race-sync
         run: |
