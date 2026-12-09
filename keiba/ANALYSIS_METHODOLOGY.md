@@ -555,3 +555,9 @@
 5. Model selection and stake thresholds are chosen on earlier chronological training folds. The latest untouched holdout is used only once for acceptance. Do not repeatedly tune on the same holdout.
 6. A strategy is not eligible for recommendations until it has adequate sample size, valid pre-race odds snapshots, official payouts, positive out-of-sample ROI after all stakes, and tolerable drawdown. Positive ROI is a target to test, not a guaranteed outcome.
 7. The first horse-form softmax prototype was rejected: on 72 races / 930 runners, Brier 0.071147 vs normalized market baseline 0.063136. 774 runners lacked any earlier start in the currently imported DB. The sample is too small and the payout table repair is pending, so no ROI conclusion can be made.
+
+
+## Horse identity and current-registration reconciliation
+- Derive birth year from official racing age as `race_year - age`. Never use `race_year - age + 1`.
+- The first HTML importer used the incorrect +1 offset. On 2026-12-09 all 3,059 affected horse master IDs were re-keyed to the corrected birth year and all known foreign-key references were updated. A database audit confirmed zero ID/birth-year mismatches.
+- A current JRA registration roster must be sourced from the latest JRA registry PDFs (2-year-olds and 3-years-and-older, Miho and Ritto) and reconciled against the official registration/deletion lists. The 465 horses observed in the 2026-12-06 race results are not a complete current registry.
