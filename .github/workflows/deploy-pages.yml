@@ -1,0 +1,42 @@
+name: Deploy KEIBA EDGE to GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'keiba/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: keiba-pages-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy site
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify public files
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -e
+          curl --retry 10 --retry-delay 5 --retry-connrefused -fsS "$PAGE_URL/keiba/" -o /tmp/index.html
+          grep -q "KEIBA EDGE" /tmp/index.html
+          curl --retry 10 --retry-delay 5 --retry-connrefused -fsS "$PAGE_URL/keiba/app.js" -o /tmp/app.js
+          grep -q "レース一覧の取得が15秒でタイムアウトしました" /tmp/app.js
+          curl --retry 10 --retry-delay 5 --retry-connrefused -fsS "$PAGE_URL/keiba/styles.css" -o /tmp/styles.css
+          test -s /tmp/styles.css
+          echo "Public HTML, JS and CSS verified."
