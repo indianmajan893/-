@@ -346,6 +346,14 @@
       ["採用判定",String(data.notes||"").startsWith("REJECTED")?"不採用":"要確認","市場基準より確率校正が悪く、現時点で買い目には使用しません"]
     ];
     $("backtest-summary").innerHTML=cards.map(x=>'<article class="source-card"><strong>'+esc(x[0])+'</strong><p>'+esc(x[1])+'</p><span class="source-state">'+esc(x[2])+'</span></article>').join("");
+    const ticketRes=await db.from("backtest_ticket_summary").select("*").eq("run_id",data.id).order("strategy_name").order("bet_type");
+    if(ticketRes.error)throw ticketRes.error;
+    const ticketRows=ticketRes.data||[];
+    $("ticket-backtest-summary").innerHTML=ticketRows.length?
+      '<h3>8券種・モデル順位と市場順位の比較</h3><div style="overflow:auto"><table class="bet-table"><thead><tr><th>戦略</th><th>券種</th><th>購入券</th><th>的中</th><th>回収率</th><th>払戻</th></tr></thead><tbody>'+
+      ticketRows.map(r=>'<tr><td>'+ (r.strategy_name==="model_rank"?"モデル順位":"市場順位") +'</td><td>'+esc(BET_LABELS[r.bet_type]||r.bet_type)+'</td><td>'+r.tickets+'</td><td>'+r.hits+'</td><td>'+Number(r.roi_percent||0).toFixed(1)+'%</td><td>¥'+Number(r.payout_yen||0).toLocaleString("ja-JP")+'</td></tr>').join("")+
+      '</tbody></table></div><p class="subtle">各券種の上位候補を固定点数で買った比較です。最適化済みのEV買い目ではありません。</p>':
+      '<div class="empty-state">この検証回の8券種集計はまだありません。バックテストを実行すると公式払戻で集計します。</div>';
   }
   async function refresh(){
     try{await loadRaceList();await loadDbTotals();await loadSources();await loadDailyBias();await loadGoldenRouteDay();await loadBetPerformance();await loadBacktest();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
