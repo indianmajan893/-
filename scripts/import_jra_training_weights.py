@@ -22,7 +22,7 @@ def get(url):
     r.encoding=r.apparent_encoding or "cp932"
     return r.text
 
-def parse_article(url,html):
+def parse_article(url,html,link_title=""):
     soup=BeautifulSoup(html,"html.parser")
     title=norm(soup.find("h1").get_text(" ",strip=True) if soup.find("h1") else soup.title.get_text(" ",strip=True))
     text=norm(soup.get_text(" ",strip=True))
@@ -33,7 +33,11 @@ def parse_article(url,html):
         pub=date(int(m.group(1)),int(m.group(2)),1)
     else:
         pub=date(int(pm.group(1)),int(pm.group(2)),int(pm.group(3)))
-    race_name=re.sub(r"\s*出走馬の?「?調教後の馬体重」?.*$","",title).strip()
+    race_name=norm(link_title)
+    race_name=re.sub(r"^レース関連\s*","",race_name)
+    race_name=re.sub(r"\s*出走馬の?「?調教後の馬体重」?.*$","",race_name).strip()
+    if not race_name:
+        race_name=re.sub(r"\s*出走馬の?「?調教後の馬体重」?.*$","",title).strip()
     records=[]
     for table in soup.find_all("table"):
         trs=table.find_all("tr")
@@ -91,18 +95,18 @@ def parse_article(url,html):
                 "previous_race_weight_kg":prev,
                 "measurement_location":location,"stable_area":stable_area,
                 "trainer_name":trainer,"race_date":None,
-                "raw_payload":{"table_cells":cells,"article_title":title,"published_date":pub.isoformat()}
+                "raw_payload":{"table_cells":cells,"article_title":title,"index_link_title":link_title,"published_date":pub.isoformat()}
             })
     # Deduplicate horse names within the same official article.
     unique={r["horse_name"]:r for r in records}
     return {"source_url":url,"source_published_at":pub.isoformat(),"records":list(unique.values())} if unique else None
 
 def main():
-    existing=S.get(SUPABASE_URL+"/rest/v1/jra_training_body_weights?select=source_url&limit=2000",
+    existing=S.get(SUPABASE_URL+"/rest/v1/jra_training_body_weights?select=source_url,race_name&limit=2000",
         headers={"apikey":SUPABASE_KEY},timeout=30)
     known=set()
     if existing.ok:
-        known={x["source_url"] for x in existing.json()}
+        known={x["source_url"]:x.get("race_name") for x in existing.json()}
     articles={}
     for year in (2025,2026):
         for month in range(1,13):
@@ -124,9 +128,9 @@ def main():
     print(f"Found {len(articles)} official training-weight articles; already imported {len(set(articles)&known)}")
     imported=0
     for url,title in sorted(articles.items()):
-        if url in known: continue
+        if url in known and known[url]: continue
         try:
-            parsed=parse_article(url,get(url))
+            parsed=parse_article(url,get(url),title)
             if not parsed:
                 print(f"No parsable table: {url} | {title}")
                 continue
