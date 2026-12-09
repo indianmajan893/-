@@ -51,7 +51,7 @@
       db.from("bet_recommendation_ledger").select("*").eq("race_key",key).order("locked_at",{ascending:false}),
       db.from("race_pace_scenarios").select("*").eq("race_key",key).order("probability",{ascending:false}),
       db.from("horse_route_assessments").select("*").eq("race_key",key).order("route_fit_score",{ascending:false}),
-      db.from("backtest_predictions").select("horse_id,score,feature_snapshot,actual_top3").eq("race_key",key).eq("run_id",13).order("score",{ascending:false}),
+      db.from("top3_probability_estimates").select("race_key,horse_id,horse_number,horse_name,probability,confidence,model_version,feature_contributions,input_cutoff_at").eq("race_key",key).order("probability",{ascending:false}),
       Promise.resolve({data:[],error:null})
     ]);
     for(const x of [entriesRes,horseResultRes,oddsRes,recsRes,lapRes,horseLapRes,resultRes,payoutRes,ledgerRes,paceRes,routeRes,pedigreeRes])if(x.error)throw x.error;
@@ -82,9 +82,9 @@
       ${horseResults.length?'<div class="subtle">JRA公式結果・出馬表から取得。脚質表示は通過順位を用いた簡易分類で、映像による実際の進路判定ではありません。</div><div style="overflow:auto"><table class="horse-table"><thead><tr><th>着順 / 馬番・馬名</th><th>騎手</th><th>斤量</th><th>通過順位</th><th>推定上り3F</th><th>走破時計</th><th>単勝オッズ</th><th>血統（父 / 母 / 母父）</th></tr></thead><tbody>'+horseResults.map(x=>{const e=entryByNo.get(x.horse_number)||{};const corners=x.corner_positions?.positions||[];return '<tr><td>'+(x.finish_position?x.finish_position+'着':esc(x.finish_status))+' · '+esc(x.horse_number)+'. '+esc(e.horse_name||x.horse_name||"")+'</td><td>'+esc(x.jockey_name||e.jockey_name||"—")+'</td><td>'+esc(x.carried_weight??e.carried_weight??"—")+'</td><td>'+esc(corners.join("-")||"—")+'</td><td>'+(x.final_3f_ms?(x.final_3f_ms/1000).toFixed(1):"—")+'</td><td>'+fmtRaceTime(x.finish_time_ms)+'</td><td>'+fmtOdds(e.odds_win)+'</td><td>'+ '父：'+esc(x.raw_payload?.pedigree_verified?x.sire_name:"未照合")+'<br>母：'+esc(x.raw_payload?.pedigree_verified?x.dam_name:"未照合")+'<br>母父：'+esc(x.raw_payload?.pedigree_verified?x.damsire_name:"未照合")+'<br>'+(x.raw_payload?.pedigree_verified?'<a href="'+esc(x.raw_payload.pedigree_source_url||"https://www.jra.go.jp/")+'" target="_blank" rel="noopener">JRA公式照合済み</a>':'<span class="subtle">血統未照合</span>')+'</td></tr>';}).join("")+'</tbody></table></div>':entries.length?'<div style="overflow:auto"><table class="horse-table"><thead><tr><th>馬番 / 馬名</th><th>騎手</th><th>斤量</th><th>馬体重</th><th>単勝</th></tr></thead><tbody>'+entries.map(e=>'<tr><td>'+esc(e.horse_number)+'. '+esc(e.horse_name)+'</td><td>'+esc(e.jockey_name||"—")+'</td><td>'+esc(e.carried_weight??"—")+'</td><td>'+esc(e.body_weight??"—")+'</td><td>'+fmtOdds(e.odds_win)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state">出馬表データ未取得</div>'}
       <div class="section-title">各馬200mラップ（JRA公式掲載対象レース）</div>
       ${horseLapSections.length?'<div class="subtle">各馬の200mごとの区間タイム。JRA公式PDFで公開された対象レースのみ表示します。<a href="'+esc(result?.result_payload?.individual_lap_pdf_url||"")+'" target="_blank" rel="noopener">公式ラップ資料</a></div><div style="overflow:auto"><table class="horse-table"><thead><tr><th>馬番 / 馬名</th>'+[...new Set(horseLapSections.map(x=>x.section_no))].sort((a,b)=>a-b).map(n=>'<th>'+(n*200)+'m</th>').join("")+'</tr></thead><tbody>'+[...new Set(horseLapSections.map(x=>x.horse_number))].sort((a,b)=>a-b).map(no=>{const e=entryByNo.get(no)||{};const rows=horseLapSections.filter(x=>x.horse_number===no);const by=new Map(rows.map(x=>[x.section_no,x.split_ms]));return '<tr><td>'+esc(no)+'. '+esc(e.horse_name||"")+'</td>'+[...new Set(horseLapSections.map(x=>x.section_no))].sort((a,b)=>a-b).map(n=>'<td>'+(by.has(n)?(by.get(n)/1000).toFixed(1):"—")+'</td>').join("")+'</tr>';}).join("")+'</tbody></table></div>':'<div class="empty-state">各馬ラップはJRA公式掲載対象レースのみ取得できます。現レースの個別ラップ資料は未取得です。</div>'}
-      <div class="section-title">3着以内専用モデル v0.3（過去データ検証）</div>
-      ${top3Predictions.length?'<div class="subtle">馬自身の過去走と、対象レース日より前の騎手の騎乗成績から算出した順位スコアです。確率ではありません。オッズ・血統・当日結果は特徴量に使わず、少数履歴は中立値に縮約しています。検証では市場順位を下回っており、馬券推奨には未採用です。</div><div style="overflow:auto"><table class="bet-table"><thead><tr><th>評価順位</th><th>馬番 / 馬名</th><th>順位スコア</th><th>馬の過去走</th><th>騎手の過去騎乗・3着内</th><th>実際の着順</th></tr></thead><tbody>'+top3Predictions.map((p,i)=>{const e=entries.find(x=>x.horse_id===p.horse_id)||{};const f=p.feature_snapshot||{};const actual=horseResults.find(x=>x.horse_id===p.horse_id);return '<tr><td>'+(i+1)+'</td><td>'+esc(e.horse_number??p.horse_number??"—")+'. '+esc(e.horse_name||actual?.horse_name||"")+'</td><td>'+Number(p.score).toFixed(3)+'</td><td>'+Number(f.prior_starts||0)+'走</td><td>'+Number(f.jockey_starts||0)+'騎乗・3着内'+Number(f.jockey_top3||0)+'回</td><td>'+(actual?.finish_position?actual.finish_position+'着':"—")+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="empty-state">このレースはモデル検証対象外です。現行レースの本命推奨にはまだ使用しません。</div>'}
-      <div class="section-title">血統の条件別実績（父・母父）</div>
+      <div class="section-title">3着以内評価ランキング・結果照合</div>
+       ${top3Predictions.length?'<div class="subtle">採用可能なモデルが保存した3着以内推定確率の高い順です。評価値は確率（%）で表示し、実着順と同じ馬番で照合します。本人確認が済んでいない旧バックテスト順位は表示しません。</div><div style="overflow:auto"><table class="bet-table"><thead><tr><th>評価順位</th><th>馬番 / 馬名</th><th>3着以内評価スコア</th><th>信頼度</th><th>モデル</th><th>実際の着順</th></tr></thead><tbody>'+top3Predictions.map((p,i)=>{const e=entryByNo.get(p.horse_number)||{};const actual=horseResults.find(x=>Number(x.horse_number)===Number(p.horse_number));return '<tr><td>'+(i+1)+'</td><td>'+esc(p.horse_number??e.horse_number??"—")+'. '+esc(e.horse_name||p.horse_name||"")+'</td><td>'+(Number.isFinite(Number(p.probability))?(Number(p.probability)*100).toFixed(1)+"%":"—")+'</td><td>'+esc(p.confidence||"—")+'</td><td>'+esc(p.model_version||"—")+'</td><td>'+(actual?.finish_position?actual.finish_position+'着':"—")+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="empty-state">このレースの有効な3着以内予測はまだ保存されていません。旧v0.3の順位は馬IDの本人確認不足があるため、誤った馬の履歴を結びつけないよう表示対象から除外しています。</div>'}
+       <div class="section-title">血統の条件別実績（父・母父）</div>
       ${pedigreeNames.length?'<div class="subtle">今回の芝/ダート・距離帯・馬場状態に近い条件での産駒成績です。競馬場別データがあれば優先し、なければ全場集計を表示します。少数サンプルは参考値です。</div><div style="overflow:auto"><table class="bet-table"><thead><tr><th>馬</th><th>父系の3着内率</th><th>母父系の3着内率</th></tr></thead><tbody>'+horseResults.map(x=>{const e=entryByNo.get(x.horse_number)||{};const findStat=(role,name)=>{if(!name)return null;const rows=pedigreeStats.filter(s=>s.pedigree_role===role&&s.pedigree_name===name);return rows.find(s=>s.venue_name===race.venue_name)||rows.find(s=>s.venue_name===null)||null;};const format=s=>s?'n='+s.starts+' · '+(Number(s.top3_rate)*100).toFixed(1)+'% / 基準'+(Number(s.condition_baseline_rate)*100).toFixed(1)+'% · '+(Number(s.delta_vs_baseline)>=0?'+':'')+(Number(s.delta_vs_baseline)*100).toFixed(1)+'pt · '+esc(s.confidence):'条件別データなし';return '<tr><td>'+esc(x.horse_number)+'. '+esc(e.horse_name||"")+'</td><td>'+esc(x.sire_name||"—")+'<br>'+format(findStat("sire",x.sire_name))+'</td><td>'+esc(x.damsire_name||"—")+'<br>'+format(findStat("damsire",x.damsire_name))+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="empty-state">JRA公式出馬表との照合が完了するまで、血統の条件別実績は非表示です。未照合の血統データは分析に使いません。</div>'}
       <div class="section-title">厩舎×騎手の観測成績</div>
       ${entries.length?'<div class="subtle">登録済みレースでの実測集計です。馬の能力・人気・斤量などを補正していないため、組み合わせの因果的な相性を示すものではありません。nが少ない成績は判断材料にしません。</div><div style="overflow:auto"><table class="bet-table"><thead><tr><th>馬</th><th>厩舎 / 騎手</th><th>全体</th><th>今回の競馬場・馬場</th></tr></thead><tbody>'+entries.map(e=>{const find=(rows)=>rows.find(p=>p.trainer_name===e.trainer_name&&p.jockey_name===e.jockey_name);const all=find(pairOverallRows),course=find(pairCourseRows);const fmt=p=>p?'n='+p.rides+' · 3着内'+(Number(p.top3_rate)*100).toFixed(1)+'% · '+esc(p.confidence):'未集計';return '<tr><td>'+esc(e.horse_number)+'. '+esc(e.horse_name)+'</td><td>'+esc(e.trainer_name||"—")+' / '+esc(e.jockey_name||"—")+'</td><td>'+fmt(all)+'</td><td>'+fmt(course)+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="empty-state">出走馬データ未取得</div>'}
@@ -212,6 +212,47 @@
       return `<article class="source-card"><strong>${esc(labelFn(r))}</strong><p>3着以内 ${r.top3}/${n}頭 · ${rate.toFixed(1)}%</p><span class="source-state">${delta===null?"基準比較なし":`当日基準比 ${delta>=0?"+":""}${delta.toFixed(1)}pt`} · ${n<8?"参考値":n<20?"暫定":"一定数あり"}</span></article>`;
     }).join("");
   }
+  async function loadDailyMainPickPerformance(){
+    if(!db)return;
+    const day=$("race-date").value||jstDate(),venue=$("venue-filter").value;
+    let raceQuery=db.from("races").select("race_key,venue_name,race_name,race_no,status").eq("race_date",day).eq("status","finished");
+    if(venue)raceQuery=raceQuery.eq("venue_name",venue);
+    const rr=await raceQuery.order("race_no");
+    if(rr.error)throw rr.error;
+    const keys=(rr.data||[]).map(r=>r.race_key);
+    if(!keys.length){
+      $("daily-main-pick-performance").innerHTML='<div class="empty-state">選択日の確定レースがありません。本命馬の当日成績は、事前予測と公式結果がそろったレースだけを集計します。</div>';
+      return;
+    }
+    const [predRes,resultRes]=await Promise.all([
+      db.from("top3_probability_estimates").select("race_key,horse_number,horse_name,probability,confidence,model_version,input_cutoff_at").in("race_key",keys).order("probability",{ascending:false}),
+      db.from("race_horse_results").select("race_key,horse_number,finish_position,finish_status").in("race_key",keys)
+    ]);
+    if(predRes.error)throw predRes.error;
+    if(resultRes.error)throw resultRes.error;
+    const predictions=predRes.data||[],results=resultRes.data||[];
+    const actualByRaceNo=new Map(results.map(x=>[x.race_key+"|"+x.horse_number,x]));
+    const byRace=new Map();
+    for(const p of predictions){const list=byRace.get(p.race_key)||[];list.push(p);byRace.set(p.race_key,list);}
+    const picks=[];
+    for(const [raceKey,list] of byRace){
+      list.sort((a,b)=>Number(b.probability)-Number(a.probability));
+      const pick=list[0],actual=actualByRaceNo.get(raceKey+"|"+pick.horse_number);
+      if(actual&&actual.finish_status==="finished"&&actual.finish_position!=null)picks.push({raceKey,pick,actual});
+    }
+    const hits=picks.filter(x=>Number(x.actual.finish_position)<=3).length;
+    const rate=picks.length?hits/picks.length*100:null;
+    const modelVersions=[...new Set(picks.map(x=>x.pick.model_version).filter(Boolean))];
+    const cards=[
+      ["本命評価を出した確定レース",picks.length+"レース","予測・結果の両方が存在するレースのみ"],
+      ["本命馬の3着以内",picks.length?hits+" / "+picks.length+"頭":"—",picks.length?"実際の着順で集計":"有効な照合データなし"],
+      ["本命馬の3着以内率",rate===null?"—":rate.toFixed(1)+"%","当日の途中経過。少数標本では精度を断定しない"],
+      ["使用モデル",modelVersions.join(" / ")||"未稼働","評価スナップショットに記録されたモデル"]
+    ];
+    $("daily-main-pick-performance").innerHTML=cards.map(x=>'<article class="source-card"><strong>'+esc(x[0])+'</strong><p>'+esc(x[1])+'</p><span class="source-state">'+esc(x[2])+'</span></article>').join("")+
+      (picks.length?'<div style="overflow:auto;grid-column:1/-1"><table class="bet-table"><thead><tr><th>レース</th><th>本命馬</th><th>3着内予測</th><th>実際の着順</th><th>判定</th></tr></thead><tbody>'+picks.map(x=>{const r=(rr.data||[]).find(y=>y.race_key===x.raceKey)||{};return '<tr><td>'+esc(r.venue_name)+' '+esc(r.race_no)+'R '+esc(r.race_name||"")+'</td><td>'+esc(x.pick.horse_number)+'. '+esc(x.pick.horse_name||"")+'</td><td>'+((Number(x.pick.probability)*100).toFixed(1))+'%</td><td>'+esc(x.actual.finish_position)+'着</td><td>'+(Number(x.actual.finish_position)<=3?"3着以内":"圏外")+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="empty-state">有効な本命評価と公式着順の組み合わせがまだありません。評価が保存され次第、当日の成績を自動更新します。</div>');
+  }
+
   async function loadDailyBias(){
     if(!db)return;
     const day=$("race-date").value||jstDate();
@@ -401,12 +442,12 @@
       '<div class="empty-state">この検証回の8券種集計はまだありません。バックテストを実行すると公式払戻で集計します。</div>';
   }
   async function refresh(){
-    try{await loadRaceList();await loadDbTotals();await loadSources();await loadDailyBias();await loadGoldenRouteDay();await loadBetPerformance();await loadBacktest();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
+    try{await loadRaceList();await loadDbTotals();await loadSources();await loadDailyBias();await loadDailyMainPickPerformance();await loadGoldenRouteDay();await loadBetPerformance();await loadBacktest();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
     catch(e){console.error("KEIBA EDGE refresh failed:",e);setStatus("データ取得エラー");$("race-list").innerHTML='<div class="empty-state">レース一覧を取得できませんでした。<br>'+esc(e?.message||String(e))+'</div>';}
   }
   window.addEventListener("DOMContentLoaded",async()=>{
     $("race-date").value=jstDate();
-    $("venue-filter").addEventListener("change",()=>{renderRaces();loadDailyBias().catch(e=>console.error(e));loadGoldenRouteDay().catch(e=>console.error(e));});
+    $("venue-filter").addEventListener("change",()=>{renderRaces();loadDailyBias().catch(e=>console.error(e));loadDailyMainPickPerformance().catch(e=>console.error(e));loadGoldenRouteDay().catch(e=>console.error(e));});
     $("status-filter").addEventListener("change",renderRaces);
     $("race-date").addEventListener("change",refresh);
     $("refresh-btn").addEventListener("click",refresh);
