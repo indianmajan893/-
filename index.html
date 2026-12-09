@@ -157,20 +157,23 @@
       <section id="resultPanel" class="panel" hidden>
         <div class="section-heading"><div><span class="eyebrow">ROUND RESULT</span><h2>局の結果</h2></div></div>
         <div class="form-group">
-          <label for="resultType">結果</label>
-          <select id="resultType">
-            <option value="normal">通常和了</option>
-            <option value="ng">NG和了</option>
-            <option value="draw">流局</option>
-          </select>
+          <span class="result-field-label">結果</span>
+          <div id="resultTypeOptions" class="choice-grid" role="radiogroup" aria-label="局の結果">
+            <label class="choice-option"><input type="radio" name="resultType" value="normal" checked><span>通常和了</span></label>
+            <label class="choice-option"><input type="radio" name="resultType" value="ng"><span>NG和了</span></label>
+            <label class="choice-option"><input type="radio" name="resultType" value="draw"><span>流局</span></label>
+          </div>
         </div>
         <div id="winnerGroup" class="form-group">
-          <label for="winnerSelect">和了者</label>
-          <select id="winnerSelect"><option value="">選択してください</option></select>
+          <span class="result-field-label">和了者</span>
+          <div id="winnerOptions" class="choice-grid" role="radiogroup" aria-label="和了者"></div>
         </div>
         <div id="tenpaiGroup" class="form-group" hidden>
-          <label for="dealerTenpai">親のテンパイ状況</label>
-          <select id="dealerTenpai"><option value="true">テンパイ</option><option value="false">ノーテン</option></select>
+          <span class="result-field-label">親のテンパイ状況</span>
+          <div class="choice-grid" role="radiogroup" aria-label="親のテンパイ状況">
+            <label class="choice-option"><input type="radio" name="dealerTenpai" value="true" checked><span>親テンパイ</span></label>
+            <label class="choice-option"><input type="radio" name="dealerTenpai" value="false"><span>親ノーテン</span></label>
+          </div>
         </div>
         <p id="resultPreview" class="result-preview"></p>
         <button id="submitResultButton" class="primary-button" type="button">結果を確定する</button>
