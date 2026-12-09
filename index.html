@@ -40,6 +40,13 @@
           <option value="4" selected>4人麻雀</option>
         </select>
       </div>
+      <div class="form-group">
+        <label for="gameMode">対局形式</label>
+        <select id="gameMode">
+          <option value="tonpu" selected>東風戦</option>
+          <option value="hanchan">半荘戦</option>
+        </select>
+      </div>
       <div class="settings-card">
         <label class="toggle-row" for="exchangeEnabled">
           <span><strong>NGカード交換機能</strong><small>1半荘につき各プレイヤー1回</small></span>
@@ -116,6 +123,25 @@
         </div>
       </section>
 
+      <section id="chanceSettings" class="panel" hidden>
+        <div class="section-heading"><div><span class="eyebrow">CHANCE CARD SETTINGS</span><h2>チャンスカード設定</h2></div></div>
+        <label class="toggle-row chance-toggle" for="chanceEnabled">
+          <span><strong>チャンスカード機能</strong><small>全体のON/OFF</small></span>
+          <input id="chanceEnabled" type="checkbox">
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+        <label class="toggle-row chance-toggle" for="chanceGlobalEnabled">
+          <span><strong>全体効果</strong><small>全員に適用される効果を許可</small></span>
+          <input id="chanceGlobalEnabled" type="checkbox">
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+        <div id="chanceEditor" class="chance-grid"></div>
+        <div class="settings-total"><span>有効カード</span><strong id="chanceCount">13/13種類</strong></div>
+        <p id="chanceMinimum" class="help-text">最低6種類必要です。</p>
+        <button id="saveChanceButton" class="primary-button" type="button" hidden disabled>チャンスカード設定を保存</button>
+        <p class="help-text">抽選確率の初期設定：大当たり8%・中当たり41%・小当たり41%・ハズレ10%。カードごとの具体的な効果量・レア度の対応が未確定のため、抽選実行はその確定後に有効化します。</p>
+      </section>
+
       <section id="hostDealPanel" class="panel" hidden>
         <div class="section-heading"><div><span class="eyebrow">HOST CONTROL</span><h2>ホスト操作</h2></div><span class="host-label">HOST ONLY</span></div>
         <p class="help-text">全員が参加したらNGカードを配布してください。</p>
@@ -147,6 +173,14 @@
         </div>
         <p id="resultPreview" class="result-preview"></p>
         <button id="submitResultButton" class="primary-button" type="button">結果を確定する</button>
+      </section>
+
+      <section id="resultSummary" class="panel" hidden>
+        <div class="section-heading"><div><span class="eyebrow">RESULT REVIEW</span><h2>結果確認</h2></div></div>
+        <div id="resultSummaryContent"></div>
+        <div id="nextRoundArea">
+          <button id="nextRoundButton" class="primary-button" type="button">確認完了・次局へ進む</button>
+        </div>
       </section>
 
       <div class="bottom-actions">
