@@ -291,8 +291,8 @@
         if(!response.ok)throw new Error(data.error||"払戻修復に失敗しました。");
         if(!data.scanned)break;
         if(data.skipped>0){
-          $("backtest-status").textContent="一部解析できません · 成功"+data.repaired+" / 未解析"+data.skipped+" · "+(data.failures||[]).slice(0,2).join(" / ");
-          if(!data.repaired)break;
+          $("backtest-status").textContent="一部解析できません · 成功"+data.repaired+" / 未解析"+data.skipped+" · "+(data.failures||[]).slice(0,2).join(" / ")+" · 位置は進めず停止";
+          break;
         }
         repaired+=Number(data.repaired||0);scanned+=Number(data.scanned||0);offset+=Number(data.scanned||0);
         localStorage.setItem("jraPayoutRepairOffset",String(offset));
