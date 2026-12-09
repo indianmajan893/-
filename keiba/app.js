@@ -413,23 +413,66 @@
     const completedRaceKeys=new Set(resultRows.map(x=>x.race_key));
     const totalRaces=completedRaceKeys.size,totalRunners=resultRows.length;
     const totalTop3=resultRows.filter(x=>Number(x.finish_position)<=3).length;
-    const styles=(styleRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
-    const gates=(gateRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
-    const cornerRows=(cornerRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
-    const pedigreeRows=(pedigreeRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
     const trackNotes=notes.filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
+    const raceMetaByKey=new Map(allRaces.map(r=>[r.race_key,r]));
     const entryByRaceHorse=new Map(allEntries.map(e=>[e.race_key+"|"+e.horse_number,e]));
+    const baselineByCourse=new Map();
+    for(const h of resultRows){
+      const race=raceMetaByKey.get(h.race_key);if(!race)continue;
+      const key=[race.venue_name,race.surface,race.distance_m].join("|");
+      if(!baselineByCourse.has(key))baselineByCourse.set(key,{runners:0,top3:0});
+      const b=baselineByCourse.get(key);b.runners++;if(Number(h.finish_position)<=3)b.top3++;
+    }
+    const baseFor=row=>baselineByCourse.get([row.venue_name,row.surface,row.distance_m].join("|"))||{runners:0,top3:0};
+    const groupRows=(rows,keyFields,sumFields,averageFields=[])=>{
+      const map=new Map();
+      for(const row of rows){
+        const key=keyFields.map(k=>String(row[k]??"")).join("|");
+        if(!map.has(key)){
+          const item={...row};
+          for(const field of sumFields)item[field]=0;
+          item.__avgSums={};item.__avgWeights={};
+          for(const field of averageFields){item.__avgSums[field]=0;item.__avgWeights[field]=0;}
+          map.set(key,item);
+        }
+        const item=map.get(key);
+        for(const field of sumFields)item[field]+=Number(row[field]||0);
+        const weight=Number(row.runners??row.starters??0);
+        for(const field of averageFields){
+          if(row[field]!==null&&row[field]!==undefined&&Number.isFinite(Number(row[field]))){
+            item.__avgSums[field]+=Number(row[field])*weight;item.__avgWeights[field]+=weight;
+          }
+        }
+      }
+      return [...map.values()].map(item=>{
+        for(const field of averageFields)item[field]=item.__avgWeights[field]?item.__avgSums[field]/item.__avgWeights[field]:null;
+        delete item.__avgSums;delete item.__avgWeights;
+        item.race_date=day;
+        return item;
+      });
+    };
+    const rawStyles=(styleRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
+    const rawGates=(gateRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
+    const rawCornerRows=(cornerRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
+    const rawPedigreeRows=(pedigreeRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
+    const styles=groupRows(rawStyles,["venue_name","surface","distance_m","running_style"],["runners","top3"]);
+    for(const r of styles){const b=baseFor(r);r.top3_rate=r.runners?r.top3/r.runners:0;r.baseline_top3_rate=b.runners?b.top3/b.runners:0;}
+    const gates=groupRows(rawGates,["venue_name","surface","distance_m","gate_band"],["runners","top3"]);
+    for(const r of gates){const b=baseFor(r);r.top3_rate=r.runners?r.top3/r.runners:0;r.baseline_top3_rate=b.runners?b.top3/b.runners:0;}
+    const pedigreeRows=groupRows(rawPedigreeRows,["venue_name","surface","distance_m","pedigree_role","pedigree_name"],["runners","top3","fourth_fifth","sample_races"],["avg_final_3f_seconds"]);
+    for(const r of pedigreeRows){const b=baseFor(r);r.top3_rate_percent=r.runners?100*r.top3/r.runners:0;r.fourth_fifth_rate_percent=r.runners?100*r.fourth_fifth/r.runners:0;r.baseline_runners=b.runners;r.baseline_top3_rate_percent=b.runners?100*b.top3/b.runners:0;}
+    const cornerRows=groupRows(rawCornerRows,["venue_name","surface","distance_m","corner_no","relative_position_band"],["starters","top3_count","fourth_fifth_count","sixth_or_lower_count","winners","fastest_final3f_count","fastest_final3f_top3","fastest_final3f_missed_top3","sample_races"],["avg_passing_position","avg_finish_position"]);
+    for(const r of cornerRows){r.top3_rate_percent=r.starters?100*r.top3_count/r.starters:0;r.fourth_fifth_rate_percent=r.starters?100*r.fourth_fifth_count/r.starters:0;}
     const styleRaceKeys=new Map(),gateRaceKeys=new Map();
     const addRace=(map,key,raceKey)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(raceKey);};
-    const raceMetaByKey=new Map(allRaces.map(r=>[r.race_key,r]));
     for(const h of resultRows){
       const race=raceMetaByKey.get(h.race_key);if(!race)continue;
       const entry=entryByRaceHorse.get(h.race_key+"|"+h.horse_number);
       const style=h.running_style||entry?.running_style;
-      if(style)addRace(styleRaceKeys,[race.race_date,race.venue_name,race.surface,race.distance_m,style].join("|"),h.race_key);
+      if(style)addRace(styleRaceKeys,[race.venue_name,race.surface,race.distance_m,style].join("|"),h.race_key);
       if(h.gate_number!=null){
         const band=Number(h.gate_number)<=3?"内":Number(h.gate_number)<=6?"中":"外";
-        addRace(gateRaceKeys,[race.race_date,race.venue_name,race.surface,race.distance_m,band].join("|"),h.race_key);
+        addRace(gateRaceKeys,[race.venue_name,race.surface,race.distance_m,band].join("|"),h.race_key);
       }
     }
     const signals=[];
@@ -441,18 +484,18 @@
       if(!Number.isFinite(top3Rate)||!Number.isFinite(baseline))return;
       signals.push({type,category,condition,matchType,matchValue,venue_name:row.venue_name,surface:row.surface,distance_m:row.distance_m,runners,top3,top3Rate,baseline,delta:top3Rate-baseline,sampleRaces});
     };
-    for(const r of styles)addSignal("style","脚質",r.running_style,"style",r.running_style,r,styleRaceKeys.get([r.race_date,r.venue_name,r.surface,r.distance_m,r.running_style].join("|"))?.size||0);
-    for(const r of gates)addSignal("gate","枠",r.gate_band,"gate",r.gate_band,r,gateRaceKeys.get([r.race_date,r.venue_name,r.surface,r.distance_m,r.gate_band].join("|"))?.size||0);
+    for(const r of styles)addSignal("style","脚質",r.running_style,"style",r.running_style,r,styleRaceKeys.get([r.venue_name,r.surface,r.distance_m,r.running_style].join("|"))?.size||0);
+    for(const r of gates)addSignal("gate","枠",r.gate_band,"gate",r.gate_band,r,gateRaceKeys.get([r.venue_name,r.surface,r.distance_m,r.gate_band].join("|"))?.size||0);
     for(const r of pedigreeRows)addSignal("pedigree",r.pedigree_role,r.pedigree_name,r.pedigree_role==="父"?"sire":"damsire",r.pedigree_name,r,r.sample_races);
     const cornerGroups=new Map();
-    for(const r of cornerRows){const key=[r.race_date,r.venue_name,r.surface,r.distance_m,r.corner_no].join("|");if(!cornerGroups.has(key))cornerGroups.set(key,[]);cornerGroups.get(key).push(r);}
+    for(const r of cornerRows){const key=[r.venue_name,r.surface,r.distance_m,r.corner_no].join("|");if(!cornerGroups.has(key))cornerGroups.set(key,[]);cornerGroups.get(key).push(r);}
     for(const group of cornerGroups.values()){
       const first=group[0],total=group.reduce((n,r)=>n+Number(r.starters||0),0),totalTop3=group.reduce((n,r)=>n+Number(r.top3_count||0),0);
       const baseline=total?totalTop3/total*100:null;
       for(const [label,bands] of [["前方（前20〜40%）",[1,2]],["後方（後20〜40%）",[4,5]]]){
         const rows=group.filter(r=>bands.includes(Number(r.relative_position_band)));
         const runners=rows.reduce((n,r)=>n+Number(r.starters||0),0),top3=rows.reduce((n,r)=>n+Number(r.top3_count||0),0);
-        const sampleRaces=Math.max(0,...rows.map(r=>Number(r.sample_races||0)));
+        const sampleRaces=rows.length?Math.min(...rows.map(r=>Number(r.sample_races||0))):0;
         if(runners&&baseline!==null)addSignal("position","コーナー位置",label,"position",label,{...first,runners,top3,top3_rate:runners?top3/runners:0,baseline_top3_rate:baseline/100},sampleRaces);
       }
     }
