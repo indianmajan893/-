@@ -22,7 +22,7 @@ jobs:
           SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-horse-profile-pedigree-import
         run: |
           set -euo pipefail
-          token="$(curl --fail --silent --show-error -H "Authorization: Bearer \${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "\${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=jra-keiba-profile" | jq -r '.value')"
+          token="$(curl --fail --silent --show-error -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=jra-keiba-profile" | jq -r '.value')"
           response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$SUPABASE_FUNCTION_URL" \
             --header "Content-Type: application/json" \
             --header "Authorization: Bearer $token" \
