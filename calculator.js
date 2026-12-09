@@ -94,7 +94,7 @@ function calcPayments(base,seat,isTsumo,players,from,honba,han,fu,limit){
  }
  if(players===3){
   const mangan = !!limit || han>=5 || (han===4&&fu>=40) || (han===3&&fu>=70);
-  const tier = limit ? (han>=13?5:1) : han>=13?5 : han>=11?4 : han>=8?3 : han>=6?2 : mangan?1 : 0;
+  const tier = limit ? 5 : han>=13?5 : han>=11?4 : han>=8?3 : han>=6?2 : mangan?1 : 0;
   const sanmaChildPayments = [
    null,
    [5000,3000],
@@ -145,6 +145,7 @@ function calculateHand(){
   if(players===3&&["north"].includes(seat))throw new Error("三麻に北家はありません。");
   if(players===3&&from==="north"&&!isTsumo)throw new Error("三麻に北家はありません。");
   if(players===3&&[...state.hand,state.win,...state.melds.flatMap(m=>m.tiles)].filter(Boolean).some(t=>t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8))throw new Error("三麻では二萬〜八萬を使用できません。");
+  if(players===3&&[...state.hand,state.win,...state.melds.flatMap(m=>m.tiles)].filter(Boolean).includes("0m"))throw new Error("三麻では赤五萬を使用できません。");
   if(!isTsumo&&from===seat)throw new Error("ロンした相手は自分以外の席を選択してください。");
   const expected=13-state.melds.length*3;
   if(state.hand.length!==expected)throw new Error(`手牌が${expected}枚必要です（現在${state.hand.length}枚）。`);
