@@ -574,7 +574,7 @@
     if($("daily-bias-date"))$("daily-bias-date").value=jstDate();
     $("venue-filter").addEventListener("change",()=>{renderRaces();loadDailyBias().catch(e=>console.error(e));loadDailyMainPickPerformance().catch(e=>console.error(e));loadGoldenRouteDay().catch(e=>console.error(e));});
     $("status-filter").addEventListener("change",renderRaces);
-    $("race-date").addEventListener("change",()=>{if($("daily-bias-date"))$("daily-bias-date").value=$("race-date").value;refresh();});
+    $("race-date").addEventListener("change",refresh);
     $("daily-bias-date").addEventListener("change",()=>loadDailyBias().catch(e=>console.error(e)));
     $("daily-bias-venue-filter").addEventListener("change",()=>loadDailyBias().catch(e=>console.error(e)));
     $("daily-bias-sort").addEventListener("change",()=>loadDailyBias().catch(e=>console.error(e)));
@@ -586,7 +586,6 @@
     const nextRace=await db.from("races").select("race_date").gte("race_date",today).in("status",["scheduled","open"]).order("race_date",{ascending:true}).limit(1).maybeSingle();
     if(nextRace.data?.race_date)$("race-date").value=nextRace.data.race_date;
     else{const latest=await db.from("races").select("race_date").order("race_date",{ascending:false}).limit(1).maybeSingle();if(latest.data?.race_date)$("race-date").value=latest.data.race_date;}
-    if($("daily-bias-date"))$("daily-bias-date").value=$("race-date").value;
     $("import-jra-btn").addEventListener("click",importJraResults);
     $("repair-payouts-btn").addEventListener("click",repairPayouts);
     $("run-backtest-btn").addEventListener("click",runBacktest);
