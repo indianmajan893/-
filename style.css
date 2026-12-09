@@ -760,10 +760,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #gamePanel #honba { font-size: 14px; }
 #gamePanel .status-message { min-height: 0; margin-top: 8px; font-size: 12px; }
 #gamePanel .players-list { gap: 7px; }
-#gamePanel .player-card { grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 5px; padding: 10px 12px; }
+#gamePanel .player-card { grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 3px; padding: 6px 9px; }
 #gamePanel .player-name { font-size: 15px; }
 #gamePanel .player-role { font-size: 11px; }
-#gamePanel .card-value { width: 100%; min-width: 0; min-height: 64px; display: flex; align-items: center; justify-content: center; margin: 0; padding: 12px; border: 2px solid #e7c36a; border-radius: 9px; background: linear-gradient(135deg, #f5e8c9, #e6d2a7); color: #2b2116; font-size: 22px; line-height: 1.35; font-weight: 900; letter-spacing: .03em; text-align: center; } 
+#gamePanel .card-value { width: 100%; min-width: 0; min-height: 88px; display: flex; align-items: center; justify-content: center; margin: 0; padding: 14px 10px; border: 2px solid #e7c36a; border-radius: 9px; background: linear-gradient(135deg, #f5e8c9, #e6d2a7); color: #2b2116; font-size: 25px; line-height: 1.35; font-weight: 900; letter-spacing: .03em; text-align: center; } 
 #gamePanel .card-value.hidden-card { background: linear-gradient(135deg, #263d70, #17294e); border-color: #8198c8; color: #fff; font-size: 27px; letter-spacing: .12em; }
 #gamePanel .my-card { min-height: 76px; padding: 11px 8px; gap: 4px; }
 #gamePanel .my-card > div { font-size: 20px; }
@@ -795,9 +795,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   #gamePanel .round-display { padding: 9px 6px; }
   #gamePanel #round { font-size: 25px; }
   #gamePanel .info-item strong { font-size: 11px; }
-  #gamePanel .player-card { grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 10px 9px; }
+    #gamePanel .player-card { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 6px 8px; }
   #gamePanel .player-name { font-size: 14px; }
   #gamePanel .player-role { font-size: 10px; }
-  #gamePanel .card-value { min-height: 68px; padding: 12px 8px; font-size: 21px; }
+  #gamePanel .card-value { min-height: 88px; padding: 14px 8px; font-size: 24px; }
   .ng-guide .ng-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
