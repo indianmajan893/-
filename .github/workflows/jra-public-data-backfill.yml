@@ -1,0 +1,48 @@
+name: JRA public data backfill
+
+on:
+  schedule:
+    - cron: "0 */2 * * *"
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jra-public-data-sync
+  cancel-in-progress: false
+
+jobs:
+  discover-month:
+    if: github.event.schedule == '0 */2 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Discover the next JRA historical month
+        env:
+          SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-history-discover
+        run: |
+          response="$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header 'Content-Type: application/json' \
+            --data '{}' \
+            "$SUPABASE_FUNCTION_URL")"
+          echo "$response"
+          echo "$response" | jq -e '.status == "started" or .status == "queue_empty"'
+
+  import-race-day:
+    if: github.event.schedule == '*/30 * * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Import one discovered JRA race day
+        env:
+          SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-history-backfill
+        run: |
+          response="$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header 'Content-Type: application/json' \
+            --data '{"max_days":1}' \
+            "$SUPABASE_FUNCTION_URL")"
+          echo "$response"
+          echo "$response" | jq -e '.status == "started" or .status == "queue_empty"'
