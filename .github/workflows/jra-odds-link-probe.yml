@@ -22,7 +22,7 @@ jobs:
     steps:
       - name: Inspect JRA official result page odds links
         env:
-          RACE_CNAME: ${{ github.event.inputs.racecard_cname || 'pw01sde1006198605040119861207/4A' }}
+          RACE_CNAME: ${{ github.event.inputs.racecard_cname || 'pw15oli00/6D' }}
         run: |
           curl --fail-with-body --silent --show-error --get \
             --data-urlencode "cname=$RACE_CNAME" \
