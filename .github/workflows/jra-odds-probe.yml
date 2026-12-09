@@ -1,0 +1,16 @@
+name: Probe JRA final-odds navigation
+on:
+  push:
+    paths:
+      - ".github/workflows/jra-odds-probe.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect official racecard odds links
+        run: |
+          curl --fail-with-body --silent --show-error             "https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-odds-link-probe?cname=pw01dde1007202604021120261206%2FA8" | tee probe.json
+          jq '{status,bytes,title,body_text,odds_links}' probe.json
