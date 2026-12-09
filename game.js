@@ -137,7 +137,7 @@ function renderChanceSettings(){
   const saved=savedChance(),key=JSON.stringify(saved);
   if(!chanceDirty&&key!==lastChanceKey){
     editingChance={...saved};lastChanceKey=key;
-    $("chanceEditor").innerHTML=CHANCE_CARDS.map(([n,d])=>\`<label class="chance-option"><input type="checkbox" data-chance="\${esc(n)}" \${editingChance[n]?"checked":""} \${canEdit?"":"disabled"}><span><strong>\${esc(n)}</strong><small>\${esc(d)}</small></span></label>\`).join("");
+    $("chanceEditor").innerHTML=CHANCE_CARDS.map(([n,d])=>`<label class="chance-option"><input type="checkbox" data-chance="${esc(n)}" ${editingChance[n]?"checked":""} ${canEdit?"":"disabled"}><span><strong>${esc(n)}</strong><small>${esc(d)}</small></span></label>`).join("");
     $("chanceEditor").querySelectorAll("input").forEach(i=>i.addEventListener("change",()=>{editingChance[i.dataset.chance]=i.checked;chanceDirty=true;updateChanceCount();}));
   }else $("chanceEditor").querySelectorAll("input").forEach(i=>i.disabled=!canEdit);
   if(!chanceDirty){
