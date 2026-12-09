@@ -203,3 +203,31 @@
  .souzu-face i{width:5px;height:14px}
  .honor-glyph{height:45px;font-size:29px}
 }
+
+/* 選択済み牌の絵柄と削除マークを分離し、牌面の位置ずれを防止 */
+.chosen-tile{flex:0 0 43px;width:43px;min-width:43px;box-sizing:border-box;overflow:visible}
+.chosen-tile>span:not(.tile-remove){position:static!important;display:flex;align-items:center;justify-content:center;width:auto;height:auto;background:transparent;color:inherit;line-height:normal;font-size:inherit}
+.chosen-tile>.tile-remove{position:absolute;top:-7px;right:-6px;display:block;width:18px;height:18px;background:#bd302c;color:#fff;font-size:12px;line-height:16px}
+.selected-tiles{display:flex;flex-flow:row wrap;align-items:center;justify-content:flex-start;gap:8px;padding:10px;min-height:72px;box-sizing:border-box}
+.chosen-tile .manzu-face,.chosen-tile .pinzu-face,.chosen-tile .souzu-face,.chosen-tile .honor-glyph{position:static!important;inset:auto!important}
+.what-to-discard{margin-top:14px;padding-top:14px;border-top:1px solid rgba(211,178,111,.25)}
+.discard-summary{margin:12px 0;color:#e9d39b;font-size:14px}
+.discard-list{display:grid;gap:9px;margin-top:10px}
+.discard-option{padding:11px;border:1px solid rgba(211,178,111,.25);border-radius:10px;background:rgba(12,16,17,.7)}
+.discard-option.discard-best{border-color:#d6ad55;box-shadow:inset 0 0 0 1px rgba(214,173,85,.25)}
+.discard-option-head{display:flex;align-items:center;gap:14px}
+.discard-tile-wrap{display:flex;align-items:center;gap:8px;color:#b8b0a2;font-size:12px}
+.discard-tile{display:flex;align-items:center;justify-content:center;width:40px;height:56px;border-radius:5px;background:linear-gradient(110deg,#e9e1d1,#fffdf6 20%,#e4dac7);border:1px solid #c9bea9;border-bottom:4px solid #b6a88f}
+.discard-tile .manzu-face b{font-size:22px}.discard-tile .manzu-face i{font-size:13px}
+.discard-tile .pinzu-face,.discard-tile .souzu-face{height:42px}.discard-tile .pinzu-face i{width:6px;height:6px}.discard-tile .souzu-face i{width:4px;height:12px}
+.discard-tile .honor-glyph{height:40px;font-size:26px}
+.discard-stats{display:grid;gap:4px}.discard-stats strong{color:#f0d38c;font-size:16px}.discard-stats span{color:#fff;font-size:14px}
+.discard-waits{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.08)}
+.discard-waits>span{flex:0 0 auto;color:#aaa;font-size:11px;padding-top:5px}
+.discard-waits>div{display:flex;flex-wrap:wrap;gap:5px}
+.discard-wait{position:relative;display:flex;align-items:center;justify-content:center;width:30px;height:40px;border-radius:4px;background:linear-gradient(110deg,#e9e1d1,#fffdf6 20%,#e4dac7);border:1px solid #c9bea9;border-bottom:3px solid #b6a88f}
+.discard-wait .manzu-face b{font-size:16px}.discard-wait .manzu-face i{font-size:10px}
+.discard-wait .pinzu-face,.discard-wait .souzu-face{height:31px;padding:2px}.discard-wait .pinzu-face i{width:4px;height:4px}.discard-wait .souzu-face i{width:3px;height:9px}
+.discard-wait .honor-glyph{height:30px;font-size:19px}
+.discard-wait small{position:absolute;right:-4px;bottom:-7px;min-width:14px;height:14px;padding:0 2px;border-radius:8px;background:#a52c2b;color:#fff;font-size:9px;line-height:14px;text-align:center}
+@media(max-width:560px){.selected-tiles{gap:7px;padding:8px}.chosen-tile{flex-basis:40px;width:40px;min-width:40px}.discard-option{padding:9px}.discard-waits{gap:6px}}
