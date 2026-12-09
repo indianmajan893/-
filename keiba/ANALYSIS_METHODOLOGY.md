@@ -947,9 +947,9 @@
 
 
 ## Current live-data continuation checkpoint
-- Latest official-profile queue snapshot: 134 parsed, 757 pending, 2 identity conflicts. For the next Saturday (2026-12-12), all 88 of 88 linked runner profiles are parsed; for Sunday (2026-12-13), 8 of 83 parsed and 75 pending. Nearest race profiles are prioritized; the Sunday backlog remains substantial.
+- Latest official-profile queue snapshot: 143 parsed, 786 pending, 2 identity conflicts. For Saturday (2026-12-12), 89 of 108 linked runner profiles are parsed and 19 pending; for Sunday (2026-12-13), 17 of 121 parsed and 104 pending. Nearest race profiles are prioritized; the Sunday backlog remains substantial.
 - The profile-specific career table currently has 1,656 rows across 133 horses. The verified history table used by the evaluator has 2,156 rows across 601 horses. Both remain incomplete population coverage, so maiden and debut evaluations must retain the evidence/hold status and cannot be treated as calibrated probabilities.
-- Live top-three evaluator v0.3.12 is deployed. It now blends age-wide and same-age/same-calendar-year maiden win-up rates with a sample-dependent year weight capped at 25%. The last completed v0.3.11 snapshot showed 138 evidence-ranked and 208 held rows across 11 races; these are coverage counts, not accuracy or hit-rate results. The next orchestrator cycle must be checked to verify v0.3.12 feature snapshots. Final T-15 snapshots have not yet been tested on the upcoming card.
+- Live top-three evaluator v0.3.17 is deployed. It blends age-wide and same-age/same-calendar-year maiden win-up rates with a sample-dependent year weight capped at 25%, canonicalizes individual history by exact official JRA profile CNAME, and deduplicates per-horse/per-race history rows. The latest v0.3.15 completed snapshot had 105 evidence-ranked and 89 held rows across 12 races; these are coverage counts, not accuracy or hit-rate results. The first v0.3.17 write covered one newly discovered 12/13 race (15 runners: 1 ranked, 14 held); other races refresh after the three-minute provisional throttle. No final T-15 snapshots have yet been tested.
 - The two-hour cloud orchestrator run `48368215033` was still marked in progress at the last check. Do not start another overlapping importer/evaluator worker while it owns the single-flight profile lease; monitor its later cycles and the source_sync_runs table.
 
 
@@ -995,3 +995,20 @@
 - It captures official current win/place odds into odds_snapshots under source_id jra_official_live_odds, preserving timestamped snapshots and keeping them separate from post-race jra_official_final_odds. It permits an early capture and one refresh before T-20; it does not continuously poll each race.
 - The workflow's first run completed successfully through the idle path (0 eligible final-card races). Current upcoming entries are still registered/accessT pages with no horse numbers, so no live-odds rows have been captured yet. The parser still requires a real final-card race to verify end-to-end odds parsing.
 - The live evaluator has not yet consumed these live odds snapshots as a score feature. First validate the captured odds against JRA's displayed page and compare them chronologically with actual outcomes; only then decide how to combine market information with the horse/pedigree model.
+
+
+
+## Same-day track-position signal in live ranking v0.3.17
+- Each live race evaluation reads `daily_corner_position_outcomes` for the same date, venue, and surface. It selects the last available corner for each distance, prioritizes distances within ±400m, and falls back to all distances at the same venue/surface if the narrower sample is insufficient.
+- It compares the front 20% and last 20% groups using only completed races. A directional front/rear signal requires at least 3 completed races, at least 15 runners in both groups, and a top-three-rate difference of at least 15 percentage points.
+- A rear 4th/5th-heavy signal is retained separately. If the rear 4th/5th rate is at least its top-three rate and the minimum sample thresholds are met, it can apply a smaller penalty to horses whose own verified recent final-corner position is in the last 20%.
+- The adjustment is deliberately small (maximum +/−1.2 ranking-score points; rear 4th/5th-only adjustment is at most 0.6 points). It is a relative score adjustment, never a probability. No own position history or insufficient same-day sample means zero adjustment.
+- Same-day features are stored in the race snapshot and shown beside each horse's ranking. Only subsequent races are affected; prior evaluations are immutable. On the current pre-race card the same-day sample is zero, so the adjustment is zero until races have actually been completed.
+- The baseline maiden win-up prior now uses identity-verified horses only. Multiple internal horse IDs sharing the same exact JRA profile CNAME are treated as one horse; conflicting duplicate race rows are excluded rather than guessed.
+
+
+## Racecard live-import correction and duplicate-master resolution
+- The scheduled JRA racecard workflow had been sending `test_url`, which selected the Edge Function's diagnostic-only branch instead of importing. The workflow now sends a live request with `max_cards:4`; it runs on its 20-minute schedule and uses spaced requests.
+- The corrected importer completed runs 336, 338, and 341 successfully (5 pages scanned / 2 links discovered each). Registered-stage entries are now present for 7 races / 109 runners on 2026-12-12 and 7 races / 124 runners on 2026-12-13. These are pre-draw registrations: horse numbers are still null. Most other races have not yet published official entry pages; they remain empty rather than being fabricated.
+- Exact duplicate horse masters were found where the same official CNAME, horse name, and birth year mapped to both a provisional `jra:` ID and a canonical `jra_profile:` ID. Verified sire/dam/damsire and career-complete fields were copied to the canonical master only when all three identity fields matched; the original master records were retained. Four canonical records were enriched this way. The racecard importer now applies the same guarded merge automatically.
+- Latest profile coverage: 89/108 Saturday profiles parsed and 17/121 Sunday profiles parsed. The remaining upcoming profile queue continues to run in priority order. Do not infer missing pedigree or career history from names.
