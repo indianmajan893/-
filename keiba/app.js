@@ -331,7 +331,9 @@
       ["実回収率",roi,Number(m.recommended_tickets||0)+"券 · 購入額 ¥"+Number(m.stake_yen||0).toLocaleString("ja-JP")],
       ["モデルBrier",fmt(m.brier_score),"小さいほど確率予測が良い"],
       ["市場Brier",fmt(m.market_brier_score),comparison],
-      ["払戻データ",m.payout_data_available?"一部取得済み":"未修復","確定オッズは発走前スナップショットではありません"]
+      ["参考ROI（代理）",m.odds_proxy_threshold_015_roi_percent===undefined?"—":Number(m.odds_proxy_threshold_015_roi_percent).toFixed(1)+"%","535券・2日分のみ／確定オッズ×100円の概算。実回収率ではありません"],
+      ["払戻データ",m.payout_data_available?"一部取得済み":"未修復","確定オッズは発走前スナップショットではありません"],
+      ["採用判定",String(data.notes||"").startsWith("REJECTED")?"不採用":"要確認","市場基準より確率校正が悪く、現時点で買い目には使用しません"]
     ];
     $("backtest-summary").innerHTML=cards.map(x=>'<article class="source-card"><strong>'+esc(x[0])+'</strong><p>'+esc(x[1])+'</p><span class="source-state">'+esc(x[2])+'</span></article>').join("");
   }
