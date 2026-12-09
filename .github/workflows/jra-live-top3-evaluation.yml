@@ -2,6 +2,7 @@ name: JRA live top-three evaluation
 # Evaluator v0.3: same-day verified results before each target race are included without future leakage.
 # Refresh provisional snapshots after the prioritized official pedigree import batch.
 # Provisional snapshots refresh at most every five minutes until the T-15 final lock.
+# Rank only runners with verified individual or condition-relevant pedigree evidence; otherwise hold.
 on:
   schedule:
     - cron: "*/5 * * * *"
