@@ -341,6 +341,9 @@ function scoreDiscardWait(after,wait,players,seat,from,isTsumo,dora,kita,honba,s
  }
  return best;
 }
+function esc(value){
+ return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
 function analyzeDiscards(){
  const result=$("discardResult");result.hidden=false;
  const players=Number($("players").value),seat=$("seat").value,from=$("from").value,isTsumo=$("winType").value==="tsumo";
