@@ -42,3 +42,6 @@ jobs:
           curl --retry 6 --retry-delay 10 --retry-connrefused -fsS "$PAGE_URL/calculator.html" | grep -q "麻雀 点数計算"
           curl --retry 6 --retry-delay 10 --retry-connrefused -fsS "$PAGE_URL/game.js" | grep -q "signInAnonymously"
           curl --retry 6 --retry-delay 10 --retry-connrefused -fsS "$PAGE_URL/calculator.js" | grep -q "riichi-score"
+          curl --retry 6 --retry-delay 10 --retry-connrefused -fsS "$PAGE_URL/keiba/" | grep -q "KEIBA EDGE"
+          curl --retry 6 --retry-delay 10 --retry-connrefused -fsS "$PAGE_URL/keiba/app.js" | grep -q "loadRaceList"
+          curl --retry 6 --retry-delay 10 --retry-connrefused -fsS "$PAGE_URL/keiba/styles.css" | grep -q ".hero"
