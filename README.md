@@ -32,6 +32,9 @@
 - Supabase実DBに対し、トランザクション内で3人・4人ルームの作成、参加、配牌、カード秘匿、交換、結果公開、次局進行を検証しています。テストデータはロールバックしています。
 - 実ブラウザでの複数端末E2E確認はまだ完了していません。
 
+## 公開前に必要な設定
+Supabase Dashboard の Authentication → Sign In / Providers で **Allow anonymous sign-ins** を有効にしてください。アプリはSupabase匿名認証でプレイヤーIDを発行します。
+
 ## GitHub Pagesでの公開
 `.github/workflows/deploy-pages.yml` により、`main` への反映後にGitHub Pagesへ自動デプロイします。`Settings → Pages → Build and deployment → Source` を一度だけ **GitHub Actions** に設定する必要があります。GitHub Pagesの設定自体はリポジトリ管理画面からしか切り替えられず、この開発接続では変更できません。
 
