@@ -947,9 +947,9 @@
 
 
 ## Current live-data continuation checkpoint
-- Latest official-profile queue snapshot: 121 parsed, 770 pending, 2 identity conflicts. For the next Saturday (2026-12-12), 84 of 88 linked runner profiles are parsed and 4 pending; for Sunday (2026-12-13), 3 of 83 parsed and 80 pending. Nearest race profiles are prioritized; the Sunday backlog remains substantial.
-- Individual career history table currently has 1,500 rows across 124 horses. This is still far from complete population coverage, so maiden and debut evaluations must retain the evidence/hold status and cannot be treated as calibrated probabilities.
-- Live top-three evaluator is v0.3.11. Its provisional rows distinguish evidence-ranked runners from held runners; the latest aggregate showed 138 ranked and 208 held across 11 races. These are coverage counts, not accuracy or hit-rate results. Final T-15 snapshots have not yet been tested on the upcoming card.
+- Latest official-profile queue snapshot: 134 parsed, 757 pending, 2 identity conflicts. For the next Saturday (2026-12-12), all 88 of 88 linked runner profiles are parsed; for Sunday (2026-12-13), 8 of 83 parsed and 75 pending. Nearest race profiles are prioritized; the Sunday backlog remains substantial.
+- The profile-specific career table currently has 1,656 rows across 133 horses. The verified history table used by the evaluator has 2,156 rows across 601 horses. Both remain incomplete population coverage, so maiden and debut evaluations must retain the evidence/hold status and cannot be treated as calibrated probabilities.
+- Live top-three evaluator v0.3.12 is deployed. It now blends age-wide and same-age/same-calendar-year maiden win-up rates with a sample-dependent year weight capped at 25%. The last completed v0.3.11 snapshot showed 138 evidence-ranked and 208 held rows across 11 races; these are coverage counts, not accuracy or hit-rate results. The next orchestrator cycle must be checked to verify v0.3.12 feature snapshots. Final T-15 snapshots have not yet been tested on the upcoming card.
 - The two-hour cloud orchestrator run `48368215033` was still marked in progress at the last check. Do not start another overlapping importer/evaluator worker while it owns the single-flight profile lease; monitor its later cycles and the source_sync_runs table.
 
 
