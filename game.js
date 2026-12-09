@@ -130,7 +130,7 @@ function announceEvents(){
 
 function renderNgSettings(){
   const host=isHost(),canEdit=host&&!isDealt();
-  $("ngSettings").hidden=!host;
+  $("ngSettings").hidden=!canEdit;
   if(!host){renderNgDisplay(savedCards());return;}
   const saved=savedCards(),key=JSON.stringify(saved);
   if(!settingsDirty&&key!==lastSettingsKey){
@@ -162,7 +162,7 @@ async function saveCardSettings(){
 }
 function renderChanceSettings(){
   const host=isHost(),canEdit=host&&!isDealt();
-  $("chanceSettings").hidden=!host;
+  $("chanceSettings").hidden=!canEdit;
   const saved=savedChance(),key=JSON.stringify(saved);
   if(!chanceDirty&&key!==lastChanceKey){
     editingChance={...saved};lastChanceKey=key;
