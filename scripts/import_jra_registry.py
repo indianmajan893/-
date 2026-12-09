@@ -196,7 +196,7 @@ def parse_pdf(pdf_path, doc_name):
                 continue
             crop = cv2.resize(crop, None, fx=1.25, fy=1.25, interpolation=cv2.INTER_CUBIC)
             cols, confidence = row_columns(crop, crop.shape[1])
-            has_registration = bool(re.search(r"20\\d{2}\\s*[-ー－]\\s*\\d{4,6}", cols[0]))
+            has_registration = bool(re.search(r"20\d{2}\s*[-ー－]\s*\d{4,6}", cols[0]))
             if has_registration:
                 candidate_rows += 1
             row = parse_row(cols, confidence, page_no, doc_name)
