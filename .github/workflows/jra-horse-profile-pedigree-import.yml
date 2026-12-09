@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Import official JRA horse-profile pedigree
+      - name: Import official JRA horse-profile pedigree and career history
         env:
           SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-horse-profile-pedigree-import
         run: |
