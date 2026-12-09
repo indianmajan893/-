@@ -726,3 +726,60 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media(max-width:480px) {
   .calculator-link { min-height: 34px; padding: 6px 10px; font-size: 11px; }
 }
+
+
+/* 対局画面をコンパクトにし、縦スクロールを減らす */
+#gamePanel .panel {
+  padding: 14px;
+  margin-bottom: 10px;
+}
+#gamePanel .section-heading { margin-bottom: 10px; }
+#gamePanel .section-heading h2 { font-size: 17px; }
+#gamePanel .eyebrow { font-size: 9px; letter-spacing: 1.4px; }
+#gamePanel .room-number { font-size: 34px; letter-spacing: 4px; }
+#gamePanel .room-info,
+#gamePanel .round-details { gap: 6px; margin-top: 10px; }
+#gamePanel .info-item { padding: 7px 5px; }
+#gamePanel .info-item span { font-size: 10px; }
+#gamePanel .info-item strong { margin-top: 2px; font-size: 12px; }
+#gamePanel .round-display { padding: 11px 8px; }
+#gamePanel #round { font-size: 28px; }
+#gamePanel #honba { font-size: 14px; }
+#gamePanel .status-message { min-height: 0; margin-top: 8px; font-size: 12px; }
+#gamePanel .players-list { gap: 7px; }
+#gamePanel .player-card { padding: 9px 7px; }
+#gamePanel .player-role { font-size: 10px; }
+#gamePanel .card-value { margin-top: 5px; font-size: 14px; }
+#gamePanel .my-card { min-height: 76px; padding: 11px 8px; gap: 4px; }
+#gamePanel .my-card > div { font-size: 20px; }
+#gamePanel .exchange-area { margin-top: 9px; padding: 10px; }
+#gamePanel .exchange-description p { margin: 4px 0; }
+#gamePanel .primary-button,
+#gamePanel .secondary-button,
+#gamePanel .danger-button { min-height: 42px; padding: 9px 12px; margin-top: 8px; }
+#gamePanel .help-text { margin-top: 6px; margin-bottom: 6px; }
+.ng-guide { margin: 0; }
+.ng-guide summary {
+  padding: 10px 12px;
+  border: 1px solid #66574a;
+  border-radius: 8px;
+  background: #292326;
+  color: #f3c75e;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style-position: inside;
+}
+.ng-guide[open] summary { margin-bottom: 10px; }
+.ng-guide .ng-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ng-guide .ng-item { padding: 8px 5px; font-size: 12px; }
+.ng-guide .ng-count { font-size: 10px; }
+@media(max-width:480px) {
+  #gamePanel .panel { padding: 12px; margin-bottom: 8px; }
+  #gamePanel .room-number { font-size: 30px; }
+  #gamePanel .round-display { padding: 9px 6px; }
+  #gamePanel #round { font-size: 25px; }
+  #gamePanel .info-item strong { font-size: 11px; }
+  #gamePanel .player-card { padding: 8px 5px; }
+  .ng-guide .ng-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
