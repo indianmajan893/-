@@ -68,3 +68,5 @@ jobs:
 # Include official non-finisher rows and resolve the race-day entry list.
 
 # Validate the non-finisher parser against the 2025-12-06 official result day.
+
+# Retry archived day after horse master FK repair.
