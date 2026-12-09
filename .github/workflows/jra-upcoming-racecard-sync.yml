@@ -11,6 +11,7 @@ permissions:
   id-token: write
 # Send a live import request; test_url is reserved for explicit parser diagnostics.
 # Duplicate horse masters are reused only when the official CNAME, name, birth year, and canonical profile key all agree.
+# Merge already-verified sire, damsire, and career-complete flags into the canonical CNAME master without merging unrelated IDs.
 concurrency:
   group: jra-upcoming-racecard-sync
   cancel-in-progress: false
