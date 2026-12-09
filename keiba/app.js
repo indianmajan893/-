@@ -259,8 +259,9 @@
       const rearRow=g.find(x=>Number(x.relative_position_band)===5);
       const rearRate=Number(rearRow?.top3_rate_percent||0);
       const rearFastMiss=Number(rearRow?.fastest_final3f_missed_top3||0),rearFast=Number(rearRow?.fastest_final3f_count||0);
-      const fourthHeavy=g.some(x=>Number(x.relative_position_band)>=4&&Number(x.fourth_fifth_rate_percent)>=Number(x.top3_rate_percent)&&Number(x.starters)>=15&&Number(x.sample_races)>=3);
-      return {g,front,rear,total,samples,verdict,rearRate,rearFastMiss,rearFast,fourthHeavy};
+      const fourthEvaluable=g.some(x=>Number(x.relative_position_band)>=4&&Number(x.starters)>=15&&Number(x.sample_races)>=3);
+      const fourthHeavy=fourthEvaluable&&g.some(x=>Number(x.relative_position_band)>=4&&Number(x.fourth_fifth_rate_percent)>=Number(x.top3_rate_percent)&&Number(x.starters)>=15&&Number(x.sample_races)>=3);
+      return {g,front,rear,total,samples,verdict,rearRate,rearFastMiss,rearFast,fourthHeavy,fourthEvaluable};
     });
     list.sort((a,b)=>{
       if(mode==="sample")return b.total-a.total;
@@ -273,7 +274,7 @@
       const sampleLabel=x.samples+"レース・"+x.total+"頭";
       const rearNote=x.rear?("最後方20%の3着以内率 "+x.rearRate.toFixed(1)+"%"):"最後方位置データなし";
       const fastNote=x.rearFast?("最後方20%で上がり最速 "+x.rearFast+"頭中、馬券外 "+x.rearFastMiss+"頭"):"最後方20%の上がり最速データなし";
-      const fourthNote=x.fourthHeavy?"後方側で4・5着止まりが3着以内以上に多い区分あり":"4・5着止まりの偏りは明確でない";
+      const fourthNote=!x.fourthEvaluable?"後方の4・5着傾向は標本不足":x.fourthHeavy?"後方側で4・5着止まりが3着以内以上に多い区分あり":"十分な標本では4・5着止まりの偏りは未確認";
       return '<article class="source-card" style="grid-column:1/-1"><strong>'+esc(first.venue_name)+' · '+surface+' '+esc(first.distance_m)+'m · '+esc(first.corner_no)+'コーナー</strong><p>'+esc(x.verdict)+'</p><span class="source-state">'+sampleLabel+' · '+rearNote+'</span><span class="source-state">'+fastNote+' · '+fourthNote+'</span><div style="overflow:auto"><table class="bet-table"><thead><tr><th>通過位置</th><th>通過平均</th><th>対象頭数</th><th>3着以内</th><th>4・5着</th><th>6着以下</th><th>3着以内率</th><th>4・5着率</th><th>上がり最速→馬券外</th><th>平均着順</th></tr></thead><tbody>'+x.g.sort((a,b)=>Number(a.relative_position_band)-Number(b.relative_position_band)).map(r=>{
         const n=Number(r.starters||0),top=Number(r.top3_count||0),four=Number(r.fourth_fifth_count||0),fast=Number(r.fastest_final3f_count||0),miss=Number(r.fastest_final3f_missed_top3||0);
         return '<tr><td>'+esc(r.position_band_label)+'</td><td>'+esc(r.avg_passing_position)+'</td><td>'+n+'</td><td>'+top+'</td><td>'+four+'</td><td>'+esc(r.sixth_or_lower_count)+'</td><td>'+Number(r.top3_rate_percent).toFixed(1)+'%</td><td>'+Number(r.fourth_fifth_rate_percent).toFixed(1)+'%</td><td>'+(fast?miss+'/'+fast:"—")+'</td><td>'+esc(r.avg_finish_position)+'</td></tr>';
