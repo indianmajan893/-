@@ -401,22 +401,24 @@
     const inScopeRace=r=>dateAllowed(r.venue_name,r.surface,r.race_date)&&(!venue||r.venue_name===venue);
     const scopedRaces=allRaces.filter(inScopeRace);
     const scopedKeys=scopedRaces.map(x=>x.race_key);
+    const raceByKey=new Map(allRaces.filter(r=>r.race_date===day).map(r=>[r.race_key,r]));
+    const selectedRaceKeys=[...raceByKey.values()].filter(r=>r.status!=="finished"&&r.status!=="cancelled").map(r=>r.race_key);
     const [resultRes,entryRes]=await Promise.all([
       scopedKeys.length?db.from("race_horse_results").select("race_key,horse_number,finish_position,finish_status,gate_number,running_style,final_3f_ms,corner_positions,sire_name,damsire_name,raw_payload").in("race_key",scopedKeys).eq("finish_status","finished").not("finish_position","is",null):Promise.resolve({data:[],error:null}),
-      (()=>{const keys=allRaces.filter(r=>r.race_date===day&&r.status!=="finished"&&r.status!=="cancelled"&&(!venue||r.venue_name===venue)).map(r=>r.race_key);return keys.length?db.from("entries").select("race_key,horse_number,gate_number,horse_name,running_style,sire_name,damsire_name,pedigree_verified,status,entry_stage").in("race_key",keys):Promise.resolve({data:[],error:null});})()
+      scopedKeys.length?db.from("entries").select("race_key,horse_number,gate_number,horse_name,running_style,sire_name,damsire_name,pedigree_verified,status,entry_stage").in("race_key",scopedKeys):Promise.resolve({data:[],error:null})
     ]);
     if(resultRes.error)throw resultRes.error;if(entryRes.error)throw entryRes.error;
-    const resultRows=resultRes.data||[],entries=entryRes.data||[];
+    const resultRows=resultRes.data||[],allEntries=entryRes.data||[];
+    const entries=allEntries.filter(e=>selectedRaceKeys.includes(e.race_key));
     const completedRaceKeys=new Set(resultRows.map(x=>x.race_key));
     const totalRaces=completedRaceKeys.size,totalRunners=resultRows.length;
     const totalTop3=resultRows.filter(x=>Number(x.finish_position)<=3).length;
     const styles=(styleRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
     const gates=(gateRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
     const cornerRows=(cornerRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
-    const pedigreeRows=(pedigreeRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
+    const pedigreeRows=(pedigreeRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===x.venue_name&&x.venue_name===venue));
     const trackNotes=notes.filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
-    const raceByKey=new Map(allRaces.filter(r=>r.race_date===day).map(r=>[r.race_key,r]));
-    const entryByRaceHorse=new Map(entries.map(e=>[e.race_key+"|"+e.horse_number,e]));
+    const entryByRaceHorse=new Map(allEntries.map(e=>[e.race_key+"|"+e.horse_number,e]));
     const styleRaceKeys=new Map(),gateRaceKeys=new Map();
     const addRace=(map,key,raceKey)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(raceKey);};
     const raceMetaByKey=new Map(allRaces.map(r=>[r.race_key,r]));
