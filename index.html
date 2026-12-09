@@ -18,7 +18,7 @@
     <div class="header-inner">
       <div>
         <span class="eyebrow">MAHJONG TABLE SUPPORT</span>
-        <h1><a class="home-title" href="./" aria-label="トップページに戻る">🀄 インディアン麻雀</a></h1>
+        <h1><a id="homeLink" class="home-title" href="./" aria-label="トップページに戻る">🀄 インディアン麻雀</a></h1>
       </div>
       <div class="header-tools"><a class="small-button calculator-link" href="./calculator.html">点数計算</a><span id="connectionStatus" class="connection-status" role="status">接続準備中…</span></div>
     </div>
@@ -26,6 +26,10 @@
 
   <main class="container">
     <section id="loginPanel" class="panel">
+      <div id="resumePanel" class="resume-panel" hidden>
+        <div><strong>前回のルームに戻れます</strong><p class="help-text">ルーム番号：<strong id="resumeRoomCode"></strong></p></div>
+        <button id="resumeButton" class="primary-button" type="button">元のルームに戻る</button>
+      </div>
       <div class="section-heading">
         <div><span class="eyebrow">WELCOME</span><h2>対局をはじめる</h2></div>
       </div>
