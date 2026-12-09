@@ -37,3 +37,5 @@ jobs:
             "https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-final-odds-import?max_races=$MAX_RACES")"
           echo "$response"
           echo "$response" | jq -e '.status == "started"'
+
+# Retry after registering the JRA odds source.
