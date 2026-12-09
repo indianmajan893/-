@@ -80,12 +80,12 @@
         <label class="url-field"><span>結果ページURL</span><input id="jra-result-url" type="url" value="https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0106202605020120261206%2F1A" placeholder="https://www.jra.go.jp/JRADB/accessS.html?CNAME=..."></label>
         <div class="import-actions"><button id="import-jra-btn" class="primary-btn">この開催日の公式結果を取り込む</button><span id="import-status" class="subtle">最新取得日：2026年12月6日 · JRA公式データ</span></div>
         <div class="section-title">払戻修復・時系列バックテスト</div>
-        <p class="subtle">過去の公式結果ページから8券種の払戻を正規化し、発走日より前の履歴だけで予測を再計算します。修復は40レース単位、最大12バッチを自動実行します。</p><p class="notice">2026年12月9日時点：JRA公式結果240レースから払戻2,866組合せを取得済み。出馬表の枠番も931頭分を復元済みです。予測モデルは時系列検証で市場基準を下回ったため、不採用として表示します。</p>
+        <p class="subtle">過去の公式結果ページから8券種の払戻を正規化し、発走日より前の履歴だけで予測を再計算します。修復は40レース単位、最大12バッチを自動実行します。</p><p class="notice">払戻組合せ・枠番の登録件数は上のデータカードに表示します。時系列バックテストで市場基準を下回った現行モデルは不採用です。</p>
         <div class="import-actions"><button id="repair-payouts-btn" class="ghost-btn">過去の払戻データを修復</button><button id="run-backtest-btn" class="primary-btn">時系列バックテストを実行</button><span id="backtest-status" class="subtle">払戻の修復状況を確認中</span></div>
         <div id="backtest-summary" class="source-grid"><div class="empty-state">バックテスト指標を読み込んでいます。</div></div><div id="ticket-backtest-summary"><div class="empty-state">8券種の実回収率は払戻修復後に集計します。</div></div>
       </div>
       <p class="notice">現在の取り込み対象はJRA公式のレース結果・通過順位・推定上り・レース全体ラップです。出馬表が公開されている開催では、父・母父・単勝オッズ・人気も取得します。各馬個別ラップ・調教・進路映像は別途取得が必要で、未取得の項目は未取得として扱います。</p>
-      <p class="notice">現役馬台帳は整備中です。現在の465頭は2026年12月6日にJRAで実際に出走した馬の部分集合で、完全な現役登録馬一覧ではありません。JRAの2026年11月30日付名簿は美浦・栗東の2歳馬・3歳以上を分冊公開しており、11月1日現在の2歳以上の登録頭数は8,353頭です。休養中・未出走馬を含め、この規模の母集団を登録・抹消情報と照合する必要があります。</p>
+      <p class="notice">現役馬台帳はJRA公式の2026年11月30日付登録馬名簿（美浦・栗東の1歳、2歳、3歳以上）をOCRで取り込み、登録・抹消情報と照合しています。OCRの誤読や未照合は要確認として残し、完全な現役馬名簿と確認できるまでは暫定表示を続けます。</p>
     </section>
     <section class="panel data-panel" id="sources">
       <div class="panel-head"><div><p class="eyebrow">DATA PROVENANCE</p><h2>データソースと取得状況</h2></div><button id="sync-jra-btn" class="ghost-btn">JRA公式リンクを同期</button></div>
