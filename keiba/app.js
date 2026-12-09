@@ -278,28 +278,36 @@
   async function repairPayouts(){
     const btn=$("repair-payouts-btn");btn.disabled=true;btn.textContent="払戻を修復中…";
     try{
-      const totalRes=await db.from("source_records").select("id",{count:"exact",head:true}).eq("source_id","jra_public_html").eq("entity_type","jra_race_result");
-      if(totalRes.error)throw totalRes.error;
-      const total=Number(totalRes.count||0);
-      let offset=Number(localStorage.getItem("jraPayoutRepairOffset")||0),repaired=0,scanned=0;
-      if(offset>=total)offset=0;
-      for(let batch=0;batch<4&&offset<total;batch++){
-        $("backtest-status").textContent="払戻修復中… "+Math.min(offset+1,total)+"〜"+Math.min(offset+20,total)+" / "+total+"レース";
-        const url=SUPABASE_URL+"/functions/v1/jra-payout-repair?offset="+offset+"&limit=20";
-        const response=await fetch(url,{headers:{apikey:SUPABASE_KEY}});
-        const data=await response.json();
-        if(!response.ok)throw new Error(data.error||"払戻修復に失敗しました。");
-        if(!data.scanned)break;
-        if(data.skipped>0){
-          $("backtest-status").textContent="一部解析できません · 成功"+data.repaired+" / 未解析"+data.skipped+" · "+(data.failures||[]).slice(0,2).join(" / ")+" · 位置は進めず停止";
-          break;
+      let totalRepaired=0,totalScanned=0,failed=0;
+      for(let batch=0;batch<12;batch++){
+        const pending=await db.from("source_records").select("id",{count:"exact",head:true}).eq("source_id","jra_public_html").eq("entity_type","jra_race_result").eq("parse_status","parsed");
+        if(pending.error)throw pending.error;
+        if(!pending.count)break;
+        $("backtest-status").textContent="JRA公式払戻を修復中… 残り"+pending.count+"レース";
+        const response=await fetch(SUPABASE_URL+"/functions/v1/jra-payout-repair-async",{headers:{apikey:SUPABASE_KEY}});
+        const started=await response.json();
+        if(response.status!==202)throw new Error(started.error||"払戻修復を開始できませんでした。");
+        let run=null;
+        for(let poll=0;poll<90;poll++){
+          await new Promise(resolve=>setTimeout(resolve,1500));
+          const check=await db.from("source_sync_runs").select("status,pages_scanned,links_discovered,error_message").eq("id",started.run_id).maybeSingle();
+          if(check.error)throw check.error;
+          run=check.data;
+          if(run&&run.status!=="running")break;
         }
-        repaired+=Number(data.repaired||0);scanned+=Number(data.scanned||0);offset+=Number(data.scanned||0);
-        localStorage.setItem("jraPayoutRepairOffset",String(offset));
-        if(batch<3&&offset<total)await new Promise(resolve=>setTimeout(resolve,11000));
+        if(!run||run.status==="running")throw new Error("修復バッチがタイムアウトしました。実行履歴を確認してください。");
+        totalScanned+=Number(run.pages_scanned||0);totalRepaired+=Number(run.links_discovered||0);
+        if(run.status==="failed"||run.status==="partial"){
+          failed++;
+          $("backtest-status").textContent="一部の払戻を解析できません · "+(run.error_message||"詳細は取得履歴を確認してください。");
+          if(run.status==="failed")break;
+        }else{
+          $("backtest-status").textContent="払戻修復中 · "+totalRepaired+" / "+totalScanned+"レース完了";
+        }
       }
-      if(offset>=total){localStorage.removeItem("jraPayoutRepairOffset");$("backtest-status").textContent="払戻修復バッチ完了 · "+repaired+"件 / 今回"+scanned+"レース";}
-      else $("backtest-status").textContent="今回の修復 "+repaired+"件 · 累計位置 "+offset+" / "+total+" · 続きは次回実行";
+      const remaining=await db.from("source_records").select("id",{count:"exact",head:true}).eq("source_id","jra_public_html").eq("entity_type","jra_race_result").eq("parse_status","parsed");
+      const failedCount=await db.from("source_records").select("id",{count:"exact",head:true}).eq("source_id","jra_public_html").eq("entity_type","jra_race_result").eq("parse_status","payouts_parse_failed");
+      $("backtest-status").textContent="払戻修復結果 · 成功 "+totalRepaired+" / 今回確認 "+totalScanned+" · 未解析 "+Number(failedCount.count||0)+" · 未処理 "+Number(remaining.count||0);
       await loadBacktest();
     }catch(e){console.error(e);$("backtest-status").textContent="払戻修復エラー · "+e.message;}
     finally{btn.disabled=false;btn.textContent="過去の払戻データを修復";}
