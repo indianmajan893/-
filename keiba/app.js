@@ -18,6 +18,41 @@
     document.querySelectorAll("[data-race]").forEach(b=>b.addEventListener("click",()=>loadRace(b.dataset.race)));
     $("stat-races").textContent=races.length;
   }
+  async function loadAvailableRaceDates(preferredDate){
+    if(!db)throw new Error("Supabaseクライアントが初期化されていません");
+    const dateStats=new Map();
+    for(let offset=0;offset<100000;offset+=1000){
+      const page=await db.from("races").select("race_date,venue_name").order("race_date",{ascending:false}).range(offset,offset+999);
+      if(page.error)throw page.error;
+      const rows=page.data||[];
+      for(const row of rows){
+        if(!row.race_date)continue;
+        if(!dateStats.has(row.race_date))dateStats.set(row.race_date,{count:0,venues:new Set()});
+        const item=dateStats.get(row.race_date);item.count++;
+        if(row.venue_name)item.venues.add(row.venue_name);
+      }
+      if(rows.length<1000)break;
+    }
+    const dates=[...dateStats.keys()].sort((a,b)=>b.localeCompare(a));
+    if(!dates.length)throw new Error("JRA中央競馬の開催日がまだ登録されていません");
+    const formatDate=day=>new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",weekday:"short"}).format(new Date(day+"T00:00:00+09:00"));
+    const grouped=new Map();
+    for(const day of dates){
+      const year=day.slice(0,4);
+      if(!grouped.has(year))grouped.set(year,[]);
+      const item=dateStats.get(day);
+      const venues=[...item.venues].sort((a,b)=>a.localeCompare(b,"ja")).join("・");
+      grouped.get(year).push('<option value="'+esc(day)+'">'+esc(formatDate(day))+' · '+esc(venues)+' · '+item.count+'R</option>');
+    }
+    const html=[...grouped.entries()].map(([year,options])=>'<optgroup label="'+year+'年">'+options.join("")+'</optgroup>').join("");
+    const selected=dates.includes(preferredDate)?preferredDate:dates[0];
+    for(const id of ["race-date","daily-bias-date"]){
+      const control=$(id);if(!control)continue;
+      control.innerHTML=html;control.value=selected;
+    }
+    return selected;
+  }
+
   async function loadRaceList(){
     if(!db) throw new Error("Supabaseクライアントが初期化されていません");
     const day=$("race-date").value;
@@ -800,8 +835,6 @@
     catch(e){console.error("KEIBA EDGE refresh failed:",e);setStatus("データ取得エラー");$("race-list").innerHTML='<div class="empty-state">レース一覧を取得できませんでした。<br>'+esc(e?.message||String(e))+'</div>';}
   }
   window.addEventListener("DOMContentLoaded",async()=>{
-    $("race-date").value=jstDate();
-    if($("daily-bias-date"))$("daily-bias-date").value=jstDate();
     $("venue-filter").addEventListener("change",()=>{renderRaces();loadDailyBias().catch(e=>console.error(e));loadDailyMainPickPerformance().catch(e=>console.error(e));loadGoldenRouteDay().catch(e=>console.error(e));});
     $("status-filter").addEventListener("change",renderRaces);
     $("race-date").addEventListener("change",refresh);
@@ -814,8 +847,10 @@
     db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
     const today=jstDate();
     const nextRace=await db.from("races").select("race_date").gte("race_date",today).in("status",["scheduled","open"]).order("race_date",{ascending:true}).limit(1).maybeSingle();
-    if(nextRace.data?.race_date)$("race-date").value=nextRace.data.race_date;
-    else{const latest=await db.from("races").select("race_date").order("race_date",{ascending:false}).limit(1).maybeSingle();if(latest.data?.race_date)$("race-date").value=latest.data.race_date;}
+    if(nextRace.error)throw nextRace.error;
+    const latest=nextRace.data?.race_date?null:await db.from("races").select("race_date").order("race_date",{ascending:false}).limit(1).maybeSingle();
+    if(latest?.error)throw latest.error;
+    await loadAvailableRaceDates(nextRace.data?.race_date||latest?.data?.race_date||null);
     $("import-jra-btn").addEventListener("click",importJraResults);
     $("repair-payouts-btn").addEventListener("click",repairPayouts);
     $("run-backtest-btn").addEventListener("click",runBacktest);
