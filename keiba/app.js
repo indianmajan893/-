@@ -233,7 +233,7 @@
       if(mode==="venue")return String(a.venue_name).localeCompare(String(b.venue_name),"ja")||Number(a.distance_m)-Number(b.distance_m);
       return br-ar||Number(b.runners||0)-Number(a.runners||0);
     });
-    el.innerHTML='<details class="bias-detail"><summary>詳細データを見る（'+sorted.length+'区分）</summary><div style="overflow:auto;grid-column:1/-1"><table class="bet-table"><thead><tr><th>競馬場・条件</th><th>脚質 / 枠</th><th>対象頭数</th><th>3着以内</th><th>3着以内率</th><th>当日基準比</th><th>標本</th></tr></thead><tbody>'+sorted.map(r=>{
+    el.innerHTML='<details class="bias-detail" style="grid-column:1/-1"><summary>詳細データを見る（'+sorted.length+'区分）</summary><div style="overflow:auto;grid-column:1/-1"><table class="bet-table"><thead><tr><th>競馬場・条件</th><th>脚質 / 枠</th><th>対象頭数</th><th>3着以内</th><th>3着以内率</th><th>当日基準比</th><th>標本</th></tr></thead><tbody>'+sorted.map(r=>{
       const n=Number(r.runners||0),rate=Number(r.top3_rate)*100,base=Number(r.baseline_top3_rate)*100,delta=rate-base;
       return '<tr><td>'+esc(r.venue_name)+' · '+(r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":esc(r.surface))+' '+esc(r.distance_m||"—")+'m</td><td>'+esc(labelFn(r))+'</td><td>'+n+'頭</td><td>'+esc(r.top3)+'頭</td><td>'+rate.toFixed(1)+'%</td><td>'+(Number.isFinite(delta)?(delta>=0?"+":"")+delta.toFixed(1)+"pt":"—")+'</td><td>'+ (n<8?"参考":n<20?"暫定":"比較可能")+'</td></tr>';
     }).join("")+'</tbody></table></div></details>';
