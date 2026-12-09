@@ -296,7 +296,7 @@ def main():
             pdf_path.write_bytes(response.content)
             records,page_count,candidate_rows,skipped_rows=parse_pdf(pdf_path,doc_name)
             print(f"{doc_name}: {len(records)} rows / {candidate_rows} candidate rows / {skipped_rows} skipped / {page_count} pages")
-            if len(records)<50:
+            if len(records)<50 or candidate_rows < page_count*5:
                 raise RuntimeError(f"Too few OCR rows from {doc_name}; refusing partial registry import.")
             payload={
                 "snapshot_date":snapshot,"source_url":url,"doc_name":doc_name,
