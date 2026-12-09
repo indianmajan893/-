@@ -3,7 +3,6 @@ name: JRA public data backfill
 on:
   schedule:
     - cron: "*/30 * * * *"
-    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       task:
@@ -28,7 +27,7 @@ concurrency:
 
 jobs:
   discover-month:
-    if: github.event.schedule == '*/20 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'import')
+    if: github.event.schedule == '*/30 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'import')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
