@@ -60,3 +60,11 @@ JRA公開情報を先行し、提供元・取得時刻・公開時刻・利用�
 - 現時点で `race_payouts` は未修復のため、実払戻に基づく回収率は未算出。回収率をプラスとする実績は存在せず、買い目はまだ推奨しない。
 - 現在の `odds_win` は取得時刻付きの発走前オッズスナップショットではない。確定オッズの代理値として評価した参考検証であり、実運用を証明する数字ではない。
 - 回収率が正になるまで閾値を過剰最適化するのではなく、時系列ホールドアウト、確率校正、券種別損益、最大ドローダウンを確認し、未検証の戦略は不採用とする。
+
+
+## Horse identity correction (2026-12-09)
+- Found and corrected an age-to-birth-year off-by-one bug in the initial JRA HTML importer. For a JRA race year, the horse birth year is `race_year - age`, not `race_year - age + 1`.
+- Re-keyed all 3,059 horse profiles and updated all foreign-key references in entries, race results, lap data, route/pedigree features, registry rows, training records, and backtest predictions.
+- Verified all 3,059 current horse IDs now match the corrected birth year; no mismatches remain.
+- Updated the live importer to parser `jra-html-parser-1.5.0` so new data continues using the corrected identity.
+- JRA's latest registry page is dated 2026-11-30. The official 2026-11-01 headcount lists 8,879 registrations, of which 526 are 1-year-olds; the 2-year-old-and-older population was 8,353 at that count date. The current 465-runner snapshot is only a partial subset and must not be represented as complete.
