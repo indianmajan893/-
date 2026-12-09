@@ -31,3 +31,5 @@ jobs:
           jq -e '.status == 200 and (.odds_links | type == "array")' odds-probe.json
 
 # Probe accessO final-odds page structure.
+
+# Capture official odds type selectors.
