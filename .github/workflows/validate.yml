@@ -44,3 +44,7 @@ jobs:
           grep -q 'href="./calculator.css' calculator.html
           grep -q 'src="./calculator.js' calculator.html
           grep -q 'KEIBA EDGE' keiba/index.html
+          grep -q 'name="viewport"' keiba/index.html
+          grep -q '@media (max-width: 640px)' keiba/styles.css
+          grep -q '@media (min-width: 961px)' keiba/styles.css
+          grep -q 'prefers-reduced-motion' keiba/styles.css
