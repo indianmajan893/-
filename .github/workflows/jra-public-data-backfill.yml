@@ -1,6 +1,9 @@
 name: JRA public data backfill
 
 on:
+  push:
+    paths:
+      - ".github/workflows/jra-public-data-backfill.yml"
   schedule:
     - cron: "15,45 * * * *"
     - cron: "0,30 * * * *"
@@ -76,7 +79,7 @@ jobs:
 # Requeue prior imported days to capture official horse-profile CNAME links.
 
   evaluate-upcoming-races:
-    if: github.event.schedule == '*/5 * * * *'
+    if: github.event.schedule == '*/5 * * * *' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
