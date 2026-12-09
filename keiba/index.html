@@ -75,7 +75,7 @@
         <label class="url-field"><span>結果ページURL</span><input id="jra-result-url" type="url" value="https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0106202605020120261206%2F1A" placeholder="https://www.jra.go.jp/JRADB/accessS.html?CNAME=..."></label>
         <div class="import-actions"><button id="import-jra-btn" class="primary-btn">この開催日の公式結果を取り込む</button><span id="import-status" class="subtle">最新取得日：2026年12月6日 · JRA公式データ</span></div>
         <div class="section-title">払戻修復・時系列バックテスト</div>
-        <p class="subtle">過去の公式結果ページから8券種の払戻を正規化し、発走日より前の履歴だけで予測を再計算します。修復は40レース単位、最大12バッチを自動実行します。</p>
+        <p class="subtle">過去の公式結果ページから8券種の払戻を正規化し、発走日より前の履歴だけで予測を再計算します。修復は40レース単位、最大12バッチを自動実行します。</p><p class="notice">2026年12月9日時点：JRA公式結果240レースから払戻2,866組合せを取得済み。出馬表の枠番も931頭分を復元済みです。予測モデルは時系列検証で市場基準を下回ったため、不採用として表示します。</p>
         <div class="import-actions"><button id="repair-payouts-btn" class="ghost-btn">過去の払戻データを修復</button><button id="run-backtest-btn" class="primary-btn">時系列バックテストを実行</button><span id="backtest-status" class="subtle">払戻の修復状況を確認中</span></div>
         <div id="backtest-summary" class="source-grid"><div class="empty-state">バックテスト指標を読み込んでいます。</div></div><div id="ticket-backtest-summary"><div class="empty-state">8券種の実回収率は払戻修復後に集計します。</div></div>
       </div>
