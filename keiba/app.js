@@ -29,8 +29,8 @@
     $("venue-filter").innerHTML='<option value="">すべての競馬場</option>'+venues.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
     $("venue-filter").value=venues.includes(old)?old:"";
     renderRaces();
-    $("stat-analyzed").textContent="0";
-    $("stat-value").textContent="0";
+    $("stat-analyzed").textContent=races.filter(r=>r.status==="finished").length;
+    $("stat-value").textContent="未算出";
     if(!races.length){$("race-detail").innerHTML='<div class="empty-state">対象日のレースデータは未取得です。<br>JRA公式・契約データの接続完了後に表示されます。</div>';selectedRace=null;}
   }
   async function loadRace(key){
@@ -72,6 +72,40 @@
       <div class="section-title">確定結果</div><div class="subtle">${resultRes.data?"確定結果データあり":"未確定または結果未取得"}</div>`;
     $("last-updated").textContent="詳細取得 "+new Date().toLocaleTimeString("ja-JP");
   }
+  async function loadDbTotals(){
+    if(!db)return;
+    const [r,e,h,l,run]=await Promise.all([
+      db.from("races").select("race_key",{count:"exact",head:true}),
+      db.from("entries").select("id",{count:"exact",head:true}),
+      db.from("race_horse_results").select("id",{count:"exact",head:true}),
+      db.from("lap_splits").select("id",{count:"exact",head:true}),
+      db.from("source_sync_runs").select("*").eq("source_id","jra_public_html").order("started_at",{ascending:false}).limit(1)
+    ]);
+    for(const x of [r,e,h,l,run])if(x.error)throw x.error;
+    $("data-total-races").textContent=Number(r.count||0).toLocaleString("ja-JP");
+    $("data-total-entries").textContent=Number(e.count||0).toLocaleString("ja-JP");
+    $("data-total-results").textContent=Number(h.count||0).toLocaleString("ja-JP");
+    $("data-total-laps").textContent=Number(l.count||0).toLocaleString("ja-JP");
+    const latest=(run.data||[])[0];
+    if(latest)$("import-status").textContent="最終取得 "+new Date(latest.started_at).toLocaleString("ja-JP")+" · "+({success:"成功",partial:"一部成功",failed:"失敗",running:"実行中"}[latest.status]||latest.status)+" · "+latest.pages_scanned+"レースページ";
+  }
+
+  async function importJraResults(){
+    const btn=$("import-jra-btn");btn.disabled=true;btn.textContent="公式データを取得中…";
+    try{
+      const raw=$("jra-result-url").value.trim(),parsed=new URL(raw),cname=parsed.searchParams.get("CNAME");
+      if(!cname||!/^pw01sde\\d{4}\\d{4}\\d{2}\\d{2}\\d{2}\\d{8}\\/[A-F0-9]{2}$/.test(cname))throw new Error("JRA公式のレース結果ページURLを入力してください。");
+      const venue=cname.match(/^pw01sde\\d{2}(\\d{2})/)?.[1];if(!venue)throw new Error("競馬場コードを読み取れませんでした。");
+      $("import-status").textContent="JRA公式ページを取得し、同日の全レースを登録しています…";
+      const endpoint=SUPABASE_URL+"/functions/v1/jra-results-html-import?seed="+encodeURIComponent(cname)+"&venue="+venue;
+      const response=await fetch(endpoint,{headers:{apikey:SUPABASE_KEY}}),data=await response.json();
+      if(!response.ok)throw new Error(data.error||"取り込みに失敗しました。");
+      $("import-status").textContent=(data.status==="success"?"取り込み成功":"取り込み一部完了")+" · "+data.date+" · "+data.venue+" · "+data.races_imported+"レース / "+data.runners_imported+"頭 / ラップ"+data.lap_splits_imported+"区間";
+      await refresh();
+    }catch(e){console.error(e);$("import-status").textContent="取り込み失敗："+e.message;}
+    finally{btn.disabled=false;btn.textContent="この開催日の公式結果を取り込む";}
+  }
+
   async function loadSources(){
     const [sources,catalog,runs] = await Promise.all([
       db.from("source_registry").select("*").order("provider_name"),
@@ -192,7 +226,7 @@
   }
 
   async function refresh(){
-    try{await loadRaceList();await loadSources();await loadDailyBias();await loadGoldenRouteDay();await loadBetPerformance();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
+    try{await loadRaceList();await loadDbTotals();await loadSources();await loadDailyBias();await loadGoldenRouteDay();await loadBetPerformance();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
     catch(e){console.error(e);setStatus("データ取得エラー");$("race-list").innerHTML='<div class="empty-state">データベース接続または読み込みに失敗しました。設定とRLSを確認してください。</div>';}
   }
   window.addEventListener("DOMContentLoaded",async()=>{
@@ -204,6 +238,9 @@
     $("sync-jra-btn").addEventListener("click",syncJraCatalog);
     if(!window.supabase){setStatus("Supabase SDK読込失敗");return;}
     db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    const latest=await db.from("races").select("race_date").order("race_date",{ascending:false}).limit(1).maybeSingle();
+    if(latest.data?.race_date)$("race-date").value=latest.data.race_date;
+    $("import-jra-btn").addEventListener("click",importJraResults);
     await refresh();
     // UI refresh only; upstream collection cadence is controlled by each provider's license and delivery schedule.
     setInterval(()=>refresh(),60000);
