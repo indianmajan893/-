@@ -309,7 +309,7 @@ $("saveSettingsButton").addEventListener("click",saveCardSettings);
 $("saveChanceButton").addEventListener("click",saveChanceSettings);
 $("chanceEnabled").addEventListener("change",()=>{chanceEnabledValue=$("chanceEnabled").checked;chanceDirty=true;updateChanceCount();});
 $("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue=$("chanceGlobalEnabled").checked;chanceDirty=true;updateChanceCount();});
-["probBig","probMedium","probSmall","probLose"].forEach((id,i)=>$(id).addEventListener("change",()=>{const keys=["大当たり","中当たり","小当たり","ハズレ"];chanceProbabilitiesValue[keys[i]]=Number($(id).value);chanceDirty=true;updateChanceCount();}));
+["probBig","probMedium","probSmall","probLose"].forEach((id,i)=>$(id).addEventListener("input",()=>{const keys=["大当たり","中当たり","小当たり","ハズレ"];chanceProbabilitiesValue[keys[i]]=Number($(id).value);chanceDirty=true;updateChanceCount();}));
 $("dealButton").addEventListener("click",dealCards);
 $("exchangeButton").addEventListener("click",exchangeCard);
 $("resultType").addEventListener("change",renderResultForm);
