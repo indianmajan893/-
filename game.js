@@ -24,7 +24,7 @@ const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
 let currentUser=null,currentCode=null,currentRoom=null,players=[],cards=[],latestResult=null,events=[];
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
-let lastEventId=null;
+let lastEventId=null;\nlet chanceEnabledValue=false,chanceGlobalEnabledValue=false;
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function notify(v){const e=$("toast");e.textContent=v;e.hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.hidden=true,2800);}
@@ -148,7 +148,7 @@ function updateChanceCount(){const n=Object.values(editingChance).filter(Boolean
 async function saveChanceSettings(){
   if(busy||!isHost())return;if(Object.values(editingChance).filter(Boolean).length<6){notify("チャンスカードは最低6種類必要です");return;}
   busy=true;
-  try{const {error}=await client.rpc("set_game_chance_settings",{p_code:currentCode,p_enabled:$("chanceEnabled").checked,p_global_enabled:$("chanceGlobalEnabled").checked,p_cards:editingChance,p_probabilities:{大当たり:8,中当たり:41,小当たり:41,ハズレ:10}});if(error)throw error;chanceDirty=false;lastChanceKey=JSON.stringify(editingChance);await refreshRoom();notify("チャンスカード設定を保存しました");}
+  try{const {error}=await client.rpc("set_game_chance_settings",{p_code:currentCode,p_enabled:chanceEnabledValue,p_global_enabled:chanceGlobalEnabledValue,p_cards:editingChance,p_probabilities:{大当たり:8,中当たり:41,小当たり:41,ハズレ:10}});if(error)throw error;chanceDirty=false;lastChanceKey=JSON.stringify(editingChance);await refreshRoom();notify("チャンスカード設定を保存しました");}
   catch(e){notify("チャンスカード設定エラー："+e.message);}finally{busy=false;render();}
 }
 function renderWinnerSelect(){
@@ -237,13 +237,13 @@ function render(){
   $("hostLabel").parentElement.hidden=false;
   $("round").textContent=roundLabel();$("honba").textContent=Number(currentRoom.honba||0)+"本場";
   $("dealerName").textContent=dealer()?.display_name||"未設定";
-  $("halfNumber").textContent="第"+currentRoom.half_no+"ゲーム";
+  $("halfNumber").textContent=(currentRoom.game_mode==="hanchan"?"半荘戦":"東風戦")+"・第"+currentRoom.half_no+"ゲーム";
   $("exchangeStatus").textContent=currentRoom.exchange_enabled?"ON":"OFF";
   $("gameState").textContent=currentRoom.half_finished?"ゲーム終了":isRevealed()?"結果確認":isDealt()?"対局中":"開始待ち";
   $("connectionStatus").textContent="オンライン";
   renderNgSettings();renderChanceSettings();renderMyCard();renderPlayers();renderResultForm();renderLatestResult();
   const host=isHost(),full=players.length===Number(currentRoom.capacity),finished=currentRoom.half_finished;
-  const canDeal=host&&full&&!finished&&(!isDealt()||isRevealed());
+  const canDeal=host&&full&&!finished&&!isDealt();
   $("hostDealPanel").hidden=!host||(!canDeal&&!finished);
   $("dealButton").hidden=!canDeal;$("dealButton").disabled=busy;
   $("dealButton").textContent=isDealt()?"次局のNGカードを配布":"対局開始・NGカード配布";
@@ -275,7 +275,7 @@ $("createButton").addEventListener("click",createRoom);
 $("joinButton").addEventListener("click",joinRoom);
 $("copyButton").addEventListener("click",copyCode);
 $("saveSettingsButton").addEventListener("click",saveCardSettings);
-$("saveChanceButton").addEventListener("click",saveChanceSettings);
+$("saveChanceButton").addEventListener("click",saveChanceSettings);\n$("chanceEnabled").addEventListener("change",()=>{chanceEnabledValue=$("chanceEnabled").checked;chanceDirty=true;updateChanceCount();});\n$("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue=$("chanceGlobalEnabled").checked;chanceDirty=true;updateChanceCount();});
 $("dealButton").addEventListener("click",dealCards);
 $("exchangeButton").addEventListener("click",exchangeCard);
 $("resultType").addEventListener("change",renderResultForm);
