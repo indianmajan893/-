@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Evaluate upcoming JRA races
+      - name: Evaluate upcoming JRA races (final snapshot fixed by T-15)
         env:
           SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-live-top3-evaluation
         run: |
