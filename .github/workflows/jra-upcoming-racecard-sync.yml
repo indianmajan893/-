@@ -26,7 +26,7 @@ jobs:
           response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$SUPABASE_FUNCTION_URL" \
             --header "Content-Type: application/json" \
             --header "Authorization: Bearer $token" \
-            --data '{"max_cards":6}')"
+            --data '{"test_special_cname":"pw03tde000704031120261212/D6"}')"
           body="$(printf '%s' "$response" | sed '$d')"
           http_code="$(printf '%s' "$response" | tail -n 1)"
           echo "$body"
