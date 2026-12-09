@@ -2,8 +2,8 @@ name: JRA public data backfill
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
-    - cron: "*/30 * * * *"
+    - cron: "15,45 * * * *"
+    - cron: "0,30 * * * *"
   workflow_dispatch:
     inputs:
       task:
@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   discover-month:
-    if: (github.event.schedule == '*/15 * * * *' || github.event.schedule == '*/30 * * * *') || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'import')
+    if: (github.event.schedule == '15,45 * * * *' || github.event.schedule == '0,30 * * * *') || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'import')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -46,7 +46,7 @@ jobs:
 
   # The database claim RPC imports discovered race days oldest-first to build chronological horse histories.
   import-race-day:
-    if: github.event.schedule == '*/30 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'discover')
+    if: github.event.schedule == '0,30 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'discover')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
