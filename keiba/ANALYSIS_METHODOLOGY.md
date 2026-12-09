@@ -885,3 +885,9 @@
 - Next: verify the first correctly labelled v0.3.7 scheduled run, then compare ranked/held runners and partial-history rows against the previous 173-runner snapshot. Preserve all earlier snapshots as immutable audit history.
 
 - The live evaluator GitHub Actions schedule was tightened from every 5 minutes to every 3 minutes. The evaluator itself takes about 77 seconds on the current 11-race/173-runner card, so the three-minute cadence remains serialized by the workflow concurrency group and provides a run opportunity within the five-minute T-20..T-15 finalization window. The final stage remains immutable after creation.
+
+
+## T-15 final-lock reliability correction (v0.3.8)
+- GitHub Actions scheduled workflows have a practical minimum five-minute cadence; the attempted three-minute cadence was reverted rather than relying on unsupported scheduling behavior.
+- The live evaluator now starts its final-lock eligibility window at T-24 and closes it at T-15. With a five-minute schedule, this provides a full nine-minute opportunity for the final snapshot to be created before the required T-15 cutoff. Depending on schedule alignment, the final snapshot may lock between T-24 and T-15; it is immutable once written.
+- The model version is v0.3.8. It retains v0.3.7's reduced-weight use of identity-verified partial individual history and corrects the version labels. No provisional snapshot is substituted if no final snapshot is created by T-15.
