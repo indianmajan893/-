@@ -648,3 +648,81 @@ select:focus {
 .header-tools{display:flex;align-items:center;gap:10px}
 .calculator-link{color:var(--white);text-decoration:none;white-space:nowrap}
 @media(max-width:480px){.header-tools{align-items:flex-end;flex-direction:column;gap:5px}.calculator-link{font-size:11px;padding:6px 8px}}
+
+
+/* 緊迫感のある勝負卓テーマ：高コントラスト・赤黒・金 */
+:root {
+  --bg: #101114;
+  --panel: #1b1d21;
+  --panel-light: #292c31;
+  --gold: #f3c75e;
+  --gold-dark: #c99b36;
+  --white: #f7f4ed;
+  --muted: #c2c0bb;
+  --border: #555158;
+  --danger: #e33b35;
+  --card: #f5e8c9;
+  --ink: #2b2116;
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% -15%, rgba(153, 31, 29, .22), transparent 48%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.012) 0 1px, transparent 1px 5px),
+    var(--bg);
+  color: var(--white);
+  font-family: "Noto Sans JP", sans-serif;
+}
+.app-header { border-bottom: 2px solid #8d2927; }
+h1 { color: #fff4dc; text-shadow: 2px 2px 0 #762321; letter-spacing: .04em; }
+.panel {
+  background: linear-gradient(145deg, rgba(37,39,44,.98), rgba(23,24,28,.99));
+  border-color: #4d4548;
+  box-shadow: 0 8px 22px rgba(0,0,0,.34), inset 0 1px rgba(255,255,255,.035);
+}
+.section-heading h2, .settings-card h3, .chance-prob-heading { color: var(--gold); }
+.game-status-panel { border-color: #a13a35; box-shadow: 0 0 0 1px rgba(210,54,49,.12), 0 8px 22px rgba(0,0,0,.34); }
+.primary-button, .danger-button {
+  background: #d93632;
+  color: #fff;
+  border: 1px solid #ff7770;
+  box-shadow: 0 4px 0 #781d1b, 0 7px 15px rgba(0,0,0,.25);
+  font-weight: 800;
+  letter-spacing: .03em;
+}
+.primary-button:hover, .danger-button:hover { background: #f04a43; }
+.secondary-button, .small-button {
+  background: #f3ead8;
+  color: #171719;
+  border: 1px solid #fff7e8;
+  box-shadow: 0 3px 0 #9b8e7a;
+  font-weight: 800;
+}
+.secondary-button:hover, .small-button:hover { background: #fff; }
+.calculator-link, .calc-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 9px 14px;
+  background: #d93632;
+  color: #fff !important;
+  border: 1px solid #ff8b82;
+  border-radius: 7px;
+  box-shadow: 0 3px 0 #781d1b;
+  font-size: 13px;
+  font-weight: 900;
+  text-decoration: none;
+}
+.calculator-link:hover, .calc-back:hover { background: #f04a43; color: #fff; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid #ffd76b;
+  outline-offset: 3px;
+}
+.settings-card, .info-item, .round-display, .player-card, .exchange-area {
+  background-color: #25272c;
+  border-color: #4d4a50;
+}
+.status-message, .setting-message, .result-preview { color: #ffd36d; }
+@media(max-width:480px) {
+  .calculator-link { min-height: 34px; padding: 6px 10px; font-size: 11px; }
+}
