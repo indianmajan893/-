@@ -68,3 +68,11 @@ JRA公開情報を先行し、提供元・取得時刻・公開時刻・利用�
 - Verified all 3,059 current horse IDs now match the corrected birth year; no mismatches remain.
 - Updated the live importer to parser `jra-html-parser-1.5.0` so new data continues using the corrected identity.
 - JRA's latest registry page is dated 2026-11-30. The official 2026-11-01 headcount lists 8,879 registrations, of which 526 are 1-year-olds; the 2-year-old-and-older population was 8,353 at that count date. The current 465-runner snapshot is only a partial subset and must not be represented as complete.
+
+
+### 追加の初期検証（単勝オッズ代理値）
+- 2026-12-05の36レースでは、暫定EV閾値+15%の単勝候補265件、的中4件、確定オッズ×100円を払戻とみなす代理ROIは59.8%。
+- 2026-12-06の36レースでは、同条件270件、的中9件、代理ROIは200.1%。
+- 2日合算では535件、的中13件、代理ROI 130.6%。ただし、日別の振れが大きく、12月6日の結果に強く依存している。
+- これはJRA公式払戻テーブルを用いた実回収率ではなく、時刻不明の確定オッズを使った代理計算。モデルBrierも市場基準より悪いため、プラス回収率の達成とは認定しない。
+- 血統・過去走の調整係数を市場確率に加える実験では、調整なし（市場基準Brier 0.063136）が最良。調整係数を強めるほど悪化したため、現行の過去走スコアは採用しない。
