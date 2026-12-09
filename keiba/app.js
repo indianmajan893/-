@@ -36,22 +36,31 @@
   async function loadRace(key){
     const race=races.find(r=>r.race_key===key); if(!race)return; selectedRace=race; renderRaces();
     $("race-detail").innerHTML='<div class="empty-state">詳細データを取得しています。</div>';
-    const [entriesRes,oddsRes,recsRes,lapRes,resultRes,ledgerRes]=await Promise.all([
+    const [entriesRes,oddsRes,recsRes,lapRes,resultRes,ledgerRes,paceRes,routeRes,pedigreeRes]=await Promise.all([
       db.from("entries").select("*").eq("race_key",key).order("horse_number"),
       db.from("odds_snapshots").select("*").eq("race_key",key).order("captured_at",{ascending:false}).limit(100),
       db.from("recommendations").select("*").eq("race_key",key).order("expected_roi",{ascending:false}).limit(30),
       db.from("lap_splits").select("*").eq("race_key",key).order("split_no"),
       db.from("race_results").select("*").eq("race_key",key).maybeSingle(),
-      db.from("bet_recommendation_ledger").select("*").eq("race_key",key).order("locked_at",{ascending:false})
+      db.from("bet_recommendation_ledger").select("*").eq("race_key",key).order("locked_at",{ascending:false}),
+      db.from("race_pace_scenarios").select("*").eq("race_key",key).order("probability",{ascending:false}),
+      db.from("horse_route_assessments").select("*").eq("race_key",key).order("route_fit_score",{ascending:false}),
+      db.from("pedigree_condition_signals").select("*").eq("race_key",key).order("signal_score",{ascending:false})
     ]);
-    for(const x of [entriesRes,oddsRes,recsRes,lapRes,resultRes,ledgerRes])if(x.error)throw x.error;
-    const entries=entriesRes.data||[],odds=oddsRes.data||[],recs=recsRes.data||[],laps=lapRes.data||[],ledger=ledgerRes.data||[];
+    for(const x of [entriesRes,oddsRes,recsRes,lapRes,resultRes,ledgerRes,paceRes,routeRes,pedigreeRes])if(x.error)throw x.error;
+    const entries=entriesRes.data||[],odds=oddsRes.data||[],recs=recsRes.data||[],laps=lapRes.data||[],ledger=ledgerRes.data||[],paces=paceRes.data||[],routes=routeRes.data||[],pedigrees=pedigreeRes.data||[];
     $("race-detail").innerHTML=`
       <h3 class="detail-title">${esc(race.race_name||race.venue_name+" "+race.race_no+"R")}</h3>
       <div class="detail-meta">${esc(race.race_date)} · ${esc(race.venue_name)} · ${fmtTime(race.start_at)} · ${esc(race.surface||"")} ${race.distance_m??"—"}m · ${esc(race.going||"馬場未発表")}</div>
       <div class="notice">オッズ・推定確率の取得時刻を確認してから判断してください。現在はデータ供給元が未接続のため、買い目を推奨していません。</div>
       <div class="section-title">出走馬・基礎情報（${entries.length}頭）</div>
       ${entries.length?`<div style="overflow:auto"><table class="horse-table"><thead><tr><th>馬番 / 馬名</th><th>騎手</th><th>斤量</th><th>馬体重</th><th>単勝</th></tr></thead><tbody>${entries.map(e=>`<tr><td>${esc(e.horse_number)}. ${esc(e.horse_name)}</td><td>${esc(e.jockey_name||"—")}</td><td>${esc(e.carried_weight??"—")}</td><td>${esc(e.body_weight??"—")}</td><td>${fmtOdds(e.odds_win)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty-state">出馬表データ未取得</div>'}
+      <div class="section-title">展開・ペース予測</div>
+      ${paces.length?paces.map(p=>'<article class="source-card"><strong>'+esc(p.scenario_label)+' · '+esc(p.pace_label)+'</strong><p>シナリオ確率 '+(Number(p.probability)*100).toFixed(1)+'%</p><span class="source-state">'+esc(p.golden_route_summary||"ゴールデンルート未設定")+' · '+esc(p.model_version)+'</span></article>').join(""):'<div class="empty-state">展開シナリオ未算出。出走馬の脚質・先行意欲・枠順データを取得後に予測します。</div>'}
+      <div class="section-title">このレースのゴールデンルート適性</div>
+      ${routes.length?'<div style="overflow:auto"><table class="bet-table"><thead><tr><th>馬</th><th>ルート適合</th><th>実行確率</th><th>リスク</th></tr></thead><tbody>'+routes.map(x=>'<tr><td>'+esc(x.horse_number)+'. '+esc(x.horse_name)+'</td><td>'+(x.route_fit_score===null?"—":Number(x.route_fit_score).toFixed(1))+'</td><td>'+(x.route_execution_probability===null?"—":(Number(x.route_execution_probability)*100).toFixed(1)+"%")+'</td><td>'+esc(x.traffic_risk||"未評価")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state">馬ごとの進路実現性は未算出です。脚質だけでルート適性を断定しません。</div>'}
+      <div class="section-title">血統の条件替わり</div>
+      ${pedigrees.length?'<div style="overflow:auto"><table class="bet-table"><thead><tr><th>馬</th><th>評価</th><th>条件変更</th><th>根拠・件数</th></tr></thead><tbody>'+pedigrees.map(x=>'<tr><td>'+esc(x.horse_number)+'. '+esc(x.horse_name)+'</td><td>'+esc(({positive:"プラス",negative:"マイナス",neutral:"中立",insufficient:"材料不足"})[x.signal_type]||x.signal_type)+'</td><td>'+esc(JSON.stringify(x.condition_change))+'</td><td>'+esc(x.confidence)+' · '+x.sample_size+'件</td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state">血統条件替わりの個別評価は未算出です。</div>'}
       <div class="section-title">発走前に固定した推奨買い目</div>
       ${ledger.length?`<div style="overflow:auto"><table class="bet-table"><thead><tr><th>券種 / 買い目</th><th>購入額</th><th>事前オッズ</th><th>状態 / 払戻</th></tr></thead><tbody>${ledger.map(x=>`<tr><td>${esc(BET_LABELS[x.bet_type]||x.bet_type)} · ${esc(JSON.stringify(x.selection))}<div class="subtle">固定 ${new Date(x.locked_at).toLocaleString("ja-JP")}</div></td><td>¥${Number(x.stake_yen).toLocaleString("ja-JP")}</td><td>${fmtOdds(x.odds_at_recommendation)}</td><td>${esc(x.settlement_status)} / ¥${Number(x.payout_yen).toLocaleString("ja-JP")}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty-state">このレースの事前確定買い目はまだありません。発走前の予測とオッズを固定してから記録します。</div>'}
       <div class="section-title">全券種・期待値分析</div>
@@ -122,6 +131,26 @@
     renderBiasCards("daily-sire-bias",sires,r=>`${r.venue_name} · ${r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface} ${r.distance_m||"距離不明"}m · ${r.sire_name}`);
   }
 
+  async function loadGoldenRouteDay(){
+    if(!db)return;
+    const keys=races.filter(r=>r.status==="finished").map(r=>r.race_key);
+    if(!keys.length){
+      $("golden-route-summary").innerHTML='<article class="source-card"><strong>当日確定レース</strong><p>0レース</p><span class="source-state">結果データ待ち</span></article>';
+      $("golden-route-cards").innerHTML='<div class="empty-state">当日確定レースがないため、経済コースはまだ判定できません。</div>';
+      return;
+    }
+    const {data,error}=await db.from("golden_route_assessments").select("*").in("race_key",keys).order("available_at",{ascending:false}).limit(40);
+    if(error)throw error;
+    const rows=data||[];
+    $("golden-route-summary").innerHTML=[
+      ["確定レース",keys.length+"レース","当日集計対象"],
+      ["ルート分析",rows.length+"件","保存済み評価"],
+      ["実測ルート",rows.filter(x=>x.evidence_type==="observed").length+"件","映像等で確認済み"],
+      ["推定ルート",rows.filter(x=>x.evidence_type!=="observed").length+"件","通過順位等からの推定を含む"]
+    ].map(x=>'<article class="source-card"><strong>'+x[0]+'</strong><p>'+x[1]+'</p><span class="source-state">'+x[2]+'</span></article>').join("");
+    $("golden-route-cards").innerHTML=rows.length?rows.map(x=>'<article class="source-card"><strong>'+esc(x.route_label)+'</strong><p>'+esc(x.position_pattern||"位置取り未記録")+' · '+esc(x.lane_pattern||"レーン未記録")+'</p><span class="source-state">'+x.sample_races+'レース / '+x.runners+'頭 · '+esc(x.confidence)+' · '+esc(x.evidence_type)+'</span></article>').join(""):'<div class="empty-state">走行ルートの構造化データはまだありません。通過順位だけで実際の内外進路を断定しない設計です。</div>';
+  }
+
   async function syncJraCatalog(){
     const btn=$("sync-jra-btn");btn.disabled=true;btn.textContent="同期中…";
     try{
@@ -163,12 +192,12 @@
   }
 
   async function refresh(){
-    try{await loadRaceList();await loadSources();await loadDailyBias();await loadBetPerformance();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
+    try{await loadRaceList();await loadSources();await loadDailyBias();await loadGoldenRouteDay();await loadBetPerformance();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
     catch(e){console.error(e);setStatus("データ取得エラー");$("race-list").innerHTML='<div class="empty-state">データベース接続または読み込みに失敗しました。設定とRLSを確認してください。</div>';}
   }
   window.addEventListener("DOMContentLoaded",async()=>{
     $("race-date").value=jstDate();
-    $("venue-filter").addEventListener("change",()=>{renderRaces();loadDailyBias().catch(e=>console.error(e));});
+    $("venue-filter").addEventListener("change",()=>{renderRaces();loadDailyBias().catch(e=>console.error(e));loadGoldenRouteDay().catch(e=>console.error(e));});
     $("status-filter").addEventListener("change",renderRaces);
     $("race-date").addEventListener("change",refresh);
     $("refresh-btn").addEventListener("click",refresh);
