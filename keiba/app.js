@@ -8,6 +8,7 @@
   const jstDate = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const fmtTime = (v) => v ? new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",hour:"2-digit",minute:"2-digit"}).format(new Date(v)) : "--:--";
   const fmtOdds = (v) => Number.isFinite(Number(v)) ? Number(v).toFixed(1) : "—";
+  const fmtRaceTime = (ms) => { if(!Number.isFinite(Number(ms))||Number(ms)<=0)return "—"; const n=Number(ms); return Math.floor(n/60000)+":"+String(((n%60000)/1000).toFixed(1)).padStart(4,"0"); };
   function setStatus(msg, good=false){$("system-status").textContent=msg;$("system-status").style.color=good?"#5bd1a0":"#e4b85e";}
   function calcEv(prob, odds){ if(!(prob>=0&&prob<=1&&odds>0)) return null; return prob*odds-1; }
   function renderRaces(){
@@ -36,8 +37,9 @@
   async function loadRace(key){
     const race=races.find(r=>r.race_key===key); if(!race)return; selectedRace=race; renderRaces();
     $("race-detail").innerHTML='<div class="empty-state">詳細データを取得しています。</div>';
-    const [entriesRes,oddsRes,recsRes,lapRes,resultRes,ledgerRes,paceRes,routeRes,pedigreeRes]=await Promise.all([
+    const [entriesRes,horseResultRes,oddsRes,recsRes,lapRes,resultRes,ledgerRes,paceRes,routeRes,pedigreeRes]=await Promise.all([
       db.from("entries").select("*").eq("race_key",key).order("horse_number"),
+      db.from("race_horse_results").select("*").eq("race_key",key).order("finish_position",{ascending:true,nullsFirst:false}),
       db.from("odds_snapshots").select("*").eq("race_key",key).order("captured_at",{ascending:false}).limit(100),
       db.from("recommendations").select("*").eq("race_key",key).order("expected_roi",{ascending:false}).limit(30),
       db.from("lap_splits").select("*").eq("race_key",key).order("split_no"),
@@ -47,14 +49,14 @@
       db.from("horse_route_assessments").select("*").eq("race_key",key).order("route_fit_score",{ascending:false}),
       db.from("pedigree_condition_signals").select("*").eq("race_key",key).order("signal_score",{ascending:false})
     ]);
-    for(const x of [entriesRes,oddsRes,recsRes,lapRes,resultRes,ledgerRes,paceRes,routeRes,pedigreeRes])if(x.error)throw x.error;
-    const entries=entriesRes.data||[],odds=oddsRes.data||[],recs=recsRes.data||[],laps=lapRes.data||[],ledger=ledgerRes.data||[],paces=paceRes.data||[],routes=routeRes.data||[],pedigrees=pedigreeRes.data||[];
+    for(const x of [entriesRes,horseResultRes,oddsRes,recsRes,lapRes,resultRes,ledgerRes,paceRes,routeRes,pedigreeRes])if(x.error)throw x.error;
+    const entries=entriesRes.data||[],horseResults=horseResultRes.data||[],entryByNo=new Map(entries.map(e=>[e.horse_number,e])),odds=oddsRes.data||[],recs=recsRes.data||[],laps=lapRes.data||[],ledger=ledgerRes.data||[],paces=paceRes.data||[],routes=routeRes.data||[],pedigrees=pedigreeRes.data||[];
     $("race-detail").innerHTML=`
       <h3 class="detail-title">${esc(race.race_name||race.venue_name+" "+race.race_no+"R")}</h3>
       <div class="detail-meta">${esc(race.race_date)} · ${esc(race.venue_name)} · ${fmtTime(race.start_at)} · ${esc(race.surface||"")} ${race.distance_m??"—"}m · ${esc(race.going||"馬場未発表")}</div>
       <div class="notice">オッズ・推定確率の取得時刻を確認してから判断してください。現在はデータ供給元が未接続のため、買い目を推奨していません。</div>
-      <div class="section-title">出走馬・基礎情報（${entries.length}頭）</div>
-      ${entries.length?`<div style="overflow:auto"><table class="horse-table"><thead><tr><th>馬番 / 馬名</th><th>騎手</th><th>斤量</th><th>馬体重</th><th>単勝</th></tr></thead><tbody>${entries.map(e=>`<tr><td>${esc(e.horse_number)}. ${esc(e.horse_name)}</td><td>${esc(e.jockey_name||"—")}</td><td>${esc(e.carried_weight??"—")}</td><td>${esc(e.body_weight??"—")}</td><td>${fmtOdds(e.odds_win)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty-state">出馬表データ未取得</div>'}
+      <div class="section-title">\${horseResults.length?"確定成績・血統・通過順位":"出走馬・基礎情報"}（\${horseResults.length||entries.length}頭）</div>
+      \${horseResults.length?'<div class="subtle">JRA公式結果・出馬表から取得。脚質表示は通過順位を用いた簡易分類で、映像による実際の進路判定ではありません。</div><div style="overflow:auto"><table class="horse-table"><thead><tr><th>着順 / 馬番・馬名</th><th>騎手</th><th>斤量</th><th>通過順位</th><th>上り3F</th><th>走破時計</th><th>単勝</th><th>父 / 母父</th></tr></thead><tbody>'+horseResults.map(x=>{const e=entryByNo.get(x.horse_number)||{};const corners=x.corner_positions?.positions||[];return '<tr><td>'+(x.finish_position??esc(x.finish_status))+'着 · '+esc(x.horse_number)+'. '+esc(e.horse_name||x.horse_name||"")+'</td><td>'+esc(x.jockey_name||e.jockey_name||"—")+'</td><td>'+esc(x.carried_weight??e.carried_weight??"—")+'</td><td>'+esc(corners.join("-")||"—")+'</td><td>'+(x.final_3f_ms?(x.final_3f_ms/1000).toFixed(1):"—")+'</td><td>'+fmtRaceTime(x.finish_time_ms)+'</td><td>'+fmtOdds(e.odds_win)+'</td><td>'+esc(x.sire_name||"—")+' / '+esc(x.damsire_name||"—")+'</td></tr>';}).join("")+'</tbody></table></div>':entries.length?'<div style="overflow:auto"><table class="horse-table"><thead><tr><th>馬番 / 馬名</th><th>騎手</th><th>斤量</th><th>馬体重</th><th>単勝</th></tr></thead><tbody>'+entries.map(e=>'<tr><td>'+esc(e.horse_number)+'. '+esc(e.horse_name)+'</td><td>'+esc(e.jockey_name||"—")+'</td><td>'+esc(e.carried_weight??"—")+'</td><td>'+esc(e.body_weight??"—")+'</td><td>'+fmtOdds(e.odds_win)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state">出馬表データ未取得</div>'}
       <div class="section-title">展開・ペース予測</div>
       ${paces.length?paces.map(p=>'<article class="source-card"><strong>'+esc(p.scenario_label)+' · '+esc(p.pace_label)+'</strong><p>シナリオ確率 '+(Number(p.probability)*100).toFixed(1)+'%</p><span class="source-state">'+esc(p.golden_route_summary||"ゴールデンルート未設定")+' · '+esc(p.model_version)+'</span></article>').join(""):'<div class="empty-state">展開シナリオ未算出。出走馬の脚質・先行意欲・枠順データを取得後に予測します。</div>'}
       <div class="section-title">このレースのゴールデンルート適性</div>
