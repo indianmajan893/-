@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Import one oldest discovered JRA race day
+      - name: Import one oldest discovered JRA race day in two runtime-safe groups of three
         env:
           SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-history-backfill
         run: |
