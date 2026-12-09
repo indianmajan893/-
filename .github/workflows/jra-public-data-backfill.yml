@@ -110,24 +110,5 @@ jobs:
 
 # Requeue prior imported days to capture official horse-profile CNAME links.
 
-  evaluate-upcoming-races:
-    if: github.event.schedule == '*/5 * * * *' || github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Evaluate provisional and pre-cutoff final rankings
-        env:
-          SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-live-top3-evaluation
-        run: |
-          set -euo pipefail
-          response="$(curl --silent --show-error --write-out '\n%{http_code}' \
-            --request POST \
-            --header 'Content-Type: application/json' \
-            --data '{}' \
-            "$SUPABASE_FUNCTION_URL")"
-          body="$(printf '%s' "$response" | sed '$d')"
-          http_code="$(printf '%s' "$response" | tail -n 1)"
-          echo "$body"
-          echo "HTTP $http_code"
-          test "$http_code" = "200"
-          echo "$body" | jq -e '.status == "success" or .status == "throttled"'
+
+# Live provisional/final evaluation runs in jra-live-top3-evaluation.yml, which supplies the required GitHub Actions OIDC token.
