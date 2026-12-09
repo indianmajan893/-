@@ -21,7 +21,7 @@ SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": UA, "Accept-Language": "ja-JP,ja;q=0.9"})
 
 # Ratios measured from the official JRA registry PDF table layout.
-COL_BOUNDS = [0.0, 0.253, 0.341, 0.405, 0.581, 0.737, 0.842, 1.0]
+COL_BOUNDS = [0.0, 0.340, 0.415, 0.447, 0.482, 0.514, 0.571, 0.656, 0.739, 0.877, 1.0]
 PDF_RE = re.compile(r"registration_(?:miho|ritto)(?:2|3-[1-3])\.pdf$")
 
 def normalize_text(s):
@@ -93,7 +93,7 @@ def row_columns(row_img, table_width):
         row_img, lang="jpn+eng", config="--oem 1 --psm 6 -c preserve_interword_spaces=1",
         output_type=Output.DICT
     )
-    groups = [defaultdict(list) for _ in range(7)]
+    groups = [defaultdict(list) for _ in range(10)]
     confidences = []
     for i, raw in enumerate(data["text"]):
         word = normalize_text(raw)
@@ -108,7 +108,7 @@ def row_columns(row_img, table_width):
         left = float(data["left"][i])
         width = float(data["width"][i])
         center = (left + width/2) / max(1, table_width)
-        col = next((j for j in range(7) if COL_BOUNDS[j] <= center < COL_BOUNDS[j+1]), 6)
+        col = next((j for j in range(10) if COL_BOUNDS[j] <= center < COL_BOUNDS[j+1]), 9)
         key = (int(data["block_num"][i]), int(data["par_num"][i]), int(data["line_num"][i]))
         groups[col][key].append((left, word, int(data["top"][i])))
     cols = []
@@ -119,7 +119,9 @@ def row_columns(row_img, table_width):
     return cols, confidence
 
 def parse_row(cols, confidence, page, doc_name):
-    horse_cell, price_cell, sex_cell, blood1, blood2, farm_cell, owner_cell = cols
+    if len(cols) != 10:
+        return None
+    horse_cell, price_cell, breed_cell, sex_cell, color_cell, sire_cell, dam_cell, damsire_cell, farm_cell, owner_cell = cols
     reg_match = re.search(r"(20\d{2})\s*[-ー－]\s*(\d{4,6})", horse_cell)
     if not reg_match:
         return None
@@ -128,26 +130,30 @@ def parse_row(cols, confidence, page, doc_name):
     name_raw = re.sub(r"※?\s*市場取引馬|初出走\s*JRA|初出走JRA|市場取引馬", "", name_raw)
     name = normalize_japanese_name(name_raw.replace("\n", " "))
     name = re.sub(r"^[外地]\s*", "", name)
+    name = re.sub(r"^[\W_]+|[\W_]+$", "", name)
     if len(name) < 2:
         return None
 
     sex_text = normalize_text(sex_cell)
     sex_match = re.search(r"(牡|牝|騸|せん|セン|騙)", sex_text)
-    age_match = re.search(r"(?:牡|牝|騸|せん|セン|騙)\s*([2-9]|1[0-2])", sex_text)
+    age_match = re.search(r"(?:牡|牝|騸|せん|セン|騙)\s*([2-9]|1[0-5])", sex_text)
     if not age_match:
-        age_match = re.search(r"\b([2-9]|1[0-2])\b", sex_text)
-    if not sex_match or not age_match:
-        return None
-    sex = "騸" if sex_match.group(1) in ("騸","せん","セン","騙") else sex_match.group(1)
-    age = int(age_match.group(1))
-    color_match = re.search(r"(黒鹿|青鹿|栃栗|青毛|芦毛|鹿毛|栗毛|白毛|鹿|栗|青|芦|白)", sex_text)
+        age_match = re.search(r"\b([2-9]|1[0-5])\b", sex_text)
+    sex = None
+    if sex_match:
+        sex = "騸" if sex_match.group(1) in ("騸", "せん", "セン", "騙") else sex_match.group(1)
+    age = int(age_match.group(1)) if age_match else None
+    color_text = normalize_text(color_cell)
+    color_match = re.search(r"(黒鹿|青鹿|栃栗|青毛|芦毛|鹿毛|栗毛|白毛|鹿|栗|青|芦|白)", color_text)
     color = color_match.group(1) if color_match else None
 
-    b1 = [normalize_text(x) for x in blood1.splitlines() if normalize_text(x)]
-    b2 = [normalize_text(x) for x in blood2.splitlines() if normalize_text(x)]
-    sire = normalize_japanese_name(b1[0]) if len(b1) > 0 else None
-    dam = normalize_japanese_name(b1[1]) if len(b1) > 1 else None
-    damsire = normalize_japanese_name(b2[0]) if len(b2) > 0 else None
+    def first_nonempty(cell):
+        lines = [normalize_text(x) for x in cell.splitlines() if normalize_text(x)]
+        return normalize_japanese_name(lines[0]) if lines else None
+
+    sire = first_nonempty(sire_cell)
+    dam = first_nonempty(dam_cell)
+    damsire = first_nonempty(damsire_cell)
 
     birth_match = re.search(r"(20\d{2})\s*[.．/\-]\s*(\d{1,2})\s*[.．/\-]\s*(\d{1,2})", farm_cell)
     birth_date = None
@@ -177,7 +183,7 @@ def parse_row(cols, confidence, page, doc_name):
 
 def parse_pdf(pdf_path, doc_name):
     prefix = str(pdf_path.with_suffix("")) + "-page"
-    subprocess.run(["pdftoppm", "-r", "220", "-png", str(pdf_path), prefix], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["pdftoppm", "-r", "300", "-png", str(pdf_path), prefix], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     pages = sorted(pdf_path.parent.glob(pdf_path.stem + "-page-*.png"), key=lambda p:int(re.search(r"-(\d+)\.png$",p.name).group(1)))
     records = {}
     candidate_rows = 0
@@ -189,12 +195,12 @@ def parse_pdf(pdf_path, doc_name):
         rules, x0, x1 = horizontal_rules(img)
         for y0, y1 in zip(rules, rules[1:]):
             height = y1-y0
-            if height < 26 or height > 220:
+            if height < 35 or height > 280:
                 continue
             crop = img[max(0,y0+3):min(img.shape[0],y1-3),x0:x1]
             if crop.size == 0:
                 continue
-            crop = cv2.resize(crop, None, fx=1.25, fy=1.25, interpolation=cv2.INTER_CUBIC)
+            crop = cv2.resize(crop, None, fx=1.4, fy=1.4, interpolation=cv2.INTER_CUBIC)
             cols, confidence = row_columns(crop, crop.shape[1])
             has_registration = bool(re.search(r"20\d{2}\s*[-ー－]\s*\d{4,6}", cols[0]))
             if has_registration:
