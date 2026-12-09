@@ -122,3 +122,9 @@ input:focus-visible, select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* JRA official final-odds selector */
+.odds-type-tabs { display:flex; flex-wrap:wrap; gap:7px; margin:10px 0 12px; }
+.odds-type-tab { border:1px solid rgba(193,157,89,.35); background:rgba(16,43,34,.7); color:var(--text,#f2eadb); border-radius:8px; padding:8px 12px; font:inherit; font-size:12px; cursor:pointer; }
+.odds-type-tab:hover, .odds-type-tab.active { border-color:var(--gold,#c9a45f); background:rgba(183,143,66,.18); color:var(--gold-light,#e8c77f); }
+.odds-show-all { margin:10px 0; border:1px solid rgba(193,157,89,.35); border-radius:8px; background:transparent; color:var(--gold-light,#e8c77f); padding:9px 13px; cursor:pointer; }
