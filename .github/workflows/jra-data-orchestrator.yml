@@ -1,0 +1,67 @@
+name: JRA data orchestrator (two-hour low-load run)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/jra-data-orchestrator.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: jra-data-orchestrator
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - name: Run 23 spaced JRA profile-import and live-evaluation cycles
+        shell: bash
+        env:
+          PROFILE_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-horse-profile-pedigree-import
+          EVAL_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-live-top3-evaluation
+        run: |
+          set -euo pipefail
+          for cycle in $(seq 1 23); do
+            echo "===== JRA data cycle ${cycle}/23 ====="
+
+            profile_token="$(curl --fail --silent --show-error -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=jra-keiba-profile" | jq -r '.value')"
+            profile_response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$PROFILE_URL" \
+              --header "Content-Type: application/json" \
+              --header "Authorization: Bearer $profile_token" \
+              --data '{"max_profiles":8}')"
+            profile_body="$(printf '%s' "$profile_response" | sed '$d')"
+            profile_code="$(printf '%s' "$profile_response" | tail -n 1)"
+            echo "Profile importer HTTP $profile_code: $profile_body"
+            if [ "$profile_code" = "429" ]; then
+              echo "Profile importer deferred by its single-flight/rate-limit guard."
+            else
+              test "$profile_code" = "200"
+              printf '%s' "$profile_body" | jq -e '.status == "started"'
+            fi
+
+            # The importer intentionally runs its eight-profile batch in the background.
+            # Allow the JRA requests and database writes to finish before scoring.
+            sleep 120
+
+            eval_token="$(curl --fail --silent --show-error -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=jra-keiba-eval" | jq -r '.value')"
+            eval_response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$EVAL_URL" \
+              --header "Content-Type: application/json" \
+              --header "Authorization: Bearer $eval_token" \
+              --data '{}')"
+            eval_body="$(printf '%s' "$eval_response" | sed '$d')"
+            eval_code="$(printf '%s' "$eval_response" | tail -n 1)"
+            echo "Live evaluator HTTP $eval_code: $eval_body"
+            if [ "$eval_code" = "429" ]; then
+              echo "Live evaluator deferred by its safety guard."
+            else
+              test "$eval_code" = "200"
+              printf '%s' "$eval_body" | jq -e '.status == "success" or .status == "throttled"'
+            fi
+
+            # Keep the complete profile + evaluation cycle close to five minutes.
+            sleep 100
+          done
