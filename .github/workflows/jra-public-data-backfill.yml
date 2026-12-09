@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: "15,45 * * * *"
     - cron: "0,30 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       task:
@@ -73,3 +74,21 @@ jobs:
 # Retry the archived non-finisher validation after raising the safe daily cap to 200 batches.
 
 # Requeue prior imported days to capture official horse-profile CNAME links.
+
+  evaluate-upcoming-races:
+    if: github.event.schedule == '*/5 * * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Evaluate provisional and pre-cutoff final rankings
+        env:
+          SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-live-top3-evaluation
+        run: |
+          set -euo pipefail
+          response="$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header 'Content-Type: application/json' \
+            --data '{}' \
+            "$SUPABASE_FUNCTION_URL")"
+          echo "$response"
+          echo "$response" | jq -e '.status == "success" or .status == "throttled"'
