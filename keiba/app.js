@@ -269,7 +269,7 @@
         else if(delta<=-15)verdict="後方有利：後方の3着以内率が前寄りより"+Math.abs(delta).toFixed(1)+"pt高い";
         else verdict="前後の明確な優劣は未確認";
       }
-      const rearStalls=enough&&rear.fourthRate!==null&&rear.top3Rate!==null&&rear.fourthRate>=rear.top3Rate;
+      const rearStalls=enough&&rear.fourthRate!==null&&rear.top3Rate!==null&&rear.fourthRate>rear.top3Rate;
       const fastestMissRate=last.fastest?last.fastestMiss/last.fastest*100:null;
       const best=[...g].filter(x=>Number(x.starters)>=5).sort((x,y)=>Number(y.top3_rate_percent)-Number(x.top3_rate_percent))[0]||null;
       const total=g.reduce((n,x)=>n+Number(x.starters||0),0);
