@@ -40,7 +40,7 @@
     const [entriesRes,horseResultRes,oddsRes,recsRes,lapRes,horseLapRes,resultRes,ledgerRes,paceRes,routeRes,pedigreeRes]=await Promise.all([
       db.from("entries").select("*").eq("race_key",key).order("horse_number"),
       db.from("race_horse_results").select("*").eq("race_key",key).order("finish_position",{ascending:true,nullsFirst:false}),
-      db.from("odds_snapshots").select("*").eq("race_key",key).order("captured_at",{ascending:false}).limit(100),
+      db.from("odds_snapshots").select("*").eq("race_key",key).neq("source_id","jra_official_final_odds").order("captured_at",{ascending:false}).limit(100),
       db.from("recommendations").select("*").eq("race_key",key).order("expected_roi",{ascending:false}).limit(30),
       db.from("lap_splits").select("*").eq("race_key",key).order("split_no"),
       db.from("horse_lap_sections").select("*").eq("race_key",key).eq("source_id","jra_individual_lap_pdf").order("horse_number").order("section_no"),
@@ -52,6 +52,9 @@
     ]);
     for(const x of [entriesRes,horseResultRes,oddsRes,recsRes,lapRes,horseLapRes,resultRes,ledgerRes,paceRes,routeRes,pedigreeRes])if(x.error)throw x.error;
     const entries=entriesRes.data||[],horseResults=horseResultRes.data||[],horseLapSections=horseLapRes.data||[],entryByNo=new Map(entries.map(e=>[e.horse_number,e])),odds=oddsRes.data||[],recs=recsRes.data||[],laps=lapRes.data||[],ledger=ledgerRes.data||[],paces=paceRes.data||[],routes=routeRes.data||[],pedigrees=pedigreeRes.data||[];
+    let finalOdds=[];
+    for(let offset=0;offset<6000;offset+=1000){const page=await db.from("odds_snapshots").select("*").eq("race_key",key).eq("source_id","jra_official_final_odds").range(offset,offset+999);if(page.error)throw page.error;const batch=page.data||[];finalOdds.push(...batch);if(batch.length<1000)break;}
+    const finalOddsTypes=Object.keys(BET_LABELS).filter(t=>finalOdds.some(x=>x.bet_type===t));
     const result=resultRes.data||null;
     const pedigreeNames=[...new Set(horseResults.flatMap(x=>[x.sire_name,x.damsire_name]).filter(Boolean))];
     const distanceBand=Number(race.distance_m)<1400?"短距離":Number(race.distance_m)<1800?"マイル":Number(race.distance_m)<2200?"中距離":"長距離";
@@ -97,9 +100,20 @@
       ${recs.length?`<table class="bet-table"><thead><tr><th>券種 / 買い目</th><th>オッズ</th><th>期待ROI</th><th>推奨額</th></tr></thead><tbody>${recs.map(x=>`<tr><td>${esc(BET_LABELS[x.bet_type]||x.bet_type)} · ${esc(JSON.stringify(x.selection))}</td><td>${fmtOdds(x.odds_at_calculation)}</td><td>${(Number(x.expected_roi)*100).toFixed(1)}%</td><td>¥${Number(x.recommended_stake_yen).toLocaleString("ja-JP")}</td></tr>`).join("")}</tbody></table>`:'<div class="empty-state">確率モデル・オッズデータが揃うまで期待値ランキングは表示しません。</div>'}
       <div class="section-title">レースラップ</div>
       ${laps.length?`<div class="filter-row">${laps.map(l=>`<span class="tag">${esc(l.distance_from_start_m??l.split_no*200)}m ${(l.split_ms/1000).toFixed(1)}秒</span>`).join("")}</div>`:'<div class="empty-state">ラップデータ未取得。レース全体ラップと各馬個別ラップは別データとして管理します。</div>'}
-      <div class="section-title">オッズ更新履歴</div>
-      <div class="subtle">${odds.length?esc(new Date(odds[0].captured_at).toLocaleString("ja-JP"))+" 時点のデータを取得":"オッズデータ未取得"}</div>
+      <div class="section-title">JRA公式 最終オッズ（全券種）</div><div id="final-odds-panel"></div>
+      <div class="section-title">発走前オッズ更新履歴</div><div class="subtle">${odds.length?esc(new Date(odds[0].captured_at).toLocaleString("ja-JP"))+" 時点のデータを取得":"発走前の時系列オッズは未取得"}</div>
       <div class="section-title">確定結果</div><div class="subtle">${resultRes.data?"確定結果データあり":"未確定または結果未取得"}</div>`;
+    if(finalOdds.length){
+      let activeType=finalOddsTypes[0],showAll=false;
+      const renderFinalOdds=()=>{
+        const rows=finalOdds.filter(x=>x.bet_type===activeType).sort((a,b)=>Number(a.odds_min??a.odds_value??Infinity)-Number(b.odds_min??b.odds_value??Infinity));
+        const visible=showAll?rows:rows.slice(0,100),isFrame=activeType==="bracket_quinella";
+        $("final-odds-panel").innerHTML='<div class="subtle">JRA公式・最終オッズ · '+finalOdds.length.toLocaleString("ja-JP")+'件 · '+rows.length.toLocaleString("ja-JP")+'組合せ</div><div class="odds-type-tabs">'+finalOddsTypes.map(t=>'<button type="button" class="odds-type-tab '+(t===activeType?'active':'')+'" data-final-odds-type="'+esc(t)+'">'+esc(BET_LABELS[t]||t)+'</button>').join("")+'</div><div style="overflow:auto"><table class="bet-table"><thead><tr><th>組合せ</th><th>最終オッズ</th><th>人気</th></tr></thead><tbody>'+visible.map(x=>'<tr><td>'+(x.selection||[]).map(n=>(isFrame?'枠':'馬')+esc(n)).join('-')+'</td><td>'+(x.odds_min!=null&&x.odds_max!=null?fmtOdds(x.odds_min)+'〜'+fmtOdds(x.odds_max):fmtOdds(x.odds_value))+'</td><td>'+(x.popularity?esc(x.popularity)+'人気':'—')+'</td></tr>').join("")+'</tbody></table></div>'+(rows.length>100?'<button type="button" class="odds-show-all" id="final-odds-toggle">'+(showAll?'上位100件に戻す':'全'+rows.length.toLocaleString("ja-JP")+'件を表示')+'</button>':'');
+        $("final-odds-panel").querySelectorAll("[data-final-odds-type]").forEach(b=>b.addEventListener("click",()=>{activeType=b.dataset.finalOddsType;showAll=false;renderFinalOdds();}));
+        const toggle=$("final-odds-toggle");if(toggle)toggle.addEventListener("click",()=>{showAll=!showAll;renderFinalOdds();});
+      };
+      renderFinalOdds();
+    }
     $("last-updated").textContent="詳細取得 "+new Date().toLocaleTimeString("ja-JP");
   }
   async function loadDbTotals(){
