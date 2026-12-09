@@ -185,7 +185,7 @@
       filter(db.from("daily_gate_bias").select("*").order("top3_rate",{ascending:false})),
       filter(db.from("daily_sire_bias").select("*").gte("runners",3).order("top3_rate",{ascending:false}).limit(12)),
       filter(db.from("races").select("race_key",{count:"exact"}).eq("status","finished")),
-      filter(db.from("daily_track_notes").select("*").order("calculated_at",{ascending:false}).limit(20))
+      filter(db.from("daily_track_notes").select("*").eq("race_date",date).order("calculated_at",{ascending:false}).limit(20))
     ]);
     for(const x of [styleRes,gateRes,sireRes,raceRes,trackRes])if(x.error)throw x.error;
     const raceKeys=(raceRes.data||[]).map(x=>x.race_key);
@@ -194,10 +194,14 @@
     const styles=styleRes.data||[],gates=gateRes.data||[],sires=sireRes.data||[],trackNotes=trackRes.data||[];
     const totalRaces=raceRes.count||0,totalRunners=resultRes.count||0;
     $("daily-track-notes").innerHTML=trackNotes.length?trackNotes.map(n=>{
-      const o=n.observation||{};
-      const vals=Object.entries(o).map(([k,v])=>`${esc(k)}: ${esc(typeof v==="object"?JSON.stringify(v):v)}`).join(" · ");
-      return `<article class="source-card"><strong>${esc(n.venue_name)} · ${n.surface==="turf"?"芝":n.surface==="dirt"?"ダート":esc(n.surface)} ${n.distance_m?esc(n.distance_m)+"m":""}</strong><p>${vals||"観測値未登録"}</p><span class="source-state">${esc(n.observation_type)} · ${esc(n.confidence)} · ${n.sample_races}レース · ${new Date(n.calculated_at).toLocaleString("ja-JP")}</span></article>`;
-    }).join(""):'<div class="empty-state">JRA公式の馬場数値はまだ取り込まれていません。数値がない状態で馬場傾向を推測表示しない設計です。</div>';
+      const o=n.observation||{},conditions=Array.isArray(o.race_conditions)?o.race_conditions:[];
+      const goings=[...new Set(conditions.map(x=>x.going).filter(Boolean))],weathers=[...new Set(conditions.map(x=>x.weather).filter(Boolean))];
+      const goingText=goings.join(" / ")||n.going||"未取得",weatherText=weathers.join(" / ")||n.weather||"未取得";
+      const cushion=o.cushion_value??o.cushion_value_mean,moisture=o.moisture_4c_inside??o.moisture_4c;
+      const src=Array.isArray(o.source_urls)?o.source_urls[0]:null;
+      const extras=[cushion!==undefined?"クッション値 "+cushion:"クッション値 未取得",moisture!==undefined?"含水率 "+moisture:"含水率 未取得"];
+      return '<article class="source-card"><strong>'+esc(n.venue_name)+' · '+(n.surface==="turf"?"芝":n.surface==="dirt"?"ダート":esc(n.surface))+'</strong><p>馬場状態：'+esc(goingText)+'<br>天候：'+esc(weatherText)+'</p><span class="source-state">結果確認 '+n.sample_races+'レース · '+(o.starter_count||"—")+'頭 · '+esc(n.confidence)+'</span><span class="source-state">'+extras.join(" · ")+'</span>'+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">JRA公式結果の出典</a>':'')+'</article>';
+    }).join(""):'<div class="empty-state">選択日のJRA公式結果が未登録です。クッション値・含水率も公式観測データを別途取得する必要があります。</div>';
     $("daily-bias-summary").innerHTML=`
       <article class="source-card"><strong>確定レース</strong><p>${totalRaces}レース</p><span class="source-state">当日集計対象</span></article>
       <article class="source-card"><strong>確定出走馬</strong><p>${totalRunners}頭</p><span class="source-state">結果データ登録済み</span></article>
