@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b25">
+<title>麻雀点数計算</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./calculator.css">
+<script type="module" src="./calculator.js"></script>
+</head>
+<body class="calc-body">
+<header class="app-header"><div class="header-inner"><div><span class="eyebrow">RIICHI MAHJONG SCORER</span><h1>🀄 麻雀 点数計算</h1></div><a class="small-button calc-back" href="./index.html">アプリに戻る</a></div></header>
+<main class="container calc-container">
+<section class="panel">
+ <div class="section-heading"><div><span class="eyebrow">GAME SETTINGS</span><h2>対局ルール</h2></div></div>
+ <div class="calc-settings-grid">
+  <label>人数<select id="players"><option value="4">四人麻雀</option><option value="3">三人麻雀</option></select></label>
+  <label>自分の席<select id="seat"><option value="east">東（親）</option><option value="south">南</option><option value="west">西</option><option value="north">北</option></select></label>
+  <label>場風<select id="round"><option value="east">東場</option><option value="south">南場</option><option value="west">西場</option><option value="north">北場</option></select></label>
+  <label>和了方法<select id="winType"><option value="tsumo">ツモ</option><option value="ron">ロン</option></select></label>
+  <label id="fromWrap">ロンした相手<select id="from"><option value="south">南家</option><option value="west">西家</option><option value="north">北家</option></select></label>
+  <label>本場<input id="honba" type="number" min="0" max="99" value="0"></label>
+  <label>供託リーチ棒<input id="sticks" type="number" min="0" max="20" value="0"></label>
+ </div>
+ <div class="calc-toggle-grid">
+  <label><input id="riichi" type="checkbox"> リーチ</label>
+  <label><input id="doubleRiichi" type="checkbox"> ダブルリーチ</label>
+  <label><input id="ippatsu" type="checkbox"> 一発</label>
+  <label><input id="lastTile" type="checkbox"> 海底／河底</label>
+  <label><input id="rinshan" type="checkbox"> 嶺上開花</label>
+  <label><input id="chankan" type="checkbox"> 槍槓</label>
+  <label><input id="tenhou" type="checkbox"> 天和</label>
+  <label><input id="chiihou" type="checkbox"> 地和</label>
+ </div>
+</section>
+<section class="panel">
+ <div class="section-heading"><div><span class="eyebrow">YOUR HAND</span><h2>手牌を入力</h2><p>牌をタップして13枚入力し、最後に和了牌を選びます。鳴いた面子は下の欄から追加できます。</p></div></div>
+ <div class="tile-zone"><div class="tile-zone-head"><strong>手牌（和了前）</strong><span id="handCount">0 / 13枚</span></div><div id="handTiles" class="selected-tiles"></div></div>
+ <div class="tile-zone"><div class="tile-zone-head"><strong>和了牌</strong><span id="winTileLabel">未選択</span></div><div id="winningTile" class="selected-tiles"></div></div>
+ <div class="tile-zone"><div class="tile-zone-head"><strong>牌を選択</strong><span class="help-text">タップで選択中の場所に追加</span></div><div id="tilePalette" class="tile-palette"></div></div>
+ <div class="calc-action-row"><button id="targetHand" class="secondary-button active-target" type="button">手牌に追加</button><button id="targetWin" class="secondary-button" type="button">和了牌に追加</button><button id="clearHand" class="danger-button" type="button">手牌をクリア</button></div>
+</section>
+<section class="panel">
+ <div class="section-heading"><div><span class="eyebrow">CALLED MELDS</span><h2>鳴いた面子・暗槓</h2><p>チー・ポン・明槓・加槓・暗槓を追加できます。牌コードは例：1m,2m,3m（萬子）、1p（筒子）、1s（索子）、1z（東）。</p></div></div>
+ <div class="calc-meld-form">
+  <label>面子<select id="meldType"><option value="run">チー</option><option value="triplet">ポン</option><option value="daiminkan">明槓</option><option value="shouminkan">加槓</option><option value="ankan">暗槓</option></select></label>
+  <label>牌（カンは4枚）<input id="meldTiles" placeholder="例：1m,2m,3m"></label>
+  <label id="meldFromWrap">鳴いた相手<select id="meldFrom"><option value="south">南家</option><option value="west">西家</option><option value="north">北家</option></select></label>
+  <button id="addMeld" class="secondary-button" type="button">面子を追加</button>
+ </div>
+ <div id="meldList" class="meld-list"></div>
+</section>
+<section class="panel">
+ <div class="section-heading"><div><span class="eyebrow">DORA</span><h2>ドラ・北抜き</h2></div></div>
+ <div class="calc-settings-grid">
+  <label>表ドラ表示牌<input id="dora" placeholder="例：4p,7s"></label>
+  <label>裏ドラ表示牌<input id="ura" placeholder="リーチ和了時のみ"></label>
+  <label id="kitaWrap">抜いた北の枚数<input id="kita" type="number" min="0" max="4" value="0"></label>
+ </div>
+ <p class="help-text">ドラ表示牌を入力してください。実際のドラ牌ではありません。赤ドラは手牌に赤五萬・赤五筒・赤五索を入力すると自動で数えます。三麻は北抜き1枚につき1翻を加算します。</p>
+</section>
+<section class="panel">
+ <div class="section-heading"><div><span class="eyebrow">SCORE RESULT</span><h2>計算結果</h2></div></div>
+ <button id="calculate" class="primary-button" type="button">役・翻・符・点数を計算</button>
+ <div id="calcError" class="calc-error" role="alert" hidden></div>
+ <div id="calcResult" hidden></div>
+</section>
+<section class="panel calc-notes">
+ <strong>計算基準</strong>
+ <p>基本役・符・点数はリーチ麻雀の標準的なルールを基準に計算します。三麻は北抜きに対応し、ツモ損なし（北家分折半）で表示します。三麻の北家分の配分方式は卓ごとに異なるため、実際の卓の取り決めを優先してください。</p>
+</section>
+</main>
+<footer class="app-footer">RIICHI MAHJONG · SCORE CALCULATOR</footer>
+</body></html>

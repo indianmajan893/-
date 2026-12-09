@@ -1,0 +1,40 @@
+name: Validate web app
+
+on:
+  push:
+    branches:
+      - main
+      - feature/indian-mahjong-app
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check game script syntax
+        run: node --check game.js
+      - name: Check calculator script syntax
+        run: node --check calculator.js
+      - name: Verify required app files
+        run: |
+          test -s index.html
+          test -s game.js
+          test -s style.css
+          test -s calculator.html
+          test -s calculator.js
+          test -s calculator.css
+          grep -q 'href="./style.css"' index.html
+          grep -q 'src="./game.js"' index.html
+          grep -q 'href="./calculator.css"' calculator.html
+          grep -q 'src="./calculator.js"' calculator.html
