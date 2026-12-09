@@ -22,3 +22,102 @@
 @media(max-width:480px) {
   .calc-back { min-height: 38px; padding: 8px 10px; font-size: 12px; }
 }
+
+
+/* 牌選択：文字リストではなく、麻雀牌を模した牌面表示 */
+.tile-palette {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+.tile-button, .chosen-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  min-height: 66px;
+  padding: 5px 2px 4px;
+  border: 1px solid #c9c0ae;
+  border-bottom: 4px solid #b9ad98;
+  border-radius: 7px;
+  background: linear-gradient(110deg, #fffdf5 0%, #f2ead9 100%);
+  color: #171719;
+  box-shadow: 0 3px 5px rgba(0,0,0,.24), inset 1px 0 rgba(255,255,255,.9);
+  font-family: "Noto Sans JP", sans-serif;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.tile-button { cursor: pointer; }
+.tile-button:hover, .chosen-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 8px rgba(0,0,0,.3), inset 1px 0 rgba(255,255,255,.9);
+}
+.tile-button:active, .chosen-tile:active { transform: translateY(1px); }
+.tile-number {
+  font-size: 25px;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -.06em;
+}
+.tile-suit-mark {
+  min-height: 17px;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 900;
+  color: #263f36;
+}
+.tile-suit-label {
+  font-size: 10px;
+  line-height: 1.05;
+  font-weight: 800;
+  color: #49443b;
+}
+.tile-honor {
+  font-size: 27px;
+  line-height: 1.15;
+  font-weight: 900;
+  color: #a52c2b;
+  text-shadow: 0 1px #fff;
+}
+.honor-tile .tile-honor { color: #a52c2b; }
+.red-tile {
+  background: linear-gradient(135deg, #fff5ed, #f5d6ca);
+  border-color: #d78a79;
+  border-bottom-color: #b85d50;
+}
+.red-tile .tile-number, .red-tile .tile-suit-mark { color: #c52f28; }
+.chosen-tile {
+  width: 43px;
+  min-width: 43px;
+  min-height: 61px;
+  padding: 4px 2px;
+}
+.chosen-tile .tile-number { font-size: 23px; }
+.chosen-tile .tile-honor { font-size: 25px; }
+.tile-remove {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #bd302c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+}
+.win-chosen { outline: 2px solid #d6a83c; outline-offset: 2px; }
+@media(max-width:560px) {
+  .tile-palette { gap: 5px; }
+  .tile-button { min-height: 59px; }
+  .tile-number { font-size: 22px; }
+  .tile-honor { font-size: 23px; }
+  .tile-suit-mark { font-size: 12px; }
+  .tile-suit-label { font-size: 9px; }
+  .chosen-tile { width: 40px; min-width: 40px; min-height: 56px; }
+}
