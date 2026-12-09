@@ -1,4 +1,5 @@
 name: JRA live top-three evaluation
+# Evaluator v0.3: same-day verified results before each target race are included without future leakage.
 on:
   schedule:
     - cron: "*/5 * * * *"
