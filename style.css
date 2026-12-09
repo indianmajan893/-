@@ -828,3 +828,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .resume-panel { display:grid; gap:12px; margin-bottom:18px; padding:16px; border:1px solid var(--gold,#c9a85b); border-radius:12px; background:linear-gradient(135deg,rgba(87,54,28,.42),rgba(38,29,25,.92)); }
 .resume-panel strong { color:var(--gold,#e7c36a); }
 .resume-panel p { margin:6px 0 0; }
+
+
+/* チャンスカード：カード型のビジュアル表示 */
+.chance-mode-label{display:block;margin:15px 0 8px;color:var(--gold);font-size:13px;font-weight:800}
+.chance-mode-label select{display:block;margin-top:6px}
+.chance-card-option{padding:0;overflow:hidden;background:transparent;border:0;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.chance-card-option>input{margin:10px;position:absolute;z-index:2}
+.chance-card-visual{position:relative;display:flex;min-height:190px;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 9px 14px;border:2px solid #c79e50;border-radius:10px;background:radial-gradient(circle at 50% 30%,#55402b,#211c1b 70%);color:#fff4dc;text-align:center}
+.chance-card-visual:after{content:"";position:absolute;inset:5px;border:1px solid rgba(242,205,122,.35);border-radius:6px;pointer-events:none}
+.chance-card-rarity{align-self:flex-end;color:#f5cf78;font-size:10px;font-weight:900;letter-spacing:.08em}
+.chance-card-icon{font-size:40px;line-height:1.1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.chance-card-name{font-size:18px!important;color:#ffe5a6}
+.chance-card-effect{font-size:17px;color:#fff;font-weight:900}
+.chance-card-visual small{font-size:11px;color:#e2d8c5;line-height:1.45}
+.chance-card-option:has(input:checked) .chance-card-visual{border-color:#ffdf79;box-shadow:0 0 0 2px rgba(255,213,103,.2),0 0 18px rgba(224,174,67,.18)}
+.chance-card-option:has(input:disabled){opacity:.75}
+@media(max-width:480px){.chance-card-visual{min-height:172px}.chance-card-icon{font-size:34px}.chance-card-name{font-size:16px!important}.chance-card-effect{font-size:15px}}
