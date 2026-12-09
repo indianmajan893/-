@@ -45,3 +45,5 @@ jobs:
 # Prefer the official final-odds link directly from accessS result pages.
 
 # Reparse full trifecta matrix and normalize type codes.
+
+# Use the immediate parent group for each ordered trifecta selection.
