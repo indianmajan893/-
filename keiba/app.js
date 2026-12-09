@@ -125,6 +125,7 @@
     $("data-total-pedigree").textContent=Number(ped.count||0).toLocaleString("ja-JP");
     $("data-total-pairs").textContent=Number(pair.count||0).toLocaleString("ja-JP");
     $("data-total-pairs-stable").textContent=Number(pair5.count||0).toLocaleString("ja-JP");
+    // This is a dated JRA starter snapshot, not a complete live registration census.
     $("data-current-roster").textContent=Number(roster.count||0).toLocaleString("ja-JP");
     const latest=(run.data||[])[0];
     if(latest)$("import-status").textContent="最終取得 "+new Date(latest.started_at).toLocaleString("ja-JP")+" · "+({success:"成功",partial:"一部成功",failed:"失敗",running:"実行中"}[latest.status]||latest.status)+" · "+latest.pages_scanned+"レースページ";
