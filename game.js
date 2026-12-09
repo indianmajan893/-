@@ -1,1258 +1,286 @@
-
 "use strict";
 
-// ============================================
-// インディアン麻雀
-// オンライン対戦ゲーム
-// ============================================
-
-// Supabase接続情報
-const SUPABASE_URL =
-  "https://uczpjqyibjhirediwlqz.supabase.co";
-
-const SUPABASE_KEY =
-  "sb_publishable_ypa8IWvTNI2u6ALhCZ-L5A_jvwm1Uzt";
-
-const client = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-// ============================================
-// ゲーム状態
-// ============================================
-
-let currentUser = null;
-let currentCode = null;
-let currentRoom = null;
-
-let players = [];
-let cards = [];
-
-let refreshTimer = null;
-let busy = false;
-let refreshing = false;
+const SUPABASE_URL = "https://uczpjqyibjhirediwlqz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ypa8IWvTNI2u6ALhCZ-L5A_jvwm1Uzt";
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = id => document.getElementById(id);
-
-// NGカードの初期設定
 const CARD_DEFAULTS = {
-  "リーチ": 2,
-  "役牌": 2,
-  "ヤミテン": 2,
-  "副露": 2,
-  "ピンフ": 1,
-  "タンヤオ": 1,
-  "奇数飜": 1,
-  "偶数飜": 1,
-  "ツモ": 1,
-  "ロン": 1,
-  "跳満": 1,
-  "倍満": 1
+  "リーチ":2,"役牌":2,"ヤミテン":2,"副露":2,"ピンフ":1,"タンヤオ":1,
+  "奇数飜":1,"偶数飜":1,"ツモ":1,"ロン":1,"跳満":1,"倍満":1
 };
-
 const CARD_NAMES = Object.keys(CARD_DEFAULTS);
+const CHANCE_CARDS = [
+  ["得点アップ","和了得点を増やす"],["倍率2倍","和了得点を2倍"],
+  ["ボーナスチャンス","固定ボーナス"],["一発逆転","特別ボーナス"],
+  ["NG無効","NGを1回無効化"],["NG交換","NGカードを交換"],
+  ["NG反転","NGワードを別プレイヤーに適用"],["リーチボーナス","リーチ和了で追加報酬"],
+  ["門前ボーナス","門前和了で追加報酬"],["役満チャンス","役満和了で追加報酬"],
+  ["ツモボーナス","ツモ和了で追加報酬"],["逆転チャンス","最下位の和了で追加報酬"],
+  ["親番ボーナス","親の和了で追加報酬"]
+];
+const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
 
-let editingSettings = {...CARD_DEFAULTS};
-let settingsDirty = false;
-let lastRenderedSettings = "";
+let currentUser=null,currentCode=null,currentRoom=null,players=[],cards=[],latestResult=null,events=[];
+let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
+let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
+let lastEventId=null;
 
-// ============================================
-// 共通処理
-// ============================================
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function notify(v){const e=$("toast");e.textContent=v;e.hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.hidden=true,2800);}
+function message(v){$("status").textContent=v;}
+function isHost(){return !!players.find(p=>p.user_id===currentUser?.id && Number(p.seat)===1);}
+function me(){return players.find(p=>p.user_id===currentUser?.id)||null;}
+function isDealt(){return Number(currentRoom?.round_no||0)>0;}
+function isRevealed(){return currentRoom?.revealed===true;}
+function countCards(o){return Object.values(o).reduce((a,v)=>a+Number(v||0),0);}
+function savedCards(){const s=currentRoom?.ng_card_settings||{};return Object.fromEntries(CARD_NAMES.map(n=>{const v=Number(s[n]);return[n,Number.isInteger(v)&&v>=0&&v<=2?v:CARD_DEFAULTS[n]];}));}
+function savedChance(){const s=currentRoom?.chance_card_settings||{};return Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,s[n]===undefined?true:s[n]===true]));}
+function roundLabel(){return (currentRoom?.wind||"東")+Number(currentRoom?.hand_no||1)+"局";}
+function dealer(){return players.find(p=>Number(p.seat)===Number(currentRoom?.dealer_seat));}
 
-function message(value) {
-  $("status").textContent = value;
+async function initialize(){
+  try{
+    $("connectionStatus").textContent="接続中…";
+    let r=await client.auth.getSession();if(r.error)throw r.error;
+    if(!r.data.session){r=await client.auth.signInAnonymously();if(r.error)throw r.error;}
+    const s=await client.auth.getSession();if(s.error)throw s.error;
+    currentUser=s.data.session?.user;if(!currentUser)throw new Error("ログイン情報を取得できません");
+    $("connectionStatus").textContent="オンライン";message("接続準備完了");
+    const savedName=localStorage.getItem("indianMahjongName");if(savedName)$("name").value=savedName;
+    const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode){try{await enterRoom(savedCode,true);}catch(e){sessionStorage.removeItem("indianMahjongRoom");console.warn(e);}}
+  }catch(e){console.error(e);$("connectionStatus").textContent="接続エラー";message("ログインエラー："+e.message);}
 }
+async function waitLogin(){if(!currentUser)await initialize();if(!currentUser)throw new Error("ログインできません。再読み込みしてください");}
+function getName(){const n=$("name").value.trim();if(!n){notify("プレイヤー名を入力してください");return null;}localStorage.setItem("indianMahjongName",n);return n;}
 
-function notify(value) {
-  const toast = $("toast");
-
-  toast.textContent = value;
-  toast.hidden = false;
-
-  clearTimeout(notify.timer);
-
-  notify.timer = setTimeout(() => {
-    toast.hidden = true;
-  }, 2600);
+async function createRoom(){
+  if(busy)return;const name=getName();if(!name)return;busy=true;$("createButton").disabled=true;
+  try{await waitLogin();const {data,error}=await client.rpc("create_game_room",{p_capacity:Number($("capacity").value),p_name:name,p_exchange_enabled:$("exchangeEnabled").checked,p_game_mode:$("gameMode").value});
+    if(error)throw error;await enterRoom(data);notify("ルームを作成しました");
+  }catch(e){console.error(e);notify("ルーム作成エラー："+e.message);}
+  finally{busy=false;$("createButton").disabled=false;}
 }
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
+async function joinRoom(){
+  if(busy)return;const name=getName();if(!name)return;const code=$("joinCode").value.trim();if(!/^\d{6}$/.test(code)){notify("6桁のルーム番号を入力してください");return;}
+  busy=true;$("joinButton").disabled=true;
+  try{await waitLogin();const {error}=await client.rpc("join_game_room",{p_code:code,p_name:name});if(error)throw error;await enterRoom(code);notify("ルームに参加しました");}
+  catch(e){console.error(e);notify("参加できません："+e.message);}
+  finally{busy=false;$("joinButton").disabled=false;}
 }
-
-function isHost() {
-  return players.length > 0 &&
-    players[0].user_id === currentUser?.id;
-}
-
-function getMyPlayer() {
-  return players.find(
-    player => player.user_id === currentUser?.id
-  ) || null;
-}
-
-function getMyCard() {
-  const me = getMyPlayer();
-
-  if (!me) return null;
-
-  return cards.find(
-    card => card.player_id === me.id
-  ) || null;
-}
-
-function isDealt() {
-  return Number(currentRoom?.round_no || 0) > 0;
-}
-
-function isRevealed() {
-  return currentRoom?.revealed === true;
-}
-
-function getCapacity() {
-  return Number(currentRoom?.capacity || 3);
-}
-
-function getFinalHand() {
-  return getCapacity() === 3 ? 3 : 4;
-}
-
-function getRoundLabel() {
-  if (!currentRoom) return "東1局";
-
-  const wind = currentRoom.wind || "東";
-  const hand = Number(currentRoom.hand_no || 1);
-
-  return wind + hand + "局";
-}
-
-function getMinimumCards() {
-  return getCapacity();
-}
-
-function countCards(settings) {
-  return Object.values(settings).reduce(
-    (total, value) => total + Number(value || 0),
-    0
-  );
-}
-
-function getSavedSettings() {
-  const saved = currentRoom?.ng_card_settings;
-
-  if (!saved || typeof saved !== "object") {
-    return {...CARD_DEFAULTS};
-  }
-
-  const result = {};
-
-  CARD_NAMES.forEach(name => {
-    const value = Number(saved[name]);
-
-    result[name] =
-      Number.isInteger(value) && value >= 0 && value <= 2
-        ? value
-        : CARD_DEFAULTS[name];
-  });
-
-  return result;
-}
-
-// ============================================
-// ログイン
-// ============================================
-
-async function initialize() {
-  try {
-    $("connectionStatus").textContent = "接続中...";
-
-    let result = await client.auth.getSession();
-
-    if (result.error) throw result.error;
-
-    if (!result.data.session) {
-      result = await client.auth.signInAnonymously();
-
-      if (result.error) throw result.error;
-    }
-
-    const sessionResult = await client.auth.getSession();
-
-    if (sessionResult.error) throw sessionResult.error;
-
-    currentUser = sessionResult.data.session?.user;
-
-    if (!currentUser) {
-      throw new Error("ログイン情報を取得できませんでした");
-    }
-
-    $("connectionStatus").textContent = "オンライン";
-
-    message("接続準備完了");
-
-  } catch (error) {
-    console.error(error);
-
-    $("connectionStatus").textContent = "接続エラー";
-
-    message("ログインエラー：" + error.message);
-  }
-}
-
-async function waitForLogin() {
-  if (!currentUser) {
-    await initialize();
-  }
-
-  if (!currentUser) {
-    throw new Error(
-      "ログインできません。ページを再読み込みしてください。"
-    );
-  }
-}
-
-// ============================================
-// 入力確認
-// ============================================
-
-function getName() {
-  const name = $("name").value.trim();
-
-  if (!name) {
-    notify("プレイヤー名を入力してください");
-    return null;
-  }
-
-  return name;
-}
-
-// ============================================
-// 部屋作成
-// ============================================
-
-async function createRoom() {
-  if (busy) return;
-
-  const name = getName();
-
-  if (!name) return;
-
-  busy = true;
-
-  $("createButton").disabled = true;
-
-  try {
-    await waitForLogin();
-
-    const {data, error} = await client.rpc(
-      "create_game_room",
-      {
-        p_capacity: Number($("capacity").value),
-        p_name: name,
-        p_exchange_enabled: $("exchangeEnabled").checked
-      }
-    );
-
-    if (error) throw error;
-
-    await enterRoom(data);
-
-  } catch (error) {
-    console.error(error);
-
-    notify("部屋を作れませんでした：" + error.message);
-
-  } finally {
-    busy = false;
-    $("createButton").disabled = false;
-  }
-}
-
-// ============================================
-// 部屋参加
-// ============================================
-
-async function joinRoom() {
-  if (busy) return;
-
-  const name = getName();
-
-  if (!name) return;
-
-  const code = $("joinCode").value.trim();
-
-  if (!/^\d{6}$/.test(code)) {
-    notify("6桁のルーム番号を入力してください");
-    return;
-  }
-
-  busy = true;
-
-  $("joinButton").disabled = true;
-
-  try {
-    await waitForLogin();
-
-    const {error} = await client.rpc(
-      "join_game_room",
-      {
-        p_code: code,
-        p_name: name
-      }
-    );
-
-    if (error) throw error;
-
-    await enterRoom(code);
-
-  } catch (error) {
-    console.error(error);
-
-    notify("参加できませんでした：" + error.message);
-
-  } finally {
-    busy = false;
-    $("joinButton").disabled = false;
-  }
-}
-
-// ============================================
-// ルーム入室
-// ============================================
-
-async function enterRoom(code) {
-  currentCode = String(code);
-
-  settingsDirty = false;
-  lastRenderedSettings = "";
-
-  editingSettings = {...CARD_DEFAULTS};
-
-  $("loginPanel").hidden = true;
-  $("gamePanel").hidden = false;
-
-  $("roomCode").textContent = currentCode;
-
+async function enterRoom(code,reconnect=false){
+  currentCode=String(code);sessionStorage.setItem("indianMahjongRoom",currentCode);
+  settingsDirty=false;chanceDirty=false;lastSettingsKey="";lastChanceKey="";
+  $("loginPanel").hidden=true;$("gamePanel").hidden=false;$("roomCode").textContent=currentCode;
   await refreshRoom();
-
-  if (refreshTimer) {
-    clearInterval(refreshTimer);
-  }
-
-  refreshTimer = setInterval(refreshRoom, 2500);
-
-  notify("ルームに参加しました");
+  if(refreshTimer)clearInterval(refreshTimer);
+  refreshTimer=setInterval(refreshRoom,2500);
+  if(reconnect)notify("前回のルームに再接続しました");
+}
+async function refreshRoom(){
+  if(!currentCode||refreshing)return;refreshing=true;
+  try{
+    const {data,error}=await client.rpc("get_game_state",{p_code:currentCode});if(error)throw error;
+    if(!data?.room)throw new Error("ルーム情報がありません");
+    currentRoom=data.room;players=data.players||[];cards=data.cards||[];latestResult=data.latest_result||null;events=data.events||[];
+    if(!players.some(p=>p.user_id===currentUser.id)){leaveLocal("ルームから退出しています");return;}
+    render();announceEvents();
+  }catch(e){console.error(e);message("通信エラー："+e.message);$("connectionStatus").textContent="再接続中…";}
+  finally{refreshing=false;}
+}
+function announceEvents(){
+  const e=events[0];if(!e)return;
+  const stamp=e.event_type+":"+e.created_at;
+  if(lastEventId&&lastEventId!==stamp&&e.event_type==="host_transferred")notify("ホストが"+(e.payload?.new_host||"別のプレイヤー")+"に移譲されました");
+  if(lastEventId&&lastEventId!==stamp&&e.event_type==="ng_card_exchanged")notify((e.payload?.player_name||"プレイヤー")+"がNGカードを交換しました");
+  lastEventId=stamp;
 }
 
-// ============================================
-// ルーム情報更新
-// ============================================
-
-async function refreshRoom() {
-  if (!currentCode || refreshing) return;
-
-  refreshing = true;
-
-  try {
-    const roomResult = await client
-      .from("rooms")
-      .select("*")
-      .eq("room_code", currentCode)
-      .single();
-
-    if (roomResult.error) throw roomResult.error;
-
-    currentRoom = roomResult.data;
-
-    const playerResult = await client
-      .from("players")
-      .select("*")
-      .eq("room_id", currentRoom.id)
-      .order("seat");
-
-    if (playerResult.error) throw playerResult.error;
-
-    players = playerResult.data;
-
-    const cardResult = await client
-      .from("private_cards")
-      .select("player_id,card_name")
-      .eq("room_id", currentRoom.id);
-
-    if (cardResult.error) throw cardResult.error;
-
-    cards = cardResult.data;
-
-    render();
-
-  } catch (error) {
-    console.error(error);
-
-    message("更新エラー：" + error.message);
-
-  } finally {
-    refreshing = false;
-  }
+function renderNgSettings(){
+  const host=isHost(),canEdit=host&&(!isDealt()||isRevealed());
+  $("ngSettings").hidden=!host;
+  if(!host){renderNgDisplay(savedCards());return;}
+  const saved=savedCards(),key=JSON.stringify(saved);
+  if(!settingsDirty&&key!==lastSettingsKey){
+    editingSettings={...saved};lastSettingsKey=key;
+    $("ngEditor").innerHTML=CARD_NAMES.map(n=>`<div class="ng-item">${esc(n)}<select data-card="${esc(n)}" class="card-count-select" ${canEdit?"":"disabled"}><option value="0" ${editingSettings[n]===0?"selected":""}>0枚</option><option value="1" ${editingSettings[n]===1?"selected":""}>1枚</option><option value="2" ${editingSettings[n]===2?"selected":""}>2枚</option></select></div>`).join("");
+    $("ngEditor").querySelectorAll("select").forEach(s=>s.addEventListener("change",()=>{editingSettings[s.dataset.card]=Number(s.value);settingsDirty=true;updateSettingsTotal();renderNgDisplay(editingSettings);}));
+  }else $("ngEditor").querySelectorAll("select").forEach(s=>s.disabled=!canEdit);
+  $("saveSettingsButton").hidden=!canEdit;
+  $("saveSettingsButton").disabled=!canEdit||!settingsDirty||countCards(editingSettings)<players.length;
+  $("settingMessage").textContent=!canEdit?"対局中は設定を変更できません":settingsDirty?"未保存の変更があります":"設定は保存されています";
+  updateSettingsTotal();renderNgDisplay(settingsDirty?editingSettings:saved);
 }
-
-// ============================================
-// NGカード設定の表示
-// ============================================
-
-function renderNgSettings() {
-  const host = isHost();
-  const dealt = isDealt();
-  const revealed = isRevealed();
-
-  const canEdit = host && (!dealt || revealed);
-
-  $("ngSettings").hidden = !host;
-  $("hostLabel").hidden = !host;
-
-  if (!host) {
-    renderNgDisplay(getSavedSettings());
-    return;
-  }
-
-  const saved = getSavedSettings();
-  const savedKey = JSON.stringify(saved);
-
-  if (!settingsDirty && savedKey !== lastRenderedSettings) {
-    editingSettings = {...saved};
-    lastRenderedSettings = savedKey;
-
-    $("ngEditor").innerHTML = CARD_NAMES.map(name => `
-      <div class="ng-item">
-        ${escapeHtml(name)}
-        <select
-          data-card="${escapeHtml(name)}"
-          class="card-count-select"
-          ${canEdit ? "" : "disabled"}
-        >
-          <option value="0" ${editingSettings[name] === 0 ? "selected" : ""}>0枚</option>
-          <option value="1" ${editingSettings[name] === 1 ? "selected" : ""}>1枚</option>
-          <option value="2" ${editingSettings[name] === 2 ? "selected" : ""}>2枚</option>
-        </select>
-      </div>
-    `).join("");
-
-    $("ngEditor").querySelectorAll("select").forEach(select => {
-      select.addEventListener("change", () => {
-        changeCardCount(select);
-      });
-    });
-  } else {
-    $("ngEditor").querySelectorAll("select").forEach(select => {
-      select.disabled = !canEdit;
-    });
-  }
-
-  $("saveSettingsButton").hidden = !canEdit;
-
-  $("saveSettingsButton").disabled =
-    !canEdit ||
-    !settingsDirty ||
-    countCards(editingSettings) < getMinimumCards();
-
-  $("settingMessage").textContent = !canEdit
-    ? "対局中は設定を変更できません"
-    : settingsDirty
-      ? "変更内容が保存されていません"
-      : "設定は保存されています";
-
-  updateSettingsTotal();
-
-  renderNgDisplay(
-    settingsDirty ? editingSettings : saved
-  );
+function updateSettingsTotal(){
+  const total=countCards(editingSettings),minimum=Number(currentRoom?.capacity||4),valid=total>=minimum;
+  $("totalCount").textContent=total+"枚";$("totalCount").style.color=valid?"#e9c878":"#ff8880";
+  $("minimumCount").textContent="最低"+minimum+"枚必要です。"+(valid?"":"あと"+(minimum-total)+"枚必要です。");
+  $("saveSettingsButton").disabled=!valid||!settingsDirty||!isHost()||(isDealt()&&!isRevealed());
 }
-
-// ============================================
-// NGカード枚数変更
-// ============================================
-
-function changeCardCount(select) {
-  if (!isHost()) return;
-
-  if (isDealt() && !isRevealed()) return;
-
-  const name = select.dataset.card;
-  const value = Number(select.value);
-
-  if (!CARD_NAMES.includes(name)) return;
-
-  if (!Number.isInteger(value) || value < 0 || value > 2) {
-    return;
-  }
-
-  editingSettings[name] = value;
-
-  settingsDirty = true;
-
-  updateSettingsTotal();
-
-  renderNgDisplay(editingSettings);
+function renderNgDisplay(settings){
+  $("ngDisplay").innerHTML=CARD_NAMES.map(n=>`<div class="ng-item">${esc(n)}<small class="ng-count">${Number(settings[n]||0)}枚</small></div>`).join("");
+  $("ngNote").textContent="設定合計："+countCards(settings)+"枚。配布時は各プレイヤーに重複なしで1枚ずつ配ります。";
 }
-
-// ============================================
-// 設定合計表示
-// ============================================
-
-function updateSettingsTotal() {
-  const total = countCards(editingSettings);
-  const minimum = getMinimumCards();
-  const valid = total >= minimum;
-
-  $("totalCount").textContent = total + "枚";
-
-  $("totalCount").style.color =
-    valid ? "#e9c878" : "#ff8880";
-
-  $("minimumCount").textContent =
-    minimum + "人対戦のため最低" + minimum +
-    "枚必要です。" +
-    (valid ? "" : " あと" + (minimum - total) + "枚必要です。");
-
-  $("saveSettingsButton").disabled =
-    !valid ||
-    !settingsDirty ||
-    !isHost() ||
-    (isDealt() && !isRevealed());
+async function saveCardSettings(){
+  if(busy||!isHost())return;if(isDealt()&&!isRevealed()){notify("対局中は変更できません");return;}
+  if(countCards(editingSettings)<Number(currentRoom.capacity)){notify("NGカード枚数が不足しています");return;}
+  busy=true;$("saveSettingsButton").disabled=true;
+  try{const {error}=await client.rpc("set_game_card_settings",{p_code:currentCode,p_settings:editingSettings});if(error)throw error;settingsDirty=false;lastSettingsKey=JSON.stringify(editingSettings);await refreshRoom();notify("NGカード設定を保存しました");}
+  catch(e){notify("設定保存エラー："+e.message);}finally{busy=false;render();}
 }
-
-// ============================================
-// NGカード一覧表示
-// ============================================
-
-function renderNgDisplay(settings) {
-  const entries = CARD_NAMES.filter(
-    name => Number(settings[name]) > 0
-  );
-
-  $("ngDisplay").innerHTML = entries.length
-    ? entries.map(name => `
-        <div class="ng-item">
-          ${escapeHtml(name)} ×${Number(settings[name])}
-        </div>
-      `).join("")
-    : '<div class="ng-item">カードが設定されていません</div>';
-
-  $("ngNote").textContent =
-    "合計" + countCards(settings) +
-    "枚から参加人数分をランダムに配布します。";
+function renderChanceSettings(){
+  const host=isHost(),canEdit=host&&(!isDealt()||isRevealed());
+  $("chanceSettings").hidden=!host;
+  if(!host)return;
+  const saved=savedChance(),key=JSON.stringify(saved);
+  if(!chanceDirty&&key!==lastChanceKey){
+    editingChance={...saved};lastChanceKey=key;
+    $("chanceEditor").innerHTML=CHANCE_CARDS.map(([n,d])=>`<label class="chance-option"><input type="checkbox" data-chance="${esc(n)}" ${editingChance[n]?"checked":""} ${canEdit?"":"disabled"}><span><strong>${esc(n)}</strong><small>${esc(d)}</small></span></label>`).join("");
+    $("chanceEditor").querySelectorAll("input").forEach(i=>i.addEventListener("change",()=>{editingChance[i.dataset.chance]=i.checked;chanceDirty=true;updateChanceCount();}));
+  }else $("chanceEditor").querySelectorAll("input").forEach(i=>i.disabled=!canEdit);
+  $("chanceEnabled").checked=currentRoom.chance_enabled===true;
+  $("chanceGlobalEnabled").checked=currentRoom.chance_global_effects_enabled===true;
+  $("chanceEnabled").disabled=!canEdit;$("chanceGlobalEnabled").disabled=!canEdit;
+  $("saveChanceButton").hidden=!canEdit;$("saveChanceButton").disabled=!canEdit||!chanceDirty;
+  updateChanceCount();
 }
-
-// ============================================
-// プレイヤー選択欄
-// ============================================
-
-function renderWinnerSelect() {
-  const select = $("winnerSelect");
-  const previous = select.value;
-
-  select.innerHTML =
-    '<option value="">選択してください</option>' +
-    players.map(player => `
-      <option value="${escapeHtml(player.id)}">
-        ${escapeHtml(player.display_name)}
-      </option>
-    `).join("");
-
-  if (players.some(p => p.id === previous)) {
-    select.value = previous;
-  }
+function updateChanceCount(){const n=Object.values(editingChance).filter(Boolean).length;$("chanceCount").textContent=n+"/13種類";$("saveChanceButton").disabled=n<6||!chanceDirty||!isHost()||(isDealt()&&!isRevealed());$("chanceMinimum").textContent=n<6?"最低6種類をONにしてください":"最低6種類の条件を満たしています";}
+async function saveChanceSettings(){
+  if(busy||!isHost())return;if(Object.values(editingChance).filter(Boolean).length<6){notify("チャンスカードは最低6種類必要です");return;}
+  busy=true;
+  try{const {error}=await client.rpc("set_game_chance_settings",{p_code:currentCode,p_enabled:$("chanceEnabled").checked,p_global_enabled:$("chanceGlobalEnabled").checked,p_cards:editingChance,p_probabilities:{大当たり:8,中当たり:41,小当たり:41,ハズレ:10}});if(error)throw error;chanceDirty=false;lastChanceKey=JSON.stringify(editingChance);await refreshRoom();notify("チャンスカード設定を保存しました");}
+  catch(e){notify("チャンスカード設定エラー："+e.message);}finally{busy=false;render();}
 }
-
-// ============================================
-// 結果入力画面
-// ============================================
-
-function renderResultForm() {
-  const show = isHost() && isDealt() && !isRevealed();
-
-  $("resultPanel").hidden = !show;
-
-  if (!show) return;
-
-  renderWinnerSelect();
-
-  const type = $("resultType").value;
-
-  $("winnerGroup").hidden = type === "draw";
-  $("tenpaiGroup").hidden = type !== "draw";
-
-  if (type === "ng") {
-    $("resultPreview").textContent =
-      "NG和了：和了は成立しますが、親・局・本場は維持されます。";
-  } else if (type === "normal") {
-    $("resultPreview").textContent =
-      "通常和了：親子に応じて連荘または親交代を行います。";
-  } else {
-    $("resultPreview").textContent =
-      "流局：親のテンパイ状況によって連荘・親交代を判定します。";
-  }
+function renderWinnerSelect(){
+  const s=$("winnerSelect"),prev=s.value;
+  s.innerHTML='<option value="">選択してください</option>'+players.map(p=>`<option value="${esc(p.id)}">${esc(p.display_name)}</option>`).join("");
+  if(players.some(p=>p.id===prev))s.value=prev;
 }
-
-// ============================================
-// NGカード設定保存
-// ============================================
-
-async function saveCardSettings() {
-  if (busy || !isHost()) return;
-
-  if (isDealt() && !isRevealed()) {
-    notify("対局中は設定を変更できません");
-    return;
-  }
-
-  const total = countCards(editingSettings);
-
-  if (total < getMinimumCards()) {
-    notify("NGカードの枚数が不足しています");
-    return;
-  }
-
-  busy = true;
-  $("saveSettingsButton").disabled = true;
-
-  try {
-    const settings = {};
-
-    CARD_NAMES.forEach(name => {
-      settings[name] = Number(editingSettings[name]);
-    });
-
-    const {error} = await client.rpc(
-      "set_game_card_settings",
-      {
-        p_code: currentCode,
-        p_settings: settings
-      }
-    );
-
-    if (error) throw error;
-
-    settingsDirty = false;
-    lastRenderedSettings = JSON.stringify(settings);
-
-    notify("NGカード設定を保存しました");
-
-    await refreshRoom();
-
-  } catch (error) {
-    console.error(error);
-    notify("保存エラー：" + error.message);
-
-  } finally {
-    busy = false;
-    renderNgSettings();
-  }
+function renderResultForm(){
+  const show=isHost()&&isDealt()&&!isRevealed()&&!currentRoom.half_finished;
+  $("resultPanel").hidden=!show;if(!show)return;renderWinnerSelect();
+  const t=$("resultType").value;$("winnerGroup").hidden=t==="draw";$("tenpaiGroup").hidden=t!=="draw";
+  $("resultPreview").textContent=t==="ng"?"NG和了：支払い対象を確認します。親は交代せず、次局へ進みます。":t==="normal"?"通常和了：親の和了なら連荘、それ以外は親交代します。":"流局：親のテンパイなら連荘、ノーテンなら親交代します。";
 }
-
-// ============================================
-// NGカード配布
-// ============================================
-
-async function dealCards() {
-  if (busy) return;
-
-  if (!isHost()) {
-    notify("ホストのみ配布できます");
-    return;
-  }
-
-  if (players.length !== getCapacity()) {
-    notify("全員の参加を待ってください");
-    return;
-  }
-
-  if (settingsDirty) {
-    notify("先にNGカード設定を保存してください");
-    return;
-  }
-
-  if (currentRoom.half_finished) {
-    notify("半荘が終了しています");
-    return;
-  }
-
-  busy = true;
-  $("dealButton").disabled = true;
-
-  try {
-    const {error} = await client.rpc(
-      "deal_game_cards",
-      {
-        p_code: currentCode
-      }
-    );
-
-    if (error) throw error;
-
-    await refreshRoom();
-
-    notify("NGカードを配布しました");
-
-  } catch (error) {
-    console.error(error);
-    notify("配布エラー：" + error.message);
-
-  } finally {
-    busy = false;
-    await refreshRoom();
-  }
+async function dealCards(){
+  if(busy||!isHost())return;if(players.length!==Number(currentRoom.capacity)){notify("全員の参加を待ってください");return;}
+  if(settingsDirty||chanceDirty){notify("設定を保存してから開始してください");return;}
+  if(currentRoom.half_finished){notify("このゲームは終了しています");return;}
+  busy=true;$("dealButton").disabled=true;
+  try{const {error}=await client.rpc("deal_game_cards",{p_code:currentCode});if(error)throw error;await refreshRoom();notify("NGカードを配布しました");}
+  catch(e){notify("配布エラー："+e.message);}finally{busy=false;await refreshRoom();}
 }
-
-// ============================================
-// NGカード交換
-// ============================================
-
-async function exchangeCard() {
-  if (busy) return;
-
-  const me = getMyPlayer();
-
-  if (!me) return;
-
-  if (!currentRoom.exchange_enabled) {
-    notify("この半荘では交換できません");
-    return;
-  }
-
-  if (!isDealt() || isRevealed()) {
-    notify("対局中のみ交換できます");
-    return;
-  }
-
-  if (me.exchange_used) {
-    notify("この半荘の交換権は使用済みです");
-    return;
-  }
-
-  const ok = confirm(
-    "NGカードを交換しますか？\n\n" +
-    "未使用カードからランダムに交換されます。\n" +
-    "交換は1半荘につき1回です。"
-  );
-
-  if (!ok) return;
-
-  busy = true;
-  $("exchangeButton").disabled = true;
-
-  try {
-    const {error} = await client.rpc(
-      "exchange_game_card",
-      {
-        p_code: currentCode
-      }
-    );
-
-    if (error) throw error;
-
-    await refreshRoom();
-
-    notify("NGカードを交換しました");
-
-  } catch (error) {
-    console.error(error);
-    notify("交換できませんでした：" + error.message);
-
-  } finally {
-    busy = false;
-    await refreshRoom();
-  }
+async function exchangeCard(){
+  const p=me();if(busy||!p)return;if(!currentRoom.exchange_enabled){notify("交換機能はOFFです");return;}
+  if(!isDealt()||isRevealed()||currentRoom.half_finished){notify("現在は交換できません");return;}
+  if(p.exchange_used){notify("交換権は使用済みです");return;}
+  if(!confirm("NGカードを1枚交換しますか？\n交換後のカードもご本人には表示されません。\n交換は1ゲームにつき1回で、取り消せません。"))return;
+  busy=true;$("exchangeButton").disabled=true;
+  try{const {error}=await client.rpc("exchange_game_card",{p_code:currentCode});if(error)throw error;await refreshRoom();notify("NGカードを交換しました");}
+  catch(e){notify("交換できません："+e.message);}finally{busy=false;await refreshRoom();}
 }
-
-// ============================================
-// 結果入力欄の変更
-// ============================================
-
-function onResultTypeChange() {
-  renderResultForm();
+async function submitResult(){
+  if(busy||!isHost())return;const type=$("resultType").value;
+  let winner=null,tenpai=null;
+  if(type==="normal"||type==="ng"){winner=$("winnerSelect").value;if(!winner){notify("和了者を選択してください");return;}}
+  if(type==="draw")tenpai=$("dealerTenpai").value==="true";
+  if(!confirm((type==="normal"?"通常和了":type==="ng"?"NG和了":"流局")+"で結果を確定しますか？"))return;
+  busy=true;$("submitResultButton").disabled=true;
+  try{const {error}=await client.rpc("record_game_result",{p_code:currentCode,p_result_type:type,p_winner_id:winner,p_dealer_tenpai:tenpai});if(error)throw error;await refreshRoom();notify("結果を保存しました。全員で確認してください。");}
+  catch(e){notify("結果登録エラー："+e.message);}finally{busy=false;await refreshRoom();}
 }
-
-// ============================================
-// 局の結果確定
-// ============================================
-
-async function submitResult() {
-  if (busy) return;
-
-  if (!isHost()) {
-    notify("ホストのみ結果を登録できます");
-    return;
-  }
-
-  if (!isDealt() || isRevealed()) {
-    notify("現在の局は結果を登録できません");
-    return;
-  }
-
-  const type = $("resultType").value;
-
-  let winnerId = null;
-  let dealerTenpai = null;
-
-  if (type === "normal" || type === "ng") {
-    winnerId = $("winnerSelect").value;
-
-    if (!winnerId) {
-      notify("和了者を選択してください");
-      return;
-    }
-
-    if (!players.some(p => p.id === winnerId)) {
-      notify("和了者が正しくありません");
-      return;
-    }
-  }
-
-  if (type === "draw") {
-    dealerTenpai = $("dealerTenpai").value === "true";
-  }
-
-  const descriptions = {
-    normal: "通常和了",
-    ng: "NG和了（2倍払い）",
-    draw: "流局"
-  };
-
-  const ok = confirm(
-    descriptions[type] + "で結果を確定しますか？"
-  );
-
-  if (!ok) return;
-
-  busy = true;
-  $("submitResultButton").disabled = true;
-
-  try {
-    const {error} = await client.rpc(
-      "record_game_result",
-      {
-        p_code: currentCode,
-        p_result_type: type,
-        p_winner_id: winnerId,
-        p_dealer_tenpai: dealerTenpai
-      }
-    );
-
-    if (error) throw error;
-
-    await refreshRoom();
-
-    if (type === "ng") {
-      notify(
-        "NG和了！親・局・本場を維持します"
-      );
-    } else {
-      notify("局の結果を登録しました");
-    }
-
-  } catch (error) {
-    console.error(error);
-    notify("結果登録エラー：" + error.message);
-
-  } finally {
-    busy = false;
-    await refreshRoom();
-  }
+async function nextRound(){
+  if(busy||!isHost())return;if(!isRevealed()){notify("先に結果を確定してください");return;}
+  if(!confirm("結果を確認しました。次局のNGカードを配布しますか？"))return;
+  busy=true;$("nextRoundButton").disabled=true;
+  try{const {error}=await client.rpc("advance_game_round",{p_code:currentCode});if(error)throw error;
+    const state=await client.rpc("get_game_state",{p_code:currentCode});if(state.error)throw state.error;
+    if(state.data.room.half_finished){await refreshRoom();notify("対局終了です。");}
+    else{const d=await client.rpc("deal_game_cards",{p_code:currentCode});if(d.error)throw d.error;await refreshRoom();notify("次局を開始しました");}
+  }catch(e){notify("次局への進行エラー："+e.message);await refreshRoom();}
+  finally{busy=false;await refreshRoom();}
 }
-
-// ============================================
-// 半荘終了・次の半荘
-// ============================================
-
-async function finishHalf() {
-  if (busy) return;
-
-  if (!isHost()) {
-    notify("ホストのみ操作できます");
-    return;
-  }
-
-  if (!currentRoom.half_finished) {
-    notify("まだ半荘は終了していません");
-    return;
-  }
-
-  const ok = confirm(
-    "現在の半荘を終了します。\n\n" +
-    "次の半荘は東1局から開始します。\n" +
-    "NGカード交換権もリセットされます。\n\n" +
-    "次の半荘へ進みますか？"
-  );
-
-  if (!ok) return;
-
-  busy = true;
-  $("finishHalfButton").disabled = true;
-
-  try {
-    const {error} = await client.rpc(
-      "finish_game_half",
-      {
-        p_code: currentCode
-      }
-    );
-
-    if (error) throw error;
-
-    settingsDirty = false;
-    lastRenderedSettings = "";
-
-    await refreshRoom();
-
-    notify("次の半荘を開始できます");
-
-  } catch (error) {
-    console.error(error);
-    notify("半荘終了エラー：" + error.message);
-
-  } finally {
-    busy = false;
-    await refreshRoom();
-  }
+async function finishHalf(){
+  if(busy||!isHost()||!currentRoom.half_finished)return;
+  if(!confirm("このゲームを終了します。次のゲームを始める準備をしますか？"))return;
+  busy=true;
+  try{const {error}=await client.rpc("finish_game_half",{p_code:currentCode});if(error)throw error;settingsDirty=false;chanceDirty=false;lastSettingsKey="";lastChanceKey="";await refreshRoom();notify("次のゲームを開始できます");}
+  catch(e){notify("終了処理エラー："+e.message);}finally{busy=false;await refreshRoom();}
 }
-
-// ============================================
-// 自分のカード表示
-// ============================================
-
-function renderMyCard() {
-  const card = getMyCard();
-
-  const element = $("myCard");
-  const name = $("myCardName");
-  const description = $("myCardDescription");
-
-  if (!isDealt()) {
-    element.classList.add("hidden-card");
-    name.textContent = "？？？";
-    description.textContent = "カード配布待ち";
-    return;
-  }
-
-  if (!isRevealed()) {
-    element.classList.add("hidden-card");
-    name.textContent = "？？？";
-    description.textContent = "自分のNGカードは非公開です";
-    return;
-  }
-
-  element.classList.remove("hidden-card");
-
-  name.textContent = card
-    ? card.card_name
-    : "カード情報なし";
-
-  description.textContent = "公開されたNGカード";
+function renderMyCard(){
+  const el=$("myCard"),title=$("myCardName"),desc=$("myCardDescription");
+  if(!isDealt()||!isRevealed()){el.classList.add("hidden-card");title.textContent="？？？";desc.textContent=isDealt()?"自分のNGカードは非公開です":"カード配布待ち";return;}
+  el.classList.remove("hidden-card");const c=cards.find(c=>c.player_id===me()?.id);title.textContent=c?.card_name||"カード情報なし";desc.textContent="結果確認中：公開されたNGカード";
 }
-
-// ============================================
-// NGカード交換画面
-// ============================================
-
-function renderExchange() {
-  const me = getMyPlayer();
-
-  const enabled =
-    currentRoom.exchange_enabled === true;
-
-  const show =
-    enabled &&
-    isDealt() &&
-    !isRevealed();
-
-  $("exchangeArea").hidden = !show;
-
-  if (!show) return;
-
-  $("exchangeButton").hidden = !!me?.exchange_used;
-
-  $("exchangeButton").disabled =
-    busy || !me || !!me.exchange_used;
-
-  if (me?.exchange_used) {
-    $("exchangeMessage").textContent =
-      "この半荘の交換権は使用済みです";
-  } else {
-    $("exchangeMessage").textContent =
-      "この半荘で1回だけ未使用カードと交換できます";
-  }
-}
-
-// ============================================
-// プレイヤー表示
-// ============================================
-
-function renderPlayers() {
-  $("players").innerHTML = players.map(player => {
-    const own =
-      player.user_id === currentUser.id;
-
-    const dealer =
-      Number(currentRoom.dealer_seat) ===
-      Number(player.seat);
-
-    const card = cards.find(
-      c => c.player_id === player.id
-    );
-
-    let cardText = "配布待ち";
-    let hidden = false;
-
-    if (isDealt() && !isRevealed()) {
-      if (own) {
-        cardText = "？？？";
-        hidden = true;
-      } else {
-        cardText = card
-          ? escapeHtml(card.card_name)
-          : "非公開";
-      }
-    } else if (isDealt() && isRevealed()) {
-      cardText = card
-        ? escapeHtml(card.card_name)
-        : "カード情報なし";
-    }
-
-    return `
-      <div class="player-card">
-        <div class="player-name">
-          ${escapeHtml(player.display_name)}
-        </div>
-
-        <div class="player-role">
-          ${own ? "あなた" : ""}
-          ${dealer ? "　親" : ""}
-          ${player.seat === 1 ? "　ホスト" : ""}
-        </div>
-
-        <div class="card-value ${hidden ? "hidden-card" : ""}">
-          ${cardText}
-        </div>
-
-        ${
-          currentRoom.exchange_enabled && isDealt()
-            ? `<div class="player-role">
-                ${player.exchange_used ? "交換済み" : "交換権あり"}
-              </div>`
-            : ""
-        }
-      </div>
-    `;
+function renderPlayers(){
+  $("players").innerHTML=players.map(p=>{
+    const own=p.user_id===currentUser.id,dealerSeat=Number(p.seat)===Number(currentRoom.dealer_seat),card=cards.find(c=>c.player_id===p.id);
+    const cardText=!isDealt()?"配布待ち":!isRevealed()?(own?"？？？":card?.card_name||"未配布"):card?.card_name||"カード情報なし";
+    return `<div class="player-card"><div class="player-name">${esc(p.display_name)}</div><div class="player-role">${own?"あなた":""}${dealerSeat?"　親":""}${Number(p.seat)===1?"　ホスト":""}</div><div class="card-value ${own&&!isRevealed()?"hidden-card":""}">${esc(cardText)}</div><div class="player-role">${currentRoom.exchange_enabled&&isDealt()?(p.exchange_used?"交換済み":"交換権あり"):""}</div></div>`;
   }).join("");
 }
-
-// ============================================
-// 対局状況表示
-// ============================================
-
-function renderRound() {
-  const wind = currentRoom.wind || "東";
-  const hand = Number(currentRoom.hand_no || 1);
-
-  $("round").textContent =
-    wind + hand + "局";
-
-  $("honba").textContent =
-    Number(currentRoom.honba || 0) + "本場";
-
-  const dealer = players.find(
-    p => Number(p.seat) === Number(currentRoom.dealer_seat)
-  );
-
-  $("dealerName").textContent =
-    dealer?.display_name || "未設定";
-
-  $("halfNumber").textContent =
-    "第" + Number(currentRoom.half_no || 1) + "半荘";
-
-  $("exchangeStatus").textContent =
-    currentRoom.exchange_enabled ? "ON" : "OFF";
-
-  $("gameState").textContent =
-    currentRoom.half_finished
-      ? "半荘終了"
-      : isRevealed()
-        ? "結果確認"
-        : isDealt()
-          ? "対局中"
-          : "配布待ち";
+function renderLatestResult(){
+  const show=isDealt()&&isRevealed();$("resultSummary").hidden=!show;$("nextRoundArea").hidden=!show||currentRoom.half_finished;
+  if(!show)return;
+  const r=latestResult;if(!r){$("resultSummaryContent").textContent="結果情報を取得できません";return;}
+  const winner=players.find(p=>p.id===r.winner_player_id);
+  const type=r.result_type==="normal"?"通常和了":r.result_type==="ng"?"NG和了":"流局";
+  const names=(r.ng_cards||[]).map(c=>{const p=players.find(x=>x.id===c.player_id);return (p?.display_name||"退室者")+"："+c.card_name;});
+  $("resultSummaryContent").innerHTML=`<p><strong>${type}</strong>${winner?" — 和了者："+esc(winner.display_name):""}</p><p>NGカード答え合わせ</p><ul>${names.map(n=>"<li>"+esc(n)+"</li>").join("")}</ul><p class="help-text">支払い金額はチャンスカードの具体的な効果量が確定してから表示します。現段階ではアプリが通常の麻雀点数を計算することはありません。</p>`;
+  $("nextRoundButton").disabled=busy||!isHost();
+  $("nextRoundButton").textContent=isHost()?"確認完了・次局へ進む":"ホストの次局開始を待っています";
 }
-
-// ============================================
-// 操作ボタン表示
-// ============================================
-
-function renderActions() {
-  const host = isHost();
-
-  const full =
-    players.length === getCapacity();
-
-  const halfFinished =
-    currentRoom.half_finished === true;
-
-  const canDeal =
-    host &&
-    full &&
-    !halfFinished &&
-    (!isDealt() || isRevealed());
-
-  $("dealButton").hidden = !canDeal;
-
-  // 結果登録がカード公開を兼ねる
-  $("revealButton").hidden = true;
-
-  $("hostDealPanel").hidden =
-    !host || (!canDeal && !isDealt());
-
-  $("halfFinishArea").hidden =
-    !host || !halfFinished;
-
-  $("finishHalfButton").disabled = busy;
-  $("dealButton").disabled = busy;
-
-  if (halfFinished) {
-    message("半荘終了！ホストが次の半荘へ進めます。");
-  } else if (!full) {
-    message(
-      "あと" + (getCapacity() - players.length) +
-      "人の参加を待っています"
-    );
-  } else if (!isDealt()) {
-    message("全員集合！ホストがNGカードを配布できます。");
-  } else if (isRevealed()) {
-    message(
-      "結果公開済み。ホストは次の局のカードを配布できます。"
-    );
-  } else {
-    message("対局中！自分のNG役に注意しましょう。");
-  }
+function render(){
+  if(!currentRoom||!currentUser)return;
+  $("playerCount").textContent=players.length+" / "+currentRoom.capacity+"人";
+  $("hostLabel").textContent=players.find(p=>Number(p.seat)===1)?.display_name||"未設定";
+  $("hostLabel").parentElement.hidden=false;
+  $("round").textContent=roundLabel();$("honba").textContent=Number(currentRoom.honba||0)+"本場";
+  $("dealerName").textContent=dealer()?.display_name||"未設定";
+  $("halfNumber").textContent="第"+currentRoom.half_no+"ゲーム";
+  $("exchangeStatus").textContent=currentRoom.exchange_enabled?"ON":"OFF";
+  $("gameState").textContent=currentRoom.half_finished?"ゲーム終了":isRevealed()?"結果確認":isDealt()?"対局中":"開始待ち";
+  $("connectionStatus").textContent="オンライン";
+  renderNgSettings();renderChanceSettings();renderMyCard();renderPlayers();renderResultForm();renderLatestResult();
+  const host=isHost(),full=players.length===Number(currentRoom.capacity),finished=currentRoom.half_finished;
+  const canDeal=host&&full&&!finished&&(!isDealt()||isRevealed());
+  $("hostDealPanel").hidden=!host||(!canDeal&&!finished);
+  $("dealButton").hidden=!canDeal;$("dealButton").disabled=busy;
+  $("dealButton").textContent=isDealt()?"次局のNGカードを配布":"対局開始・NGカード配布";
+  $("halfFinishArea").hidden=!host||!finished;
+  $("finishHalfButton").disabled=busy;
+  $("exchangeArea").hidden=!currentRoom.exchange_enabled||!isDealt()||isRevealed()||finished;
+  const p=me();$("exchangeButton").hidden=!!p?.exchange_used;$("exchangeButton").disabled=busy||!p||!!p?.exchange_used;
+  $("exchangeMessage").textContent=p?.exchange_used?"このゲームの交換権は使用済みです":"このゲームで1回、対局中いつでも交換できます";
+  if(finished)message("このゲームは終了しました。ホストが次のゲームへ進めます。");
+  else if(players.length<Number(currentRoom.capacity))message("あと"+(Number(currentRoom.capacity)-players.length)+"人の参加を待っています");
+  else if(!isDealt())message("全員集合。ホストが対局開始できます。");
+  else if(isRevealed())message("結果確認中。全員で確認後、ホストが次局へ進めます。");
+  else message("対局中です。ご自身のNGカードは表示されません。");
 }
-
-// ============================================
-// 全画面描画
-// ============================================
-
-function render() {
-  if (!currentRoom || !currentUser) return;
-
-  $("playerCount").textContent =
-    players.length + " / " + getCapacity() + "人";
-
-  renderRound();
-  renderNgSettings();
-  renderMyCard();
-  renderExchange();
-  renderPlayers();
-  renderResultForm();
-  renderActions();
+async function copyCode(){try{await navigator.clipboard.writeText(currentCode);notify("ルーム番号をコピーしました");}catch{notify("ルーム番号："+currentCode);}}
+async function leaveRoom(){
+  if(!currentCode)return;if(!confirm("ルームから退出しますか？"))return;
+  const code=currentCode;
+  try{const {error}=await client.rpc("leave_game_room",{p_code:code});if(error)throw error;}
+  catch(e){notify("退出エラー："+e.message);return;}
+  leaveLocal("ルームから退出しました");
 }
-
-// ============================================
-// ルーム番号コピー
-// ============================================
-
-async function copyCode() {
-  if (!currentCode) return;
-
-  try {
-    await navigator.clipboard.writeText(currentCode);
-    notify("ルーム番号をコピーしました");
-  } catch (error) {
-    notify("ルーム番号：" + currentCode);
-  }
+function leaveLocal(msg){
+  if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;sessionStorage.removeItem("indianMahjongRoom");
+  currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];
+  $("gamePanel").hidden=true;$("loginPanel").hidden=false;notify(msg);
 }
-
-// ============================================
-// トップ画面に戻る
-// ============================================
-
-function leaveRoom() {
-  if (refreshTimer) {
-    clearInterval(refreshTimer);
-    refreshTimer = null;
-  }
-
-  currentCode = null;
-  currentRoom = null;
-  players = [];
-  cards = [];
-
-  editingSettings = {...CARD_DEFAULTS};
-  settingsDirty = false;
-  lastRenderedSettings = "";
-
-  $("gamePanel").hidden = true;
-  $("loginPanel").hidden = false;
-
-  $("players").innerHTML = "";
-  $("ngEditor").innerHTML = "";
-  $("ngDisplay").innerHTML = "";
-
-  message("トップ画面");
-
-  notify("トップ画面に戻りました");
-}
-
-// ============================================
-// イベント設定
-// ============================================
-
-$("createButton").addEventListener(
-  "click", createRoom
-);
-
-$("joinButton").addEventListener(
-  "click", joinRoom
-);
-
-$("copyButton").addEventListener(
-  "click", copyCode
-);
-
-$("saveSettingsButton").addEventListener(
-  "click", saveCardSettings
-);
-
-$("dealButton").addEventListener(
-  "click", dealCards
-);
-
-$("exchangeButton").addEventListener(
-  "click", exchangeCard
-);
-
-$("resultType").addEventListener(
-  "change", onResultTypeChange
-);
-
-$("submitResultButton").addEventListener(
-  "click", submitResult
-);
-
-$("finishHalfButton").addEventListener(
-  "click", finishHalf
-);
-
-$("leaveButton").addEventListener(
-  "click", leaveRoom
-);
-
-// ============================================
-// 初期化
-// ============================================
-
+$("createButton").addEventListener("click",createRoom);
+$("joinButton").addEventListener("click",joinRoom);
+$("copyButton").addEventListener("click",copyCode);
+$("saveSettingsButton").addEventListener("click",saveCardSettings);
+$("saveChanceButton").addEventListener("click",saveChanceSettings);
+$("dealButton").addEventListener("click",dealCards);
+$("exchangeButton").addEventListener("click",exchangeCard);
+$("resultType").addEventListener("change",renderResultForm);
+$("submitResultButton").addEventListener("click",submitResult);
+$("nextRoundButton").addEventListener("click",nextRound);
+$("finishHalfButton").addEventListener("click",finishHalf);
+$("leaveButton").addEventListener("click",leaveRoom);
 initialize();
