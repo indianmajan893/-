@@ -39,3 +39,5 @@ jobs:
           echo "$response" | jq -e '.status == "started"'
 
 # Retry after registering the JRA odds source.
+
+# Retry with JRA accessD CNAME extraction from result-page actions.
