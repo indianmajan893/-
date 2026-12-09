@@ -303,7 +303,7 @@ function render(){
   $("exchangeStatus").textContent=currentRoom.exchange_enabled?"ON":"OFF";
   $("gameState").textContent=currentRoom.half_finished?"ゲーム終了":isRevealed()?"結果確認":isDealt()?"対局中":"開始待ち";
   $("connectionStatus").textContent="オンライン";
-  renderNgSettings();renderChanceSettings();renderMyCard();renderPlayers();renderResultForm();renderLatestResult();
+  renderNgSettings();renderChanceSettings();renderPlayers();renderResultForm();renderLatestResult();
   const host=isHost(),full=players.length===Number(currentRoom.capacity),finished=currentRoom.half_finished;
   const canDeal=host&&full&&!finished&&!isDealt();
   $("hostDealPanel").hidden=!host||(!canDeal&&!finished);
