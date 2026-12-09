@@ -158,6 +158,7 @@ def parse_row(cols, confidence, page, doc_name):
     name = normalize_japanese_name(name_raw.replace("\n", " "))
     name = re.sub(r"^[外地]\s*", "", name)
     name = re.sub(r"^[\W_]+|[\W_]+$", "", name)
+    name = "".join(re.findall(r"[\u3040-\u30ff\u3400-\u9fffー・々〆ヵヶ]", name))
     if len(name) < 2:
         return None
 
