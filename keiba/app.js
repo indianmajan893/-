@@ -275,8 +275,68 @@
     $("performance-history").innerHTML=rows.length?'<div style="overflow:auto"><table class="bet-table"><thead><tr><th>日付</th><th>券種</th><th>推奨券数</th><th>購入額</th><th>払戻</th><th>回収率</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.race_date)+'</td><td>'+esc(BET_LABELS[r.bet_type]||r.bet_type)+'</td><td>'+r.recommended_tickets+'</td><td>¥'+Number(r.stake_yen).toLocaleString("ja-JP")+'</td><td>¥'+Number(r.payout_yen).toLocaleString("ja-JP")+'</td><td>'+(r.roi_percent===null?"—":Number(r.roi_percent).toFixed(1)+"%")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state">まだ集計対象の確定データがありません。</div>';
   }
 
+  async function repairPayouts(){
+    const btn=$("repair-payouts-btn");btn.disabled=true;btn.textContent="払戻を修復中…";
+    try{
+      const totalRes=await db.from("source_records").select("id",{count:"exact",head:true}).eq("source_id","jra_public_html").eq("entity_type","jra_race_result");
+      if(totalRes.error)throw totalRes.error;
+      const total=Number(totalRes.count||0);
+      let offset=Number(localStorage.getItem("jraPayoutRepairOffset")||0),repaired=0,scanned=0;
+      if(offset>=total)offset=0;
+      for(let batch=0;batch<4&&offset<total;batch++){
+        $("backtest-status").textContent="払戻修復中… "+Math.min(offset+1,total)+"〜"+Math.min(offset+20,total)+" / "+total+"レース";
+        const url=SUPABASE_URL+"/functions/v1/jra-payout-repair?offset="+offset+"&limit=20";
+        const response=await fetch(url,{headers:{apikey:SUPABASE_KEY}});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||"払戻修復に失敗しました。");
+        if(!data.scanned)break;
+        if(data.skipped>0){
+          $("backtest-status").textContent="一部解析できません · 成功"+data.repaired+" / 未解析"+data.skipped+" · "+(data.failures||[]).slice(0,2).join(" / ");
+          if(!data.repaired)break;
+        }
+        repaired+=Number(data.repaired||0);scanned+=Number(data.scanned||0);offset+=Number(data.scanned||0);
+        localStorage.setItem("jraPayoutRepairOffset",String(offset));
+        if(batch<3&&offset<total)await new Promise(resolve=>setTimeout(resolve,11000));
+      }
+      if(offset>=total){localStorage.removeItem("jraPayoutRepairOffset");$("backtest-status").textContent="払戻修復バッチ完了 · "+repaired+"件 / 今回"+scanned+"レース";}
+      else $("backtest-status").textContent="今回の修復 "+repaired+"件 · 累計位置 "+offset+" / "+total+" · 続きは次回実行";
+      await loadBacktest();
+    }catch(e){console.error(e);$("backtest-status").textContent="払戻修復エラー · "+e.message;}
+    finally{btn.disabled=false;btn.textContent="過去の払戻データを修復";}
+  }
+  async function runBacktest(){
+    const btn=$("run-backtest-btn");btn.disabled=true;btn.textContent="検証中…";
+    try{
+      $("backtest-status").textContent="過去走の時系列特徴量を計算しています…";
+      const response=await fetch(SUPABASE_URL+"/functions/v1/jra-backtest-runner",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({min_expected_roi:0.15})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"バックテストに失敗しました。");
+      $("backtest-status").textContent="検証完了 · Run #"+data.run.id+" · "+data.run.model_version;
+      await loadBacktest();
+    }catch(e){console.error(e);$("backtest-status").textContent="バックテストエラー · "+e.message;}
+    finally{btn.disabled=false;btn.textContent="時系列バックテストを実行";}
+  }
+  async function loadBacktest(){
+    if(!db)return;
+    const {data,error}=await db.from("backtest_runs").select("*").order("id",{ascending:false}).limit(1).maybeSingle();
+    if(error)throw error;
+    if(!data){$("backtest-summary").innerHTML='<div class="empty-state">バックテスト履歴はまだありません。</div>';return;}
+    const m=data.metrics||{},fmt=v=>v===null||v===undefined?"—":Number(v).toFixed(3);
+    const roi=m.roi_percent===null||m.roi_percent===undefined?"未算出（払戻修復待ち）":Number(m.roi_percent).toFixed(1)+"%";
+    const brier=Number(m.brier_score),market=Number(m.market_brier_score);
+    const comparison=Number.isFinite(brier)&&Number.isFinite(market)?(brier<market?"市場基準より改善":"市場基準より未改善"):"比較待ち";
+    const cards=[
+      ["検証対象",Number(m.races||0).toLocaleString("ja-JP")+"レース",data.test_start+"〜"+data.test_end],
+      ["出走馬",Number(m.runners||0).toLocaleString("ja-JP")+"頭","オッズ取得 "+Number(m.odds_covered||0).toLocaleString("ja-JP")+"頭"],
+      ["実回収率",roi,Number(m.recommended_tickets||0)+"券 · 購入額 ¥"+Number(m.stake_yen||0).toLocaleString("ja-JP")],
+      ["モデルBrier",fmt(m.brier_score),"小さいほど確率予測が良い"],
+      ["市場Brier",fmt(m.market_brier_score),comparison],
+      ["払戻データ",m.payout_data_available?"一部取得済み":"未修復","確定オッズは発走前スナップショットではありません"]
+    ];
+    $("backtest-summary").innerHTML=cards.map(x=>'<article class="source-card"><strong>'+esc(x[0])+'</strong><p>'+esc(x[1])+'</p><span class="source-state">'+esc(x[2])+'</span></article>').join("");
+  }
   async function refresh(){
-    try{await loadRaceList();await loadDbTotals();await loadSources();await loadDailyBias();await loadGoldenRouteDay();await loadBetPerformance();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
+    try{await loadRaceList();await loadDbTotals();await loadSources();await loadDailyBias();await loadGoldenRouteDay();await loadBetPerformance();await loadBacktest();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
     catch(e){console.error(e);setStatus("データ取得エラー");$("race-list").innerHTML='<div class="empty-state">データベース接続または読み込みに失敗しました。設定とRLSを確認してください。</div>';}
   }
   window.addEventListener("DOMContentLoaded",async()=>{
@@ -291,6 +351,8 @@
     const latest=await db.from("races").select("race_date").order("race_date",{ascending:false}).limit(1).maybeSingle();
     if(latest.data?.race_date)$("race-date").value=latest.data.race_date;
     $("import-jra-btn").addEventListener("click",importJraResults);
+    $("repair-payouts-btn").addEventListener("click",repairPayouts);
+    $("run-backtest-btn").addEventListener("click",runBacktest);
     await refresh();
     // UI refresh only; upstream collection cadence is controlled by each provider's license and delivery schedule.
     setInterval(()=>refresh(),60000);
