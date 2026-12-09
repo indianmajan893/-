@@ -241,7 +241,7 @@
       <article class="source-card"><strong>確定レース</strong><p>${totalRaces}レース</p><span class="source-state">当日集計対象</span></article>
       <article class="source-card"><strong>確定出走馬</strong><p>${totalRunners}頭</p><span class="source-state">結果データ登録済み</span></article>
       <article class="source-card"><strong>分析対象</strong><p>${styles.length+gates.length}カテゴリ</p><span class="source-state">脚質・内外の傾向</span></article>
-       <article class="source-card"><strong>血統サンプル</strong><p>照合中</p><span class="source-state">JRA公式照合後に再集計</span></article>
+       <article class="source-card"><strong>血統サンプル</strong><p>照合中</p><span class="source-state">JRA公式照合後に再集計</span></article>`;
     renderBiasCards("daily-style-bias",styles,r=>`${r.venue_name} · ${r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface} ${r.distance_m||"距離不明"}m · ${r.running_style||"脚質不明"}`);
     renderBiasCards("daily-gate-bias",gates,r=>`${r.venue_name} · ${r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface} ${r.distance_m||"距離不明"}m · ${r.gate_band}枠`);
      $("daily-sire-bias").innerHTML='<div class="empty-state">血統傾向はJRA公式出馬表との照合が完了したデータだけで再集計します。未照合データは表示・分析に使用しません。</div>';
