@@ -351,7 +351,7 @@
       ["検証対象",Number(m.races||0).toLocaleString("ja-JP")+"レース",data.test_start+"〜"+data.test_end],
       ["出走馬",Number(m.runners||0).toLocaleString("ja-JP")+"頭","オッズ取得 "+Number(m.odds_covered||0).toLocaleString("ja-JP")+"頭 · 完全オッズ "+Number(m.odds_races||0)+"レース"],
       ["確定オッズ代理ROI",roi,Number(m.recommended_tickets||0)+"券 · 事前オッズ時刻未検証。実戦成績ではありません"],
-      ["モデルBrier",fmt(m.model_brier_score_odds_subset??m.brier_score),"完全オッズ取得レースで市場と同条件"],
+      ["モデルBrier",fmt(m.model_brier_score_win_matched??m.model_brier_score_win_odds_subset??m.model_brier_score_odds_subset??m.brier_score),"完全オッズ取得レースで市場と同条件"],
       ["全レースBrier",fmt(m.brier_score),Number(m.races||0)+"レース / "+Number(m.runners||0)+"頭"],
       ["市場Brier",fmt(m.market_brier_score_win??m.market_brier_score),comparison],
       ["本命勝率（同一"+Number(m.matched_market_races||0)+"R）",Number.isFinite(Number(m.model_top1_win_rate_matched))?(Number(m.model_top1_win_rate_matched)*100).toFixed(1)+"% / 市場 "+(Number(m.market_top1_win_rate_matched)*100).toFixed(1)+"%":"—","モデル1位馬と市場1位馬の勝率"],
