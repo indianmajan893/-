@@ -11,13 +11,16 @@ const CARD_DEFAULTS = {
 };
 const CARD_NAMES = Object.keys(CARD_DEFAULTS);
 const CHANCE_CARDS = [
-  ["得点アップ","和了得点を増やす"],["倍率2倍","和了得点を2倍"],
-  ["ボーナスチャンス","固定ボーナス"],["一発逆転","特別ボーナス"],
-  ["NG無効","NGを1回無効化"],["NG交換","NGカードを交換"],
-  ["NG反転","NGワードを別プレイヤーに適用"],["リーチボーナス","リーチ和了で追加報酬"],
-  ["門前ボーナス","門前和了で追加報酬"],["役満チャンス","役満和了で追加報酬"],
-  ["ツモボーナス","ツモ和了で追加報酬"],["逆転チャンス","最下位の和了で追加報酬"],
-  ["親番ボーナス","親の和了で追加報酬"]
+  ["追い風","次の和了点数が1.5倍！","中当たり","🌬️","1.5倍"],
+  ["倍プッシュ","次の和了点数が2倍！","大当たり","💰","2倍"],
+  ["祝儀袋","次の和了に＋2,000点！","小当たり","🎁","+2,000点"],
+  ["下剋上","最下位なら＋6,000点、それ以外は＋3,000点！","大当たり","⚔️","+3,000〜6,000点"],
+  ["親の威光","親の和了点数が2倍！","中当たり","👑","親2倍"],
+  ["門前清","鳴かずに和了すると＋3,000点！","小当たり","🀄","+3,000点"],
+  ["ツモ神","ツモ和了点数が2倍！","中当たり","⚡","ツモ2倍"],
+  ["鉄壁","次のNG和了ペナルティを半減！","中当たり","🛡️","ペナルティ半減"],
+  ["全員祝福","全員の次の和了点数が1.5倍！","小当たり","🌈","全員1.5倍"],
+  ["大荒れ","全員の和了点数が1.5倍、NGペナルティが2倍！","ハズレ","🔥","全員に影響"]
 ];
 const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
 
@@ -28,6 +31,10 @@ let lastEventId=null;
 let chanceEnabledValue=false,chanceGlobalEnabledValue=false;
 let chanceProbabilitiesValue={大当たり:10,中当たり:40,小当たり:40,ハズレ:10};
 
+const CHANCE_MODES={heaven:{大当たり:25,中当たり:35,小当たり:30,ハズレ:10},normal:{大当たり:10,中当たり:40,小当たり:40,ハズレ:10},hell:{大当たり:5,中当たり:25,小当たり:40,ハズレ:30}};
+function probabilityMode(p){for(const [name,values] of Object.entries(CHANCE_MODES)){if(["大当たり","中当たり","小当たり","ハズレ"].every(k=>Number(p?.[k])===values[k]))return name;}return "custom";}
+function setProbabilityInputs(prefix,p){const ids=["Big","Medium","Small","Lose"],keys=["大当たり","中当たり","小当たり","ハズレ"];ids.forEach((suffix,i)=>{const el=$(prefix+suffix);if(el)el.value=p[keys[i]];});}
+function chanceCardMarkup(card,checkboxName,checked,disabled=false){const [name,desc,rarity,icon,effect]=card;return `<label class="chance-option chance-card-option"><input type="checkbox" data-${checkboxName}="${esc(name)}" ${checked?"checked":""} ${disabled?"disabled":""}><span class="chance-card-visual"><span class="chance-card-rarity">${esc(rarity)}</span><span class="chance-card-icon">${icon}</span><strong class="chance-card-name">${esc(name)}</strong><b class="chance-card-effect">${esc(effect)}</b><small>${esc(desc)}</small></span></label>`;}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function notify(v){const e=$("toast");e.textContent=v;e.hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.hidden=true,2800);}
 function message(v){$("status").textContent=v;}
@@ -43,7 +50,7 @@ function dealer(){return players.find(p=>Number(p.seat)===Number(currentRoom?.de
 
 function homeChanceConfig(){
   const probabilities={大当たり:Number($("homeProbBig").value),中当たり:Number($("homeProbMedium").value),小当たり:Number($("homeProbSmall").value),ハズレ:Number($("homeProbLose").value)};
-  return {enabled:$("homeChanceEnabled").checked,globalEnabled:$("homeChanceGlobalEnabled").checked,cards:Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,!!$("homeChanceEditor").querySelector(`input[data-home-chance="${CSS.escape(n)}"]`)?.checked])),probabilities};
+  return {mode:$("homeChanceMode").value,enabled:$("homeChanceEnabled").checked,globalEnabled:$("homeChanceGlobalEnabled").checked,cards:Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,!!$("homeChanceEditor").querySelector(`input[data-home-chance="${CSS.escape(n)}"]`)?.checked])),probabilities};
 }
 function saveHomeChanceConfig(){
   const config=homeChanceConfig(),values=Object.values(config.probabilities);
@@ -56,17 +63,17 @@ function saveHomeChanceConfig(){
   return true;
 }
 function initializeHomeChanceSettings(){
-  let config={enabled:false,globalEnabled:false,cards:{...CHANCE_DEFAULTS},probabilities:{大当たり:10,中当たり:40,小当たり:40,ハズレ:10}};
+  let config={enabled:false,globalEnabled:false,cards:{...CHANCE_DEFAULTS},probabilities:{大当たり:10,中当たり:40,小当たり:40,ハズレ:10},mode:"normal"};
   try{const saved=JSON.parse(localStorage.getItem("indianMahjongChanceSettings")||"null");if(saved)config={...config,...saved,cards:{...config.cards,...(saved.cards||{})},probabilities:{...config.probabilities,...(saved.probabilities||{})}};}catch(e){console.warn("チャンスカード設定を読み込めません",e);}
   $("homeChanceEnabled").checked=!!config.enabled;
   $("homeChanceGlobalEnabled").checked=!!config.globalEnabled;
-  $("homeChanceEditor").innerHTML=CHANCE_CARDS.map(([n,d])=>`<label class="chance-option"><input type="checkbox" data-home-chance="${esc(n)}" ${config.cards[n]!==false?"checked":""}><span><strong>${esc(n)}</strong><small>${esc(d)}</small></span></label>`).join("");
-  $("homeProbBig").value=config.probabilities.大当たり;
-  $("homeProbMedium").value=config.probabilities.中当たり;
-  $("homeProbSmall").value=config.probabilities.小当たり;
-  $("homeProbLose").value=config.probabilities.ハズレ;
-  $("homeChanceSettings").addEventListener("change",saveHomeChanceConfig);
-  $("homeChanceSettings").addEventListener("input",saveHomeChanceConfig);
+  $("homeChanceEditor").innerHTML=CHANCE_CARDS.map(card=>chanceCardMarkup(card,"home-chance",config.cards[card[0]]!==false)).join("");
+  if(!config.mode||config.mode==="normal"&&probabilityMode(config.probabilities)==="custom")config.mode=probabilityMode(config.probabilities);
+  $("homeChanceMode").value=config.mode||probabilityMode(config.probabilities);
+  setProbabilityInputs("homeProb",config.probabilities);
+  $("homeChanceMode").addEventListener("change",()=>{const p=CHANCE_MODES[$("homeChanceMode").value];if(p)setProbabilityInputs("homeProb",p);saveHomeChanceConfig();});
+  $("homeChanceSettings").addEventListener("change",e=>{if(e.target.id.startsWith("homeProb"))$("homeChanceMode").value=probabilityMode(homeChanceConfig().probabilities);saveHomeChanceConfig();});
+  $("homeChanceSettings").addEventListener("input",e=>{if(e.target.id.startsWith("homeProb"))$("homeChanceMode").value=probabilityMode(homeChanceConfig().probabilities);saveHomeChanceConfig();});
   saveHomeChanceConfig();
 }
 async function initialize(){
@@ -216,7 +223,7 @@ function renderChanceSettings(){
   const saved=savedChance(),key=JSON.stringify(saved);
   if(!chanceDirty&&key!==lastChanceKey){
     editingChance={...saved};lastChanceKey=key;
-    $("chanceEditor").innerHTML=CHANCE_CARDS.map(([n,d])=>`<label class="chance-option"><input type="checkbox" data-chance="${esc(n)}" ${editingChance[n]?"checked":""} ${canEdit?"":"disabled"}><span><strong>${esc(n)}</strong><small>${esc(d)}</small></span></label>`).join("");
+    $("chanceEditor").innerHTML=CHANCE_CARDS.map(card=>chanceCardMarkup(card,"chance",editingChance[card[0]],!canEdit)).join("");
     $("chanceEditor").querySelectorAll("input").forEach(i=>i.addEventListener("change",()=>{editingChance[i.dataset.chance]=i.checked;chanceDirty=true;updateChanceCount();}));
   }else $("chanceEditor").querySelectorAll("input").forEach(i=>i.disabled=!canEdit);
   if(!chanceDirty){
@@ -232,6 +239,7 @@ function renderChanceSettings(){
   $("probMedium").value=chanceProbabilitiesValue.中当たり;
   $("probSmall").value=chanceProbabilitiesValue.小当たり;
   $("probLose").value=chanceProbabilitiesValue.ハズレ;
+  $("chanceMode").value=probabilityMode(chanceProbabilitiesValue);
   ["probBig","probMedium","probSmall","probLose"].forEach(id=>$(id).disabled=!canEdit);
   $("saveChanceButton").hidden=!canEdit;
   updateChanceCount();
@@ -240,7 +248,7 @@ function updateChanceCount(){
   const n=Object.values(editingChance).filter(Boolean).length;
   const probs=Object.values(chanceProbabilitiesValue);
   const valid=probs.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&probs.reduce((a,b)=>a+b,0)===100;
-  $("chanceCount").textContent=n+"/13種類";
+  $("chanceCount").textContent=n+"/10種類";
   const enough=!chanceEnabledValue||n>=6;
   $("saveChanceButton").disabled=!enough||!valid||!chanceDirty||!isHost()||isDealt();
   $("chanceMinimum").textContent=!enough?"チャンスカードONの場合は最低6種類必要です":!valid?"抽選確率の合計を100%にしてください":"設定条件を満たしています";
