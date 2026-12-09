@@ -21,7 +21,7 @@ jobs:
           set -euo pipefail
           response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$SUPABASE_FUNCTION_URL" \
             --header "Content-Type: application/json" \
-            --data '{"max_profiles":1}')"
+            --data '{"max_profiles":3}')"
           body="$(printf '%s' "$response" | sed '$d')"
           http_code="$(printf '%s' "$response" | tail -n 1)"
           echo "$body"
