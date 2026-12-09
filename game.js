@@ -110,7 +110,7 @@ async function waitLogin(){if(!currentUser)await initialize();if(!currentUser)th
 function getName(){const n=$("name").value.trim();if(!n){notify("プレイヤー名を入力してください");return null;}localStorage.setItem("indianMahjongName",n);return n;}
 
 async function createRoom(){
-  if(busy)return;const name=getName();if(!name)return;busy=true;$("createButton").disabled=true;
+  if(busy)return;const name=getName();if(!name)return;if(!saveHomeChanceConfig())return;busy=true;$("createButton").disabled=true;
   try{await waitLogin();const {data,error}=await client.rpc("create_game_room",{p_capacity:Number($("capacity").value),p_name:name,p_exchange_enabled:$("exchangeEnabled").checked,p_game_mode:$("gameMode").value});
     if(error)throw error;
     localStorage.setItem("indianMahjongCapacity",$("capacity").value);
