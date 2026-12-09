@@ -88,35 +88,49 @@ def horizontal_rules(gray):
     ys = np.where(projection > (x1-x0)*0.48)[0]
     return group_nearby(ys, gap=3), x0, x1
 
-def row_columns(row_img, table_width):
+def page_row_columns(gray, rules, x0, x1):
+    """OCR each PDF page once, then assign recognized words to table rows/cells."""
     data = pytesseract.image_to_data(
-        row_img, lang="jpn+eng", config="--oem 1 --psm 6 -c preserve_interword_spaces=1",
+        gray, lang="jpn+eng",
+        config="--oem 1 --psm 6 -c preserve_interword_spaces=1",
         output_type=Output.DICT
     )
-    groups = [defaultdict(list) for _ in range(10)]
-    confidences = []
-    for i, raw in enumerate(data["text"]):
-        word = normalize_text(raw)
-        if not word:
+    rows = []
+    for y0, y1 in zip(rules, rules[1:]):
+        if y1-y0 < 35 or y1-y0 > 280:
             continue
-        try:
-            conf = float(data["conf"][i])
-        except Exception:
-            conf = -1
-        if conf >= 0:
-            confidences.append(conf)
-        left = float(data["left"][i])
-        width = float(data["width"][i])
-        center = (left + width/2) / max(1, table_width)
-        col = next((j for j in range(10) if COL_BOUNDS[j] <= center < COL_BOUNDS[j+1]), 9)
-        key = (int(data["block_num"][i]), int(data["par_num"][i]), int(data["line_num"][i]))
-        groups[col][key].append((left, word, int(data["top"][i])))
-    cols = []
-    for group in groups:
-        lines = sorted(group.values(), key=lambda parts: min(x[2] for x in parts))
-        cols.append("\n".join(" ".join(x[1] for x in sorted(parts, key=lambda z:z[0])) for parts in lines))
-    confidence = int(round(sum(confidences)/len(confidences))) if confidences else 0
-    return cols, confidence
+        groups = [defaultdict(list) for _ in range(10)]
+        confidences = []
+        for i, raw in enumerate(data["text"]):
+            word = normalize_text(raw)
+            if not word:
+                continue
+            top = int(data["top"][i])
+            height = int(data["height"][i])
+            center_y = top + height/2
+            if center_y < y0+2 or center_y >= y1-2:
+                continue
+            left = int(data["left"][i])
+            width = int(data["width"][i])
+            center_x = (left + width/2 - x0) / max(1, x1-x0)
+            if center_x < 0 or center_x > 1:
+                continue
+            col = next((j for j in range(10) if COL_BOUNDS[j] <= center_x < COL_BOUNDS[j+1]), 9)
+            key = (int(data["block_num"][i]), int(data["par_num"][i]), int(data["line_num"][i]))
+            groups[col][key].append((left, word, top))
+            try:
+                conf = float(data["conf"][i])
+                if conf >= 0:
+                    confidences.append(conf)
+            except Exception:
+                pass
+        cols = []
+        for group in groups:
+            lines = sorted(group.values(), key=lambda parts: min(x[2] for x in parts))
+            cols.append("\n".join(" ".join(x[1] for x in sorted(parts, key=lambda z:z[0])) for parts in lines))
+        confidence = int(round(sum(confidences)/len(confidences))) if confidences else 0
+        rows.append((cols, confidence))
+    return rows
 
 def parse_row(cols, confidence, page, doc_name):
     if len(cols) != 10:
@@ -193,15 +207,8 @@ def parse_pdf(pdf_path, doc_name):
         if img is None:
             continue
         rules, x0, x1 = horizontal_rules(img)
-        for y0, y1 in zip(rules, rules[1:]):
-            height = y1-y0
-            if height < 35 or height > 280:
-                continue
-            crop = img[max(0,y0+3):min(img.shape[0],y1-3),x0:x1]
-            if crop.size == 0:
-                continue
-            crop = cv2.resize(crop, None, fx=1.4, fy=1.4, interpolation=cv2.INTER_CUBIC)
-            cols, confidence = row_columns(crop, crop.shape[1])
+        page_rows = page_row_columns(img, rules, x0, x1)
+        for cols, confidence in page_rows:
             has_registration = bool(re.search(r"20\d{2}\s*[-ー－]\s*\d{4,6}", cols[0]))
             if has_registration:
                 candidate_rows += 1
