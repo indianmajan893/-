@@ -33,6 +33,24 @@ jobs:
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify Supabase anonymous sign-in
+        id: auth-smoke
+        run: |
+          set -euo pipefail
+          SUPABASE_URL="$(sed -n 's/^const SUPABASE_URL = "\(.*\)";/\1/p' game.js)"
+          SUPABASE_KEY="$(sed -n 's/^const SUPABASE_KEY = "\(.*\)";/\1/p' game.js)"
+          RESPONSE="$(curl --retry 2 --retry-delay 2 --fail --silent --show-error \
+            -X POST "$SUPABASE_URL/auth/v1/signup" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            --data '{"data":{"display_name":"github-pages-smoke-test"}}')"
+          USER_ID="$(printf '%s' "$RESPONSE" | jq -r '.id // empty')"
+          ACCESS_TOKEN="$(printf '%s' "$RESPONSE" | jq -r '.access_token // empty')"
+          test -n "$USER_ID"
+          test -n "$ACCESS_TOKEN"
+          echo "user_id=$USER_ID" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Supabase Auth::Anonymous sign-in succeeded (temporary user $USER_ID)"
       - name: Verify deployed pages
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
