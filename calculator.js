@@ -301,51 +301,78 @@ function shantenOf(tiles, openCount, players){
  }
  return best;
 }
+function yakuDirectionHints(tiles){
+ const all=[...tiles,...state.melds.flatMap(m=>m.tiles)],suited=all.filter(t=>t[1]!=="z"),suitSet=[...new Set(suited.map(t=>t[1]))],hasHonor=all.some(t=>t[1]==="z");
+ const allSimple=all.every(t=>t[1]!=="z"&&Number(t[0])>=2&&Number(t[0])<=8),allTerminalHonor=all.every(t=>t[1]==="z"||Number(t[0])===1||Number(t[0])===9);
+ const counts=Array(34).fill(0);all.forEach(t=>counts[tileIndex(t)]++);const pairs=counts.filter(n=>n>=2).length,hints=[];
+ if(allSimple)hints.push(["断么九","2〜8の数牌だけに寄せる方向"]);
+ if(suitSet.length===1&&hasHonor)hints.push(["混一色","一種類の数牌＋字牌にまとめる方向"]);
+ if(suitSet.length===1&&!hasHonor)hints.push(["清一色","一種類の数牌だけにまとめる方向"]);
+ if(state.melds.length===0&&pairs>=3)hints.push(["七対子","対子を増やして7組を目指す方向"]);
+ if(pairs>=2)hints.push(["対々和","刻子を中心に組み立てる方向"]);
+ const winds=[$("round").value,$("seat").value].map(v=>({east:1,south:2,west:3,north:4})[v]),yakuhai=[5,6,7,...winds].filter((v,i,a)=>a.indexOf(v)===i);
+ yakuhai.forEach(rank=>{if(counts[26+rank]>=2)hints.push([({5:"白",6:"發",7:"中"})[rank]||"役牌","字牌の対子を刻子にする方向"]);});
+ if(allTerminalHonor)hints.push(["混老頭","么九牌と字牌を中心にする方向"]);
+ if(state.melds.length===0&&allTerminalHonor)hints.push(["国士無双","么九牌13種類を集める特殊形"]);
+ if(!hints.length)hints.push(["役はまだ絞れません","手牌の伸び方とテンパイ形で候補が変わります"]);
+ return [...new Map(hints.map(x=>[x[0],x])).values()];
+}
+function scoreDiscardWait(after,wait,players,seat,from,isTsumo,dora,kita,honba,sticks){
+ const openMelds=state.melds.map(({type,tiles,from:meldFrom})=>type==="ankan"?createMeld({type,tiles}):createMeld({type,tiles,from:meldFrom})),closed=state.melds.every(m=>m.type==="ankan");
+ let best=null;
+ for(const riichi of [false,...(closed?[true]:[])]){
+  try{
+   const gs=createGameState({roundWind:$("round").value,seatWind:seat,doraIndicators:dora,uradoraIndicators:[],isRiichi:riichi,isDoubleRiichi:false,isIppatsu:false,isHaitei:false,isHoutei:false,isRinshan:false,isChankan:false,isTenhou:false,isChiihou:false,honbaCount:honba,ruleset:{akaDora:{manzu:players===4?1:0,pinzu:1,souzu:1},openTanyao:true,doubleWindPairFu:4,kiriageMangan:false,kazoeYakuman:true}});
+   const winningTile=isTsumo?{tile:wait,isTsumo:true}:{tile:wait,from},analysis=calculate({closedTiles:after,openMelds,winningTile,gameState:gs});
+   if(!analysis.valid||!analysis.handInterpretations?.length)continue;
+   const score=[...analysis.handInterpretations].sort((a,b)=>(b.basicPoints||0)-(a.basicPoints||0)||b.han-a.han)[0],han=score.han+kita,base=score.limit?score.basicPoints:basePoints(han,score.fu,score.limit);
+   const payments=calcPayments(base,seat,isTsumo,players,from,honba,han,score.fu,score.limit),total=payments.reduce((sum,p)=>sum+p.amount,0)+sticks;
+   const yaku=score.yaku.map(y=>({name:yakuNames[y.name]||y.name,han:y.limit?"役満":String(y.han)+"翻"}));
+   if(score.dora)yaku.push({name:"ドラ",han:String(score.dora)+"翻"});if(score.akadora)yaku.push({name:"赤ドラ",han:String(score.akadora)+"翻"});if(kita)yaku.push({name:"抜きドラ（北）",han:String(kita)+"翻"});
+   const item={han,fu:score.fu,limit:score.limit,yaku,payments,total,riichi};if(!best||item.total>best.total)best=item;
+  }catch(e){/* 不成立の和了形は候補から除外 */}
+ }
+ return best;
+}
 function analyzeDiscards(){
- const result=$("discardResult");
- result.hidden=false;
- const players=Number($("players").value);
- if(state.hand.length!==13-state.melds.length*3||!state.win){
-  result.innerHTML='<p class="calc-error">何切る分析には、手牌13枚（鳴き面子がある場合は必要枚数）と、ツモ牌1枚を入力してください。ツモ牌は「和了牌」欄に選択してください。</p>';return;
- }
- const analysisTiles=[...state.hand,state.win];
- if(analysisTiles.some(t=>players===3&&t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8)){
-  result.innerHTML='<p class="calc-error">三麻で使用できない二萬〜八萬が含まれています。</p>';return;
- }
- const known=[...analysisTiles,...state.melds.flatMap(m=>m.tiles)];
- const visible=Array(34).fill(0);
- known.forEach(t=>visible[tileIndex(t)]++);
- if(visible.some(n=>n>4)){
-  result.innerHTML='<p class="calc-error">同じ種類の牌は合計4枚までです。手牌と鳴き面子を確認してください。</p>';return;
- }
- const legal=Array.from({length:34},(_,i)=>i).filter(i=>!(players===3&&i>=1&&i<=7));
+ const result=$("discardResult");result.hidden=false;
+ const players=Number($("players").value),seat=$("seat").value,from=$("from").value,isTsumo=$("winType").value==="tsumo";
+ if(state.hand.length!==13-state.melds.length*3||!state.win){result.innerHTML='<p class="calc-error">何切る分析には、手牌13枚（鳴き面子がある場合は必要枚数）と、ツモ牌1枚を入力してください。ツモ牌は「和了牌」欄に選択してください。</p>';return;}
+ if(players===3&&(seat==="north"||(!isTsumo&&from==="north"))){result.innerHTML='<p class="calc-error">三麻に北家はありません。席とロン相手を確認してください。</p>';return;}
+ const analysisTiles=[...state.hand,state.win],meldTiles=state.melds.flatMap(m=>m.tiles);
+ if([...analysisTiles,...meldTiles].some(t=>players===3&&t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8)){result.innerHTML='<p class="calc-error">三麻で使用できない二萬〜八萬が含まれています。</p>';return;}
+ if(players===3&&[...analysisTiles,...meldTiles].includes("0m")){result.innerHTML='<p class="calc-error">三麻では赤五萬を使用できません。</p>';return;}
+ const known=[...analysisTiles,...meldTiles],visible=Array(34).fill(0);known.forEach(t=>visible[tileIndex(t)]++);
+ if(visible.some(n=>n>4)){result.innerHTML='<p class="calc-error">同じ種類の牌は合計4枚までです。手牌と鳴き面子を確認してください。</p>';return;}
+ let dora=[],kita=players===3?Number($("kita").value||0):0;
+ try{dora=parseTileList($("dora").value||"");}catch(e){result.innerHTML='<p class="calc-error">'+esc(e.message)+'</p>';return;}
+ const honba=Number($("honba").value||0),sticks=Number($("sticks").value||0)*1000,legal=Array.from({length:34},(_,i)=>i).filter(i=>!(players===3&&i>=1&&i<=7));
  const candidates=[...new Set(analysisTiles)].map(discard=>{
   const after=analysisTiles.slice();after.splice(after.indexOf(discard),1);
-  const sh=shantenOf(after,state.melds.length,players);
-  const ukeire=[];
-  let outs=0;
-  for(const i of legal){
-   const remain=4-visible[i];
-   if(remain<=0)continue;
-   const next=after.concat(indexCode(i));
-   if(shantenOf(next,state.melds.length,players)<sh){
-    ukeire.push({code:indexCode(i),remain,shanten:shantenOf(next,state.melds.length,players)});
-    outs+=remain;
-   }
+  const sh=shantenOf(after,state.melds.length,players),ukeire=[];let outs=0;
+  for(const i of legal){const remain=4-visible[i];if(remain<=0)continue;const nextSh=shantenOf(after.concat(indexCode(i)),state.melds.length,players);if(nextSh<sh){ukeire.push({code:indexCode(i),remain,shanten:nextSh});outs+=remain;}}
+  const scored=sh===0?ukeire.map(w=>({...w,score:scoreDiscardWait(after,w.code,players,seat,from,isTsumo,dora,kita,honba,sticks)})):[];
+  const bestScore=scored.reduce((best,w)=>w.score&&(!best||w.score.total>best.total)?w.score:best,null);
+  return {discard,sh,outs,ukeire,scored,bestScore,hints:sh>0?yakuDirectionHints(after):[]};
+ }).sort((a,b)=>a.sh-b.sh||b.outs-a.outs||(b.bestScore?.total||0)-(a.bestScore?.total||0)||tileSortKey(a.discard)-tileSortKey(b.discard));
+ const bestSh=candidates[0]?.sh,bestOuts=candidates[0]?.outs,fmtPoints=n=>Number(n||0).toLocaleString()+"点";
+ const renderScore=s=>{
+  if(!s)return '<p class="discard-no-score">この和了方法・条件では役が成立しません。別の待ちやリーチの有無で変わります。</p>';
+  const limit=s.limit?({yakuman:"役満","double-yakuman":"二倍役満","triple-yakuman":"三倍役満","quadruple-yakuman":"四倍役満"})[s.limit]||"役満":s.han+"翻 "+s.fu+"符";
+  return '<div class="discard-score"><div class="discard-score-head"><strong>'+limit+'</strong><b>'+fmtPoints(s.total)+'</b></div><div class="discard-yaku-list">'+s.yaku.map(y=>'<span>'+esc(y.name)+' <small>'+esc(y.han)+'</small></span>').join("")+'</div><small>'+(s.riichi?"門前リーチをかけた想定 · ":"")+s.payments.map(p=>windLabel(p.seat)+" "+fmtPoints(p.amount)).join(" / ")+'</small></div>';
+ };
+ const bestTotal=candidates.find(c=>c.bestScore)?.bestScore?.total;
+ const cards=candidates.map(c=>{
+  const waits=c.ukeire.length?c.ukeire.map(w=>'<span class="discard-wait">'+tileFace(w.code)+'<small>'+w.remain+'枚</small></span>').join(""):"<small>改善牌なし</small>";
+  let target="";
+  if(c.sh===0){
+   target='<div class="discard-yaku-target"><strong>目指せる役・点数（待ち牌別）</strong>'+c.scored.map(w=>'<div class="discard-wait-score"><div>'+tileFace(w.code)+'<span>残り'+w.remain+'枚</span></div>'+renderScore(w.score)+'</div>').join("")+'</div>';
+  }else{
+   target='<div class="discard-yaku-target"><strong>役の方向性候補</strong><div class="discard-hints">'+c.hints.map(h=>'<span><b>'+esc(h[0])+'</b><small>'+esc(h[1])+'</small></span>').join("")+'</div><p class="discard-score-note">'+c.sh+'シャンテンのため、まだ和了形・待ち牌が決まっていません。点数はテンパイ後の待ち牌・ツモ／ロン・リーチの有無で変わるため、現時点では確定表示できません。</p></div>';
   }
-  return {discard,sh,outs,ukeire};
- }).sort((a,b)=>a.sh-b.sh||b.outs-a.outs||tileSortKey(a.discard)-tileSortKey(b.discard));
- const bestSh=candidates[0]?.sh;
- const bestOuts=candidates[0]?.outs;
- result.innerHTML=`
-  <div class="discard-summary">おすすめ候補：<strong>${bestSh===0?"テンパイ":bestSh+"シャンテン"}</strong> · ${bestSh===0?"待ち牌":"受け入れ"} ${bestOuts||0}枚</div>
-  <div class="discard-list">${candidates.map((c)=>`
-   <article class="discard-option ${c.sh===bestSh&&c.outs===bestOuts?"discard-best":""}">
-    <div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">${tileFace(c.discard)}</strong></div>
-     <div class="discard-stats"><strong>${c.sh===0?"テンパイ":c.sh+"シャンテン"}</strong><span>受け入れ ${c.outs}枚</span></div></div>
-    <div class="discard-waits"><span>${c.sh===0?"待ち牌":"受け入れ牌"}</span><div>${c.ukeire.length?c.ukeire.map(w=>`<span class="discard-wait">${tileFace(w.code)}<small>${w.remain}枚</small></span>`).join(""):"<small>改善牌なし</small>"}</div></div>
-   </article>`).join("")}</div>
-  <p class="help-text">※手牌・鳴き面子に見えている牌を除いた残り枚数です。赤五は通常の五と同じ牌として数えます。14枚から1枚切った後、シャンテン数を下げる牌を表示します。テンパイなら待ち牌です。</p>`;
+  return '<article class="discard-option '+(c.sh===bestSh&&c.outs===bestOuts?"discard-best":"")+'"><div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">'+tileFace(c.discard)+'</strong></div><div class="discard-stats"><strong>'+(c.sh===0?"テンパイ":c.sh+"シャンテン")+'</strong><span>受け入れ '+c.outs+'枚</span>'+(c.bestScore?'<em>最高 '+fmtPoints(c.bestScore.total)+'</em>':"")+'</div></div><div class="discard-waits"><span>'+(c.sh===0?"待ち牌":"受け入れ牌")+'</span><div>'+waits+'</div></div>'+target+'</article>';
+ }).join("");
+ result.innerHTML='<div class="discard-summary">おすすめ候補：<strong>'+(bestSh===0?"テンパイ":bestSh+"シャンテン")+'</strong> · '+(bestSh===0?"待ち牌":"受け入れ")+' '+(bestOuts||0)+'枚'+(bestTotal?' · 最高見込み '+fmtPoints(bestTotal):"")+'</div><div class="discard-list">'+cards+'</div><p class="help-text">※テンパイ候補は完成する待ち牌ごとに役・翻・符・支払いを計算しています。門前手はリーチあり／なしのうち高い方を表示します。裏ドラ・一発・海底など未確定の要素は含めません。三麻は設定済みのツモ損なし支払いを使用します。1シャンテン以上は役の方向性のみの推定で、点数は未確定です。</p>';
 }
 function setup(){
  buildPalette();renderTiles();
