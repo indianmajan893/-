@@ -71,7 +71,7 @@ def main():
             event_date=parse_date(text,url)
             if not event_date:print(f"Date not parsed: {url}");continue
             # Compare notice dates with the latest fully finalized official registry snapshot.
-            snapshot_resp=S.get(SUPABASE_URL+"/rest/v1/jra_horse_registry?select=registration_snapshot_date&raw_payload-%3E%3Estatus_scope=eq.current_official_registry&order=registration_snapshot_date.desc&limit=1",headers={"apikey":SUPABASE_KEY},timeout=25)
+            snapshot_resp=S.get(SUPABASE_URL+"/rest/v1/jra_horse_registry",params={"select":"registration_snapshot_date","raw_payload->>status_scope":"eq.current_official_registry","order":"registration_snapshot_date.desc","limit":"1"},headers={"apikey":SUPABASE_KEY},timeout=25)
             snapshot=date(2026,11,30)
             if snapshot_resp.ok and snapshot_resp.json():
                 snapshot=date.fromisoformat(snapshot_resp.json()[0]["registration_snapshot_date"])
