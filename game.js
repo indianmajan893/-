@@ -50,6 +50,9 @@ async function initialize(){
     currentUser=s.data.session?.user;if(!currentUser)throw new Error("ログイン情報を取得できません");
     $("connectionStatus").textContent="オンライン";message("接続準備完了");
     const savedName=localStorage.getItem("indianMahjongName");if(savedName)$("name").value=savedName;
+    const savedCapacity=localStorage.getItem("indianMahjongCapacity");if(savedCapacity)$("capacity").value=savedCapacity;
+    const savedMode=localStorage.getItem("indianMahjongMode");if(savedMode)$("gameMode").value=savedMode;
+    const savedExchange=localStorage.getItem("indianMahjongExchange");if(savedExchange!==null)$("exchangeEnabled").checked=savedExchange==="true";
     const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode){try{await enterRoom(savedCode,true);}catch(e){sessionStorage.removeItem("indianMahjongRoom");console.warn(e);}}
   }catch(e){console.error(e);$("connectionStatus").textContent="接続エラー";message("ログインエラー："+e.message);}
 }
@@ -59,9 +62,36 @@ function getName(){const n=$("name").value.trim();if(!n){notify("プレイヤー
 async function createRoom(){
   if(busy)return;const name=getName();if(!name)return;busy=true;$("createButton").disabled=true;
   try{await waitLogin();const {data,error}=await client.rpc("create_game_room",{p_capacity:Number($("capacity").value),p_name:name,p_exchange_enabled:$("exchangeEnabled").checked,p_game_mode:$("gameMode").value});
-    if(error)throw error;await enterRoom(data);notify("ルームを作成しました");
+    if(error)throw error;
+    localStorage.setItem("indianMahjongCapacity",$("capacity").value);
+    localStorage.setItem("indianMahjongMode",$("gameMode").value);
+    localStorage.setItem("indianMahjongExchange",String($("exchangeEnabled").checked));
+    await enterRoom(data);
+    await applySavedHostSettings();
+    notify("ルームを作成しました");
   }catch(e){console.error(e);notify("ルーム作成エラー："+e.message);}
   finally{busy=false;$("createButton").disabled=false;}
+}
+async function applySavedHostSettings(){
+  const ngRaw=localStorage.getItem("indianMahjongNgSettings");
+  if(ngRaw){
+    try{
+      const ng=JSON.parse(ngRaw);
+      if(CARD_NAMES.every(n=>Number.isInteger(ng[n])&&ng[n]>=0&&ng[n]<=2)&&countCards(ng)>=Number(currentRoom.capacity)){
+        const {error}=await client.rpc("set_game_card_settings",{p_code:currentCode,p_settings:ng});
+        if(error)throw error;
+      }
+    }catch(e){console.warn("前回のNG設定を引き継げませんでした",e);}
+  }
+  const chanceRaw=localStorage.getItem("indianMahjongChanceSettings");
+  if(chanceRaw){
+    try{
+      const p=JSON.parse(chanceRaw);
+      const {error}=await client.rpc("set_game_chance_settings",{p_code:currentCode,p_enabled:!!p.enabled,p_global_enabled:!!p.globalEnabled,p_cards:p.cards,p_probabilities:p.probabilities});
+      if(error)throw error;
+    }catch(e){console.warn("前回のチャンスカード設定を引き継げませんでした",e);}
+  }
+  await refreshRoom();
 }
 async function joinRoom(){
   if(busy)return;const name=getName();if(!name)return;const code=$("joinCode").value.trim();if(!/^\d{6}$/.test(code)){notify("6桁のルーム番号を入力してください");return;}
@@ -127,7 +157,7 @@ async function saveCardSettings(){
   if(busy||!isHost())return;if(isDealt()&&!isRevealed()){notify("対局中は変更できません");return;}
   if(countCards(editingSettings)<Number(currentRoom.capacity)){notify("NGカード枚数が不足しています");return;}
   busy=true;$("saveSettingsButton").disabled=true;
-  try{const {error}=await client.rpc("set_game_card_settings",{p_code:currentCode,p_settings:editingSettings});if(error)throw error;settingsDirty=false;lastSettingsKey=JSON.stringify(editingSettings);await refreshRoom();notify("NGカード設定を保存しました");}
+  try{const {error}=await client.rpc("set_game_card_settings",{p_code:currentCode,p_settings:editingSettings});if(error)throw error;settingsDirty=false;lastSettingsKey=JSON.stringify(editingSettings);localStorage.setItem("indianMahjongNgSettings",JSON.stringify(editingSettings));await refreshRoom();notify("NGカード設定を保存しました");}
   catch(e){notify("設定保存エラー："+e.message);}finally{busy=false;render();}
 }
 function renderChanceSettings(){
@@ -177,6 +207,7 @@ async function saveChanceSettings(){
     });
     if(error)throw error;
     chanceDirty=false;lastChanceKey=JSON.stringify(editingChance);
+    localStorage.setItem("indianMahjongChanceSettings",JSON.stringify({enabled:chanceEnabledValue,globalEnabled:chanceGlobalEnabledValue,cards:editingChance,probabilities:chanceProbabilitiesValue}));
     await refreshRoom();notify("チャンスカード設定を保存しました");
   }catch(e){notify("チャンスカード設定エラー："+e.message);}
   finally{busy=false;render();}
