@@ -467,8 +467,10 @@
     $("sync-jra-btn").addEventListener("click",syncJraCatalog);
     if(!window.supabase){setStatus("Supabase SDK読込失敗");return;}
     db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-    const latest=await db.from("races").select("race_date").order("race_date",{ascending:false}).limit(1).maybeSingle();
-    if(latest.data?.race_date)$("race-date").value=latest.data.race_date;
+    const today=jstDate();
+    const nextRace=await db.from("races").select("race_date").gte("race_date",today).in("status",["scheduled","open"]).order("race_date",{ascending:true}).limit(1).maybeSingle();
+    if(nextRace.data?.race_date)$("race-date").value=nextRace.data.race_date;
+    else{const latest=await db.from("races").select("race_date").order("race_date",{ascending:false}).limit(1).maybeSingle();if(latest.data?.race_date)$("race-date").value=latest.data.race_date;}
     $("import-jra-btn").addEventListener("click",importJraResults);
     $("repair-payouts-btn").addEventListener("click",repairPayouts);
     $("run-backtest-btn").addEventListener("click",runBacktest);
