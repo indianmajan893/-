@@ -36,21 +36,24 @@
   async function loadRace(key){
     const race=races.find(r=>r.race_key===key); if(!race)return; selectedRace=race; renderRaces();
     $("race-detail").innerHTML='<div class="empty-state">詳細データを取得しています。</div>';
-    const [entriesRes,oddsRes,recsRes,lapRes,resultRes]=await Promise.all([
+    const [entriesRes,oddsRes,recsRes,lapRes,resultRes,ledgerRes]=await Promise.all([
       db.from("entries").select("*").eq("race_key",key).order("horse_number"),
       db.from("odds_snapshots").select("*").eq("race_key",key).order("captured_at",{ascending:false}).limit(100),
       db.from("recommendations").select("*").eq("race_key",key).order("expected_roi",{ascending:false}).limit(30),
       db.from("lap_splits").select("*").eq("race_key",key).order("split_no"),
-      db.from("race_results").select("*").eq("race_key",key).maybeSingle()
+      db.from("race_results").select("*").eq("race_key",key).maybeSingle(),
+      db.from("bet_recommendation_ledger").select("*").eq("race_key",key).order("locked_at",{ascending:false})
     ]);
-    for(const x of [entriesRes,oddsRes,recsRes,lapRes,resultRes])if(x.error)throw x.error;
-    const entries=entriesRes.data||[],odds=oddsRes.data||[],recs=recsRes.data||[],laps=lapRes.data||[];
+    for(const x of [entriesRes,oddsRes,recsRes,lapRes,resultRes,ledgerRes])if(x.error)throw x.error;
+    const entries=entriesRes.data||[],odds=oddsRes.data||[],recs=recsRes.data||[],laps=lapRes.data||[],ledger=ledgerRes.data||[];
     $("race-detail").innerHTML=`
       <h3 class="detail-title">${esc(race.race_name||race.venue_name+" "+race.race_no+"R")}</h3>
       <div class="detail-meta">${esc(race.race_date)} · ${esc(race.venue_name)} · ${fmtTime(race.start_at)} · ${esc(race.surface||"")} ${race.distance_m??"—"}m · ${esc(race.going||"馬場未発表")}</div>
       <div class="notice">オッズ・推定確率の取得時刻を確認してから判断してください。現在はデータ供給元が未接続のため、買い目を推奨していません。</div>
       <div class="section-title">出走馬・基礎情報（${entries.length}頭）</div>
       ${entries.length?`<div style="overflow:auto"><table class="horse-table"><thead><tr><th>馬番 / 馬名</th><th>騎手</th><th>斤量</th><th>馬体重</th><th>単勝</th></tr></thead><tbody>${entries.map(e=>`<tr><td>${esc(e.horse_number)}. ${esc(e.horse_name)}</td><td>${esc(e.jockey_name||"—")}</td><td>${esc(e.carried_weight??"—")}</td><td>${esc(e.body_weight??"—")}</td><td>${fmtOdds(e.odds_win)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty-state">出馬表データ未取得</div>'}
+      <div class="section-title">発走前に固定した推奨買い目</div>
+      ${ledger.length?`<div style="overflow:auto"><table class="bet-table"><thead><tr><th>券種 / 買い目</th><th>購入額</th><th>事前オッズ</th><th>状態 / 払戻</th></tr></thead><tbody>${ledger.map(x=>`<tr><td>${esc(BET_LABELS[x.bet_type]||x.bet_type)} · ${esc(JSON.stringify(x.selection))}<div class="subtle">固定 ${new Date(x.locked_at).toLocaleString("ja-JP")}</div></td><td>¥${Number(x.stake_yen).toLocaleString("ja-JP")}</td><td>${fmtOdds(x.odds_at_recommendation)}</td><td>${esc(x.settlement_status)} / ¥${Number(x.payout_yen).toLocaleString("ja-JP")}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty-state">このレースの事前確定買い目はまだありません。発走前の予測とオッズを固定してから記録します。</div>'}
       <div class="section-title">全券種・期待値分析</div>
       ${recs.length?`<table class="bet-table"><thead><tr><th>券種 / 買い目</th><th>オッズ</th><th>期待ROI</th><th>推奨額</th></tr></thead><tbody>${recs.map(x=>`<tr><td>${esc(BET_LABELS[x.bet_type]||x.bet_type)} · ${esc(JSON.stringify(x.selection))}</td><td>${fmtOdds(x.odds_at_calculation)}</td><td>${(Number(x.expected_roi)*100).toFixed(1)}%</td><td>¥${Number(x.recommended_stake_yen).toLocaleString("ja-JP")}</td></tr>`).join("")}</tbody></table>`:'<div class="empty-state">確率モデル・オッズデータが揃うまで期待値ランキングは表示しません。</div>'}
       <div class="section-title">レースラップ</div>
