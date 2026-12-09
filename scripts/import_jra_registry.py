@@ -119,6 +119,32 @@ def row_columns(row_img, table_width):
     confidence = int(round(sum(confidences)/len(confidences))) if confidences else 0
     return cols, confidence
 
+def page_registration_candidates(gray):
+    data = pytesseract.image_to_data(
+        gray, lang="jpn+eng",
+        config="--oem 1 --psm 6 -c preserve_interword_spaces=1",
+        output_type=Output.DICT
+    )
+    lines = defaultdict(list)
+    for i, raw in enumerate(data["text"]):
+        word = normalize_text(raw)
+        if not word:
+            continue
+        key = (int(data["block_num"][i]), int(data["par_num"][i]), int(data["line_num"][i]))
+        lines[key].append((int(data["left"][i]), int(data["top"][i]), int(data["height"][i]), word))
+    found = {}
+    for parts in lines.values():
+        parts = sorted(parts, key=lambda x:x[0])
+        line_text = " ".join(x[3] for x in parts)
+        m = re.search(r"(20\d{2})\s*[-ー－]\s*(\d{4,6})", line_text)
+        if not m:
+            continue
+        reg = m.group(1)+"-"+m.group(2)
+        y = int(round(sum(x[1]+x[2]/2 for x in parts)/len(parts)))
+        if reg not in found or y < found[reg]:
+            found[reg] = y
+    return sorted([(reg,y) for reg,y in found.items()],key=lambda x:x[1])
+
 def parse_row(cols, confidence, page, doc_name):
     if len(cols) != 10:
         return None
@@ -184,7 +210,7 @@ def parse_row(cols, confidence, page, doc_name):
 
 def parse_pdf(pdf_path, doc_name):
     prefix = str(pdf_path.with_suffix("")) + "-page"
-    subprocess.run(["pdftoppm", "-r", "250", "-png", str(pdf_path), prefix], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["pdftoppm", "-r", "300", "-png", str(pdf_path), prefix], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     pages = sorted(pdf_path.parent.glob(pdf_path.stem + "-page-*.png"), key=lambda p:int(re.search(r"-(\d+)\.png$",p.name).group(1)))
     records = {}
     candidate_rows = 0
@@ -194,33 +220,39 @@ def parse_pdf(pdf_path, doc_name):
         if img is None:
             continue
         rules, x0, x1 = horizontal_rules(img)
-        for y0, y1 in zip(rules, rules[1:]):
-            height = y1-y0
-            if height < 30 or height > 260:
-                continue
-            crop = img[max(0,y0+3):min(img.shape[0],y1-3),x0:x1]
+        candidates = page_registration_candidates(img)
+        if not candidates:
+            continue
+        candidate_rows += len(candidates)
+        gaps = [candidates[i+1][1]-candidates[i][1] for i in range(len(candidates)-1)
+                if candidates[i+1][1]-candidates[i][1] > 30]
+        row_gap = float(np.median(gaps)) if gaps else 140.0
+        for reg, y in candidates:
+            # Registration number is printed near the bottom of each horse row.
+            top = max(0,int(y-row_gap*0.82))
+            bottom = min(img.shape[0],int(y+row_gap*0.18))
+            crop = img[top:bottom,x0:x1]
             if crop.size == 0:
+                skipped_rows += 1
                 continue
-            crop = cv2.resize(crop,None,fx=1.5,fy=1.5,interpolation=cv2.INTER_CUBIC)
+            crop = cv2.resize(crop,None,fx=1.35,fy=1.35,interpolation=cv2.INTER_CUBIC)
             cols, confidence = row_columns(crop,crop.shape[1])
-            has_registration = bool(re.search(r"20\d{2}\s*[-ー－]\s*\d{4,6}",cols[0]))
-            if has_registration:
-                candidate_rows += 1
+            if not re.search(r"20\d{2}\s*[-ー－]\s*\d{4,6}",cols[0]):
+                cols[0] = (cols[0]+"\n"+reg).strip()
             row = parse_row(cols,confidence,page_no,doc_name)
-            if has_registration and row is None:
-                # Targeted first-column OCR recovers Japanese names without
-                # paying for a second OCR pass over every cell.
+            if row is None:
                 right = int(crop.shape[1]*COL_BOUNDS[1])
                 name_crop = crop[:,0:max(1,right)]
-                name_crop = cv2.resize(name_crop,None,fx=1.7,fy=1.7,interpolation=cv2.INTER_CUBIC)
+                name_crop = cv2.resize(name_crop,None,fx=1.8,fy=1.8,interpolation=cv2.INTER_CUBIC)
                 fallback = pytesseract.image_to_string(name_crop,lang="jpn+eng",config="--oem 1 --psm 6")
-                cols[0] = fallback
+                cols[0] = fallback+"\n"+reg
                 row = parse_row(cols,confidence,page_no,doc_name)
             if row:
-                old = records.get(row["registration_number"])
+                row["registration_number"] = reg
+                old = records.get(reg)
                 if old is None or row["confidence"] > old["confidence"]:
-                    records[row["registration_number"]] = row
-            elif has_registration:
+                    records[reg] = row
+            else:
                 skipped_rows += 1
     return list(records.values()), len(pages), candidate_rows, skipped_rows
 
