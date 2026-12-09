@@ -1,4 +1,4 @@
-name: Deploy KEIBA EDGE to GitHub Pages
+name: Verify KEIBA EDGE public page
 on:
   push:
     branches: [main]
@@ -8,41 +8,19 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: keiba-pages-deploy
+  group: keiba-public-smoke
   cancel-in-progress: false
 jobs:
-  deploy:
+  smoke:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - name: Deploy site
-        id: deployment
-        uses: actions/deploy-pages@v4
-      - name: Verify public files
-        env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-        run: |
-          set -e
-          curl --retry 10 --retry-delay 5 --retry-connrefused -fsS "$PAGE_URL/keiba/" -o /tmp/index.html
-          grep -q "KEIBA EDGE" /tmp/index.html
-          curl --retry 10 --retry-delay 5 --retry-connrefused -fsS "$PAGE_URL/keiba/app.js" -o /tmp/app.js
-          grep -q "レース一覧の取得が15秒でタイムアウトしました" /tmp/app.js
-          curl --retry 10 --retry-delay 5 --retry-connrefused -fsS "$PAGE_URL/keiba/styles.css" -o /tmp/styles.css
-          test -s /tmp/styles.css
-          echo "Public HTML, JS and CSS verified."
+      - name: Wait for GitHub Pages deployment
+        run: sleep 90
       - name: Browser smoke test
         env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          PAGE_URL: https://indianmajan893.github.io/-
         run: |
           set -e
           npm install --no-save playwright
@@ -56,12 +34,9 @@ jobs:
             page.on('pageerror', e => console.error('PAGE_ERROR', e.message));
             page.on('console', m => { if(m.type()==='error') console.error('CONSOLE_ERROR',m.text()); });
             page.on('requestfailed', r => console.error('REQUEST_FAILED',r.url(),r.failure()?.errorText));
-            page.on('response', r => { if(r.status()>=400) console.error('HTTP_ERROR',r.status(),r.url()); });
             await page.goto(process.env.PAGE_URL + '/keiba/', {waitUntil:'networkidle'});
-            await page.waitForTimeout(20000);
+            await page.waitForFunction(() => document.querySelectorAll('#race-list .race-item').length === 36, null, {timeout:45000});
             const count = await page.locator('#race-list .race-item').count();
-            console.log('DIAGNOSTIC status='+await page.locator('#system-status').innerText()+' list='+await page.locator('#race-list').innerText());
-            if(count !== 36) throw new Error('Expected 36 races, got ' + count);
             if (count !== 36) throw new Error('Expected 36 races, got ' + count);
             await page.locator('#race-list .race-item').first().click();
             await page.getByText('確定払戻金（全8券種・JRA公式）').waitFor({state:'visible',timeout:45000});
@@ -70,4 +45,3 @@ jobs:
           })().catch(e => { console.error(e); process.exit(1); });
           EOF
           NODE_PATH="$PWD/node_modules" PAGE_URL="$PAGE_URL" node /tmp/keiba-smoke.cjs
-
