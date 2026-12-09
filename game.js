@@ -287,6 +287,7 @@ async function refreshRoom(){
     const {data,error}=await client.rpc("get_game_state",{p_code:currentCode});if(error)throw error;
     if(!data?.room)throw new Error("ルームが見つかりません");
     currentRoom=data.room;players=data.players||[];cards=data.cards||[];latestResult=data.latest_result||null;events=data.events||[];
+    persistRoomRulesSnapshot(currentRoom);
     if(!players.some(p=>p.user_id===currentUser.id)){leaveLocal("ルームから退出しています");return;}
     render();announceEvents();
   }catch(e){
