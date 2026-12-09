@@ -135,8 +135,32 @@
     }catch(e){console.error(e);$("sync-status").textContent="同期失敗: "+e.message;}
     finally{btn.disabled=false;btn.textContent="JRA公式リンクを同期";}
   }
+
+  async function loadBetPerformance(){
+    if(!db)return;
+    const since=new Date(Date.now()-30*86400000).toISOString().slice(0,10);
+    const res=await db.from("daily_bet_performance").select("*").gte("race_date",since).order("race_date",{ascending:false});
+    if(res.error)throw res.error;
+    const rows=res.data||[];
+    const total=rows.reduce((a,r)=>({stake:a.stake+Number(r.stake_yen||0),payout:a.payout+Number(r.payout_yen||0),tickets:a.tickets+Number(r.recommended_tickets||0),settled:a.settled+Number(r.settled_tickets||0),wins:a.wins+Number(r.winning_tickets||0)}),{stake:0,payout:0,tickets:0,settled:0,wins:0});
+    const roi=total.stake?((total.payout/total.stake)*100).toFixed(1)+"%":"—";
+    $("performance-summary").innerHTML=[
+      ["推奨購入額","¥"+total.stake.toLocaleString("ja-JP"),"直近30日"],
+      ["払戻金","¥"+total.payout.toLocaleString("ja-JP"),"確定分"],
+      ["収支",(total.payout-total.stake>=0?"+":"−")+"¥"+Math.abs(total.payout-total.stake).toLocaleString("ja-JP"),"払戻 − 購入"],
+      ["回収率",roi,total.wins+"/"+total.settled+"的中 · "+total.tickets+"券"]
+    ].map(x=>'<article class="source-card"><strong>'+x[0]+'</strong><p>'+x[1]+'</p><span class="source-state">'+x[2]+'</span></article>').join("");
+    const types=[...new Set(rows.map(r=>r.bet_type))];
+    $("performance-by-type").innerHTML=types.length?types.map(t=>{
+      const x=rows.filter(r=>r.bet_type===t).reduce((a,r)=>({stake:a.stake+Number(r.stake_yen||0),payout:a.payout+Number(r.payout_yen||0),tickets:a.tickets+Number(r.recommended_tickets||0),wins:a.wins+Number(r.winning_tickets||0)}),{stake:0,payout:0,tickets:0,wins:0});
+      const rate=x.stake?(x.payout/x.stake*100).toFixed(1)+"%":"—";
+      return '<article class="source-card"><strong>'+esc(BET_LABELS[t]||t)+'</strong><p>回収率 '+rate+'</p><span class="source-state">'+x.tickets+'券 · '+x.wins+'的中 · 収支 '+(x.payout-x.stake>=0?"+":"−")+'¥'+Math.abs(x.payout-x.stake).toLocaleString("ja-JP")+'</span></article>';
+    }).join(""):'<div class="empty-state">確定した推奨買い目がまだありません。実績がない段階では回収率を表示しません。</div>';
+    $("performance-history").innerHTML=rows.length?'<div style="overflow:auto"><table class="bet-table"><thead><tr><th>日付</th><th>券種</th><th>推奨券数</th><th>購入額</th><th>払戻</th><th>回収率</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.race_date)+'</td><td>'+esc(BET_LABELS[r.bet_type]||r.bet_type)+'</td><td>'+r.recommended_tickets+'</td><td>¥'+Number(r.stake_yen).toLocaleString("ja-JP")+'</td><td>¥'+Number(r.payout_yen).toLocaleString("ja-JP")+'</td><td>'+(r.roi_percent===null?"—":Number(r.roi_percent).toFixed(1)+"%")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state">まだ集計対象の確定データがありません。</div>';
+  }
+
   async function refresh(){
-    try{await loadRaceList();await loadSources();await loadDailyBias();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
+    try{await loadRaceList();await loadSources();await loadDailyBias();await loadBetPerformance();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
     catch(e){console.error(e);setStatus("データ取得エラー");$("race-list").innerHTML='<div class="empty-state">データベース接続または読み込みに失敗しました。設定とRLSを確認してください。</div>';}
   }
   window.addEventListener("DOMContentLoaded",async()=>{
