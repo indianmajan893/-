@@ -213,15 +213,15 @@ async function saveChanceSettings(){
   }catch(e){notify("チャンスカード設定エラー："+e.message);}
   finally{busy=false;render();}
 }
-function renderWinnerSelect(){
-  const s=$("winnerSelect"),prev=s.value;
-  s.innerHTML='<option value="">選択してください</option>'+players.map(p=>`<option value="${esc(p.id)}">${esc(p.display_name)}</option>`).join("");
-  if(players.some(p=>p.id===prev))s.value=prev;
+function selectedResultType(){return document.querySelector('input[name="resultType"]:checked')?.value||"normal";}
+function renderWinnerChoices(){
+  const root=$("winnerOptions"),prev=root.querySelector('input[name="winnerId"]:checked')?.value;
+  root.innerHTML=players.map(p=>`<label class="choice-option"><input type="radio" name="winnerId" value="${esc(p.id)}" ${p.id===prev?"checked":""}><span>${esc(p.display_name)}</span></label>`).join("");
 }
 function renderResultForm(){
   const show=isHost()&&isDealt()&&!isRevealed()&&!currentRoom.half_finished;
-  $("resultPanel").hidden=!show;if(!show)return;renderWinnerSelect();
-  const t=$("resultType").value;$("winnerGroup").hidden=t==="draw";$("tenpaiGroup").hidden=t!=="draw";
+  $("resultPanel").hidden=!show;if(!show)return;renderWinnerChoices();
+  const t=selectedResultType();$("winnerGroup").hidden=t==="draw";$("tenpaiGroup").hidden=t!=="draw";
   $("resultPreview").textContent=t==="ng"?"NG和了：支払い対象を確認します。親は交代せず、次局へ進みます。":t==="normal"?"通常和了：親の和了なら連荘、それ以外は親交代します。":"流局：親のテンパイなら連荘、ノーテンなら親交代します。";
 }
 async function dealCards(){
@@ -242,10 +242,10 @@ async function exchangeCard(){
   catch(e){notify("交換できません："+e.message);}finally{busy=false;await refreshRoom();}
 }
 async function submitResult(){
-  if(busy||!isHost())return;const type=$("resultType").value;
+  if(busy||!isHost())return;const type=selectedResultType();
   let winner=null,tenpai=null;
-  if(type==="normal"||type==="ng"){winner=$("winnerSelect").value;if(!winner){notify("和了者を選択してください");return;}}
-  if(type==="draw")tenpai=$("dealerTenpai").value==="true";
+  if(type==="normal"||type==="ng"){winner=document.querySelector('input[name="winnerId"]:checked')?.value||"";if(!winner){notify("和了者を選択してください");return;}}
+  if(type==="draw")tenpai=document.querySelector('input[name="dealerTenpai"]:checked')?.value==="true";
   if(!confirm((type==="normal"?"通常和了":type==="ng"?"NG和了":"流局")+"で結果を確定しますか？"))return;
   busy=true;$("submitResultButton").disabled=true;
   try{const {error}=await client.rpc("record_game_result",{p_code:currentCode,p_result_type:type,p_winner_id:winner,p_dealer_tenpai:tenpai});if(error)throw error;await refreshRoom();notify("結果を保存しました。全員で確認してください。");}
@@ -343,7 +343,7 @@ $("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue
 ["probBig","probMedium","probSmall","probLose"].forEach((id,i)=>$(id).addEventListener("input",()=>{const keys=["大当たり","中当たり","小当たり","ハズレ"];chanceProbabilitiesValue[keys[i]]=Number($(id).value);chanceDirty=true;updateChanceCount();}));
 $("dealButton").addEventListener("click",dealCards);
 $("exchangeButton").addEventListener("click",exchangeCard);
-$("resultType").addEventListener("change",renderResultForm);
+$("resultPanel").addEventListener("change",e=>{if(e.target.matches('input[name="resultType"]'))renderResultForm();});
 $("submitResultButton").addEventListener("click",submitResult);
 $("nextRoundButton").addEventListener("click",nextRound);
 $("finishHalfButton").addEventListener("click",finishHalf);
