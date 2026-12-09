@@ -545,3 +545,13 @@
 - 当日数レースだけで作った傾向は信頼度を低くし、過去開催の事前分布へ縮約する。サンプル数だけでなく独立性と条件の近さも評価する。
 - 事後的に好走ルートを見つけて、その同じレースを事前予測できたことにしない。すべての特徴量に利用可能時刻を持たせる。
 - データが足りない場合は「判定保留」「映像未確認」「サンプル不足」と明記し、存在しない進路情報を生成しない。
+
+
+## Walk-forward backtest and acceptance gate (2026-12-09)
+1. A target race may use only horse, jockey, trainer, course, and track records from dates strictly earlier than the target race date. Same-day races are excluded unless a timestamped pre-race data snapshot proves the earlier race had finished before the target prediction lock.
+2. A historical final-odds field without a capture timestamp is an evaluation proxy, not proof of an odds quote available before the race. Operational EV requires a timestamped odds snapshot captured before lock.
+3. Settlements use normalized official payout rows by bet type and selection. A raw page-text excerpt is not a payout record. Missing payout data means ROI is unavailable, never zero and never estimated as actual ROI.
+4. Compare probability calibration against a normalized market baseline (Brier score / log loss) as well as betting ROI. A feature family that worsens out-of-sample calibration is removed or reworked; it is not retained merely because it raises in-sample returns.
+5. Model selection and stake thresholds are chosen on earlier chronological training folds. The latest untouched holdout is used only once for acceptance. Do not repeatedly tune on the same holdout.
+6. A strategy is not eligible for recommendations until it has adequate sample size, valid pre-race odds snapshots, official payouts, positive out-of-sample ROI after all stakes, and tolerable drawdown. Positive ROI is a target to test, not a guaranteed outcome.
+7. The first horse-form softmax prototype was rejected: on 72 races / 930 runners, Brier 0.071147 vs normalized market baseline 0.063136. 774 runners lacked any earlier start in the currently imported DB. The sample is too small and the payout table repair is pending, so no ROI conclusion can be made.
