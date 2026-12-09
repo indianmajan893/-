@@ -1,0 +1,42 @@
+name: Import JRA official post-training body weights
+
+on:
+  schedule:
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/import_jra_training_weights.py"
+      - ".github/workflows/jra-training-weight-import.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: jra-training-weight-import
+  cancel-in-progress: false
+
+jobs:
+  import-training-weights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4
+
+      - name: Obtain repository-bound GitHub OIDC token
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(curl -fsS -H "Authorization: bearer \${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "\${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=jra-keiba-training" | jq -r .value)"
+          test -n "$token"
+          echo "JRA_OIDC_TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Import JRA official workout-weight notices
+        run: python scripts/import_jra_training_weights.py
