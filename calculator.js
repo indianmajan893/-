@@ -71,7 +71,7 @@ function buildPalette(){
    const rank=i+1;
    if(three&&group.suffix==="m"&&rank>=2&&rank<=8)return;
    tiles.push({code:rank+group.suffix,name});
-   if(rank===5&&group.suffix!=="m"||rank===5&& !three)tiles.push({code:"0"+group.suffix,name:"赤五"+({m:"萬",p:"筒",s:"索"})[group.suffix]});
+   if(rank===5&&(group.suffix==="p"||group.suffix==="s"||(group.suffix==="m"&&!three)))tiles.push({code:"0"+group.suffix,name:"赤五"+({m:"萬",p:"筒",s:"索"})[group.suffix]});
   });
   return `<div class="tile-suit-row suit-row-${group.suffix}">
    <div class="tile-suit-heading"><strong>${group.title}</strong><span>${group.sub}</span></div>
@@ -268,6 +268,95 @@ function updatePlayerOptions(){
  buildPalette();
  renderTiles();
 }
+
+const tileIndex = code => {
+ const rank=Number(code[0]),s=code[1];
+ return (s==="m"?0:s==="p"?9:s==="s"?18:27)+(rank===0?4:rank-1);
+};
+const indexCode = i => i<27 ? `${i%9+1}${["m","p","s"][Math.floor(i/9)]}` : `${i-27+1}z`;
+const tileSortKey = code => tileIndex(code)+(code[0]==="0"?0.1:0);
+function shantenOf(tiles, openCount, players){
+ const counts=Array(34).fill(0);
+ for(const t of tiles)counts[tileIndex(t)]++;
+ let best=8;
+ const memo=new Set();
+ function dfs(i,m,t,p){
+  while(i<34&&counts[i]===0)i++;
+  if(i>=34){
+   const usable=Math.min(t,Math.max(0,4-openCount-m));
+   best=Math.min(best,8-2*(openCount+m)-usable-p);
+   return;
+  }
+  const key=counts.join("")+"|"+i+"|"+m+"|"+t+"|"+p;
+  if(memo.has(key))return;
+  memo.add(key);
+  counts[i]--; dfs(i,m,t,p); counts[i]++;
+  if(counts[i]>=3){counts[i]-=3;dfs(i,m+1,t,p);counts[i]+=3;}
+  if(i<27&&i%9<=6&&counts[i+1]&&counts[i+2]){
+   counts[i]--;counts[i+1]--;counts[i+2]--;dfs(i,m+1,t,p);counts[i]++;counts[i+1]++;counts[i+2]++;
+  }
+  if(counts[i]>=2){
+   counts[i]-=2;dfs(i,m,t,p===0?1:p);counts[i]+=2;
+   if(t<4){counts[i]-=2;dfs(i,m,t+1,p);counts[i]+=2;}
+  }
+  if(t<4&&i<27){
+   if(i%9<=7&&counts[i+1]){counts[i]--;counts[i+1]--;dfs(i,m,t+1,p);counts[i]++;counts[i+1]++;}
+   if(i%9<=6&&counts[i+2]){counts[i]--;counts[i+2]--;dfs(i,m,t+1,p);counts[i]++;counts[i+2]++;}
+  }
+ }
+ dfs(0,0,0,0);
+ if(openCount===0){
+  const pairs=counts.reduce((n,c)=>n+(c>=2?1:0),0);
+  const distinct=counts.reduce((n,c)=>n+(c>0?1:0),0);
+  best=Math.min(best,6-pairs+Math.max(0,7-distinct));
+  const terminals=[0,8,9,17,18,26,27,28,29,30,31,32,33];
+  const unique=terminals.filter(i=>counts[i]>0).length;
+  const hasPair=terminals.some(i=>counts[i]>=2);
+  best=Math.min(best,13-unique-(hasPair?1:0));
+ }
+ return best;
+}
+function analyzeDiscards(){
+ const result=$("discardResult");
+ result.hidden=false;
+ if(state.hand.length!==13-state.melds.length*3){
+  result.innerHTML='<p class="calc-error">何切る分析には、和了牌を除く手牌を必要枚数入力してください。</p>';return;
+ }
+ const players=Number($("players").value);
+ if(state.hand.some(t=>players===3&&t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8)){
+  result.innerHTML='<p class="calc-error">三麻で使用できない二萬〜八萬が含まれています。</p>';return;
+ }
+ const known=[...state.hand,...state.melds.flatMap(m=>m.tiles)];
+ const visible=Array(34).fill(0);
+ known.forEach(t=>visible[tileIndex(t)]++);
+ const legal=Array.from({length:34},(_,i)=>i).filter(i=>!(players===3&&i>=1&&i<=7));
+ const candidates=[...new Set(state.hand)].map(discard=>{
+  const after=state.hand.slice();after.splice(after.indexOf(discard),1);
+  const sh=shantenOf(after,state.melds.length,players);
+  const waits=[];
+  let outs=0;
+  for(const i of legal){
+   const remain=4-visible[i];
+   if(remain<=0)continue;
+   const next=after.concat(indexCode(i));
+   if(shantenOf(next,state.melds.length,players)<sh){
+    waits.push({code:indexCode(i),remain});outs+=remain;
+   }
+  }
+  return {discard,sh,outs,waits};
+ }).sort((a,b)=>a.sh-b.sh||b.outs-a.outs||tileSortKey(a.discard)-tileSortKey(b.discard));
+ const bestSh=candidates[0]?.sh;
+ result.innerHTML=`
+  <div class="discard-summary">最も良い候補：<strong>${bestSh===0?"テンパイ":bestSh+"シャンテン"}</strong> · 受け入れ枚数が多い順に比較</div>
+  <div class="discard-list">${candidates.map((c,i)=>`
+   <article class="discard-option ${c.sh===bestSh&&c.outs===candidates[0].outs?"discard-best":""}">
+    <div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">${tileFace(c.discard)}</strong></div>
+     <div class="discard-stats"><strong>${c.sh===0?"テンパイ":c.sh+"シャンテン"}</strong><span>受け入れ ${c.outs}枚</span></div></div>
+    <div class="discard-waits"><span>受け入れ牌</span><div>${c.waits.length?c.waits.map(w=>`<span class="discard-wait">${tileFace(w.code)}<small>${w.remain}</small></span>`).join(""):"<small>改善牌なし</small>"}</div></div>
+   </article>`).join("")}</div>
+  <p class="help-text">※受け入れ枚数は、入力した手牌と鳴き面子に見えている牌を除いた残り枚数です。赤牌は同じ数字の牌として数えます。</p>`;
+}
+
 function setup(){
  buildPalette();renderTiles();
  $("targetHand").addEventListener("click",()=>setTarget("hand"));
@@ -275,6 +364,7 @@ function setup(){
  $("clearHand").addEventListener("click",()=>{state.hand=[];state.win=null;renderTiles();clearError();});
  $("addMeld").addEventListener("click",addMeld);
  $("calculate").addEventListener("click",calculateHand);
+ $("analyzeDiscards").addEventListener("click",analyzeDiscards);
  $("players").addEventListener("change",updatePlayerOptions);
  $("winType").addEventListener("change",updatePlayerOptions);
  $("meldType").addEventListener("change",updatePlayerOptions);
