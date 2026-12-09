@@ -21,33 +21,15 @@ const yakuNames = {
 };
 const tileFace = code => {
  const rank=Number(code[0]),s=code[1];
+ const kanji=["","壱","弐","参","肆","伍","陸","漆","捌","玖"];
  if(s==="z"){
   const honor=suits[3].names[rank-1];
   if(rank===5) return `<span class="honor-glyph dragon-white"><i></i></span>`;
   return `<span class="honor-glyph ${rank<=4?"wind":rank===6?"dragon-green":"dragon-red"}">${honor}</span>`;
  }
  const n=rank===0?5:rank;
- if(s==="m") return `<span class="manzu-face"><b>${["","一","二","三","四","五","六","七","八","九"][n]}</b><i>萬</i></span>`;
- if(s==="p"){
-  const positions={
-   1:[[2,2]],2:[[0,0],[4,4]],3:[[0,0],[2,2],[4,4]],
-   4:[[0,0],[0,4],[4,0],[4,4]],5:[[0,0],[0,4],[2,2],[4,0],[4,4]],
-   6:[[0,0],[0,2],[0,4],[4,0],[4,2],[4,4]],
-   7:[[0,0],[0,2],[0,4],[2,2],[4,0],[4,2],[4,4]],
-   8:[[0,0],[0,2],[0,4],[2,0],[2,4],[4,0],[4,2],[4,4]],
-   9:[[0,0],[0,2],[0,4],[2,0],[2,2],[2,4],[4,0],[4,2],[4,4]]
-  };
-  return `<span class="pinzu-face">${positions[n].map(([r,col])=>`<i style="grid-row:${r+1};grid-column:${col+1}"></i>`).join("")}</span>`;
- }
- const bambooLayouts={
-  1:[[2,2]],2:[[0,0],[4,4]],3:[[0,0],[2,2],[4,4]],
-  4:[[0,0],[0,4],[4,0],[4,4]],5:[[0,0],[0,4],[2,2],[4,0],[4,4]],
-  6:[[0,0],[0,2],[0,4],[4,0],[4,2],[4,4]],
-  7:[[0,0],[0,2],[0,4],[2,2],[4,0],[4,2],[4,4]],
-  8:[[0,0],[0,2],[0,4],[2,0],[2,4],[4,0],[4,2],[4,4]],
-  9:[[0,0],[0,2],[0,4],[2,0],[2,2],[2,4],[4,0],[4,2],[4,4]]
- };
- return `<span class="souzu-face">${bambooLayouts[n].map(([r,col],i)=>`<i class="bamboo-${i%3}" style="grid-row:${r+1};grid-column:${col+1}"></i>`).join("")}</span>`;
+ const suitMark=({m:"萬",p:"筒",s:"索"})[s];
+ return `<span class="suit-kanji-face ${s==="m"?"manzu-face":s==="p"?"pinzu-face":"souzu-face"}"><b>${kanji[n]}</b><i>${suitMark}</i></span>`;
 };
 const tileName = code => {
  const rank=Number(code[0]),s=code[1];
@@ -67,8 +49,7 @@ function buildPalette(){
  $("tilePalette").innerHTML=groups.map(group=>{
   const suit=suits.find(x=>x.suffix===group.suffix);
   const tiles=[];
-  suit.names.forEach((name,i)=>{
-   const rank=i+1;
+  [...new Map(suit.names.slice(0,7).map((name,i)=>[`${i+1}${group.suffix}`,{name,rank:i+1}])).values()].forEach(({name,rank})=>{
    if(three&&group.suffix==="m"&&rank>=2&&rank<=8)return;
    tiles.push({code:rank+group.suffix,name});
    if(rank===5&&(group.suffix==="p"||group.suffix==="s"||(group.suffix==="m"&&!three)))tiles.push({code:"0"+group.suffix,name:"赤五"+({m:"萬",p:"筒",s:"索"})[group.suffix]});
@@ -81,6 +62,10 @@ function buildPalette(){
  $("tilePalette").querySelectorAll("[data-tile]").forEach(b=>b.addEventListener("click",()=>addTile(b.dataset.tile)));
 }
 function addTile(tile){
+ const normal=tile[0]==="0"?"5"+tile[1]:tile;
+ const all=[...state.hand,...(state.win?[state.win]:[]),...state.melds.flatMap(m=>m.tiles)];
+ const same=all.filter(t=>(t[0]==="0"?"5"+t[1]:t)===normal).length;
+ if(same>=4){showError("同じ種類の牌は合計4枚までです。");return;}
  if(state.target==="hand"){
   const limit=13-state.melds.length*3;
   if(state.hand.length>=limit){showError(`手牌は現在${limit}枚までです。鳴いた面子の数を確認してください。`);return;}
@@ -89,7 +74,7 @@ function addTile(tile){
   if(state.win){state.win=null;}
   state.win=tile;
  }
- renderTiles();
+ renderTiles();clearError();
 }
 function removeHand(i){state.hand.splice(i,1);renderTiles();}
 function renderTiles(){
@@ -319,44 +304,48 @@ function shantenOf(tiles, openCount, players){
 function analyzeDiscards(){
  const result=$("discardResult");
  result.hidden=false;
+ const players=Number($("players").value);
  if(state.hand.length!==13-state.melds.length*3){
   result.innerHTML='<p class="calc-error">何切る分析には、和了牌を除く手牌を必要枚数入力してください。</p>';return;
  }
- const players=Number($("players").value);
  if(state.hand.some(t=>players===3&&t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8)){
   result.innerHTML='<p class="calc-error">三麻で使用できない二萬〜八萬が含まれています。</p>';return;
  }
  const known=[...state.hand,...state.melds.flatMap(m=>m.tiles)];
  const visible=Array(34).fill(0);
  known.forEach(t=>visible[tileIndex(t)]++);
+ if(visible.some(n=>n>4)){
+  result.innerHTML='<p class="calc-error">同じ種類の牌は合計4枚までです。手牌と鳴き面子を確認してください。</p>';return;
+ }
  const legal=Array.from({length:34},(_,i)=>i).filter(i=>!(players===3&&i>=1&&i<=7));
  const candidates=[...new Set(state.hand)].map(discard=>{
   const after=state.hand.slice();after.splice(after.indexOf(discard),1);
   const sh=shantenOf(after,state.melds.length,players);
-  const waits=[];
+  const ukeire=[];
   let outs=0;
   for(const i of legal){
    const remain=4-visible[i];
    if(remain<=0)continue;
    const next=after.concat(indexCode(i));
    if(shantenOf(next,state.melds.length,players)<sh){
-    waits.push({code:indexCode(i),remain});outs+=remain;
+    ukeire.push({code:indexCode(i),remain,shanten:shantenOf(next,state.melds.length,players)});
+    outs+=remain;
    }
   }
-  return {discard,sh,outs,waits};
+  return {discard,sh,outs,ukeire};
  }).sort((a,b)=>a.sh-b.sh||b.outs-a.outs||tileSortKey(a.discard)-tileSortKey(b.discard));
  const bestSh=candidates[0]?.sh;
+ const bestOuts=candidates[0]?.outs;
  result.innerHTML=`
-  <div class="discard-summary">最も良い候補：<strong>${bestSh===0?"テンパイ":bestSh+"シャンテン"}</strong> · 受け入れ枚数が多い順に比較</div>
-  <div class="discard-list">${candidates.map((c,i)=>`
-   <article class="discard-option ${c.sh===bestSh&&c.outs===candidates[0].outs?"discard-best":""}">
+  <div class="discard-summary">おすすめ候補：<strong>${bestSh===0?"テンパイ":bestSh+"シャンテン"}</strong> · 受け入れ ${bestOuts||0}枚</div>
+  <div class="discard-list">${candidates.map((c)=>`
+   <article class="discard-option ${c.sh===bestSh&&c.outs===bestOuts?"discard-best":""}">
     <div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">${tileFace(c.discard)}</strong></div>
      <div class="discard-stats"><strong>${c.sh===0?"テンパイ":c.sh+"シャンテン"}</strong><span>受け入れ ${c.outs}枚</span></div></div>
-    <div class="discard-waits"><span>受け入れ牌</span><div>${c.waits.length?c.waits.map(w=>`<span class="discard-wait">${tileFace(w.code)}<small>${w.remain}</small></span>`).join(""):"<small>改善牌なし</small>"}</div></div>
+    <div class="discard-waits"><span>受け入れ牌</span><div>${c.ukeire.length?c.ukeire.map(w=>`<span class="discard-wait">${tileFace(w.code)}<small>${w.remain}枚</small></span>`).join(""):"<small>改善牌なし</small>"}</div></div>
    </article>`).join("")}</div>
-  <p class="help-text">※受け入れ枚数は、入力した手牌と鳴き面子に見えている牌を除いた残り枚数です。赤牌は同じ数字の牌として数えます。</p>`;
+  <p class="help-text">※手牌・鳴き面子に見えている牌を除いた残り枚数です。赤五は通常の五と同じ牌として数えます。受け入れは次の1枚でシャンテン数が下がる牌です。</p>`;
 }
-
 function setup(){
  buildPalette();renderTiles();
  $("targetHand").addEventListener("click",()=>setTarget("hand"));
