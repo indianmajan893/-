@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Discover and import JRA official racecards (official special registration and racecard sync, small batches, JRA registrations, featured horses, and training videos in small batches)
+      - name: Discover and import JRA official racecards (official special registration and racecard sync, small batches, JRA registrations, featured horses, and training videos in small batches (venue match anchored to race date))
         env:
           SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-upcoming-racecard-sync
         run: |
