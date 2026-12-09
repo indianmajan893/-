@@ -822,3 +822,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .choice-option span { display:flex; min-height:48px; align-items:center; justify-content:center; padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:#25262b; color:var(--text); font-weight:700; text-align:center; transition:border-color .15s,background .15s; }
 .choice-option input:checked + span { border:2px solid var(--gold); background:linear-gradient(135deg,#5b2423,#321b1b); color:#fff4dc; box-shadow:0 0 0 1px rgba(231,195,106,.18); }
 .choice-option input:focus-visible + span { outline:2px solid var(--gold); outline-offset:3px; }
+
+
+/* トップ画面から前のルームへ戻る */
+.resume-panel { display:grid; gap:12px; margin-bottom:18px; padding:16px; border:1px solid var(--gold,#c9a85b); border-radius:12px; background:linear-gradient(135deg,rgba(87,54,28,.42),rgba(38,29,25,.92)); }
+.resume-panel strong { color:var(--gold,#e7c36a); }
+.resume-panel p { margin:6px 0 0; }
