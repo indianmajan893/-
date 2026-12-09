@@ -217,6 +217,8 @@ async function createRoom(){
   if($("ruleChoiceReuse").checked&&lastRoomRules)applyRuleSnapshotToHome(lastRoomRules);
   if(!saveHomeChanceConfig())return;
   if(!saveHomeNgSettings()){notify("NGカードの合計枚数が対戦人数より少ないです");$("homeNgSettings").open=true;return;}
+  const creationNg=localStorage.getItem("indianMahjongNgSettings");
+  const creationChance=localStorage.getItem("indianMahjongChanceSettings");
   busy=true;$("createButton").disabled=true;
   try{await waitLogin();const {data,error}=await client.rpc("create_game_room",{p_capacity:Number($("capacity").value),p_name:name,p_exchange_enabled:$("exchangeEnabled").checked,p_game_mode:$("gameMode").value});
     if(error)throw error;
@@ -224,6 +226,8 @@ async function createRoom(){
     localStorage.setItem("indianMahjongMode",$("gameMode").value);
     localStorage.setItem("indianMahjongExchange",String($("exchangeEnabled").checked));
     await enterRoom(data);
+    if(creationNg)localStorage.setItem("indianMahjongNgSettings",creationNg);
+    if(creationChance)localStorage.setItem("indianMahjongChanceSettings",creationChance);
     await applySavedHostSettings();
     notify("ルームを作成しました");
   }catch(e){console.error(e);notify("ルーム作成エラー："+e.message);}
