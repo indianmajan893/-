@@ -37,8 +37,11 @@
       </aside>
     </section>
     <section class="panel data-panel">
-      <div class="panel-head"><div><p class="eyebrow">DATA PROVENANCE</p><h2>データソースと取得状況</h2></div><span class="subtle">出典・利用条件・更新状態を個別管理</span></div>
+      <div class="panel-head"><div><p class="eyebrow">DATA PROVENANCE</p><h2>データソースと取得状況</h2></div><button id="sync-jra-btn" class="ghost-btn">JRA公式リンクを同期</button></div>
+      <p class="subtle">公式公開ページのリンク台帳を同期します。成績PDF本文の取り込み完了を意味するものではありません。</p>
       <div id="source-list" class="source-grid"><div class="empty-state">ソース情報を読み込んでいます。</div></div>
+      <div class="section-title">JRA公式公開資料カタログ</div><div id="catalog-list" class="source-grid"><div class="empty-state">公式資料一覧を読み込んでいます。</div></div>
+      <div id="sync-status" class="subtle" style="margin-top:10px">同期履歴を確認中</div>
     </section>
     <footer><span>KEIBA EDGE / JRA Value Analytics</span><span>予測は不確実性を伴います。期待値は確定利益を保証しません。</span></footer>
   </main>
