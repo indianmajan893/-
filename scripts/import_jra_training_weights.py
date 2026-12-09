@@ -85,6 +85,14 @@ def parse_article(url,html,link_title=""):
             if pi<len(cells):
                 pmatch=re.search(r"\b([2-8]\d{2})\b",cells[pi])
                 if pmatch: prev=int(pmatch.group(1))
+            if prev is None:
+                # Some JRA table variants have an extra header cell; the
+                # previous-race weight is the last remaining 3-digit cell.
+                for ci in range(len(cells)-1,-1,-1):
+                    if ci==wi: continue
+                    pmatch=re.fullmatch(r"\s*([2-8]\d{2})\s*",cells[ci])
+                    if pmatch:
+                        prev=int(pmatch.group(1));break
             location=cells[li] if li<len(cells) else ""
             trainer=cells[ti] if ti<len(cells) else ""
             stable=cells[si] if si<len(cells) else ""
