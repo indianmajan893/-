@@ -1,0 +1,31 @@
+name: JRA historical result backfill (single safe batch)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/jra-history-backfill-one-shot.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jra-history-backfill-one-shot
+  cancel-in-progress: false
+
+jobs:
+  import-one-day:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Import one oldest discovered JRA race day
+        env:
+          SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-history-backfill
+        run: |
+          set -euo pipefail
+          response="$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header 'Content-Type: application/json' \
+            --data '{"max_days":1}' \
+            "$SUPABASE_FUNCTION_URL")"
+          echo "$response"
+          echo "$response" | jq -e '.status == "started" or .status == "queue_empty"'
