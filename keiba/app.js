@@ -75,6 +75,44 @@
     const latest=(runs.data||[])[0];
     $("sync-status").textContent=latest?`最終同期: ${new Date(latest.started_at).toLocaleString("ja-JP")} · ${latest.status} · ${latest.pages_scanned}ページ / ${latest.links_discovered}リンク`:"同期履歴なし";
   }
+
+  function renderBiasCards(target, rows, labelFn) {
+    const el=$(target);
+    if(!rows.length){el.innerHTML='<div class="empty-state">当日データがまだありません。確定レースの結果を取り込むと自動集計します。</div>';return;}
+    el.innerHTML=rows.map(r=>{
+      const rate=Number(r.top3_rate)*100, n=Number(r.runners||0);
+      const baseline=Number(r.baseline_top3_rate)*100;
+      const delta=Number.isFinite(baseline)?rate-baseline:null;
+      return `<article class="source-card"><strong>${esc(labelFn(r))}</strong><p>3着以内 ${r.top3}/${n}頭 · ${rate.toFixed(1)}%</p><span class="source-state">${delta===null?"基準比較なし":`当日基準比 ${delta>=0?"+":""}${delta.toFixed(1)}pt`} · ${n<8?"参考値":n<20?"暫定":"一定数あり"}</span></article>`;
+    }).join("");
+  }
+  async function loadDailyBias(){
+    if(!db)return;
+    const day=$("race-date").value||jstDate();
+    const venue=$("venue-filter").value;
+    const filter=q=>{let x=q.eq("race_date",day);if(venue)x=x.eq("venue_name",venue);return x;};
+    const [styleRes,gateRes,sireRes,raceRes]=await Promise.all([
+      filter(db.from("daily_running_style_bias").select("*").order("top3_rate",{ascending:false})),
+      filter(db.from("daily_gate_bias").select("*").order("top3_rate",{ascending:false})),
+      filter(db.from("daily_sire_bias").select("*").gte("runners",3).order("top3_rate",{ascending:false}).limit(12)),
+      filter(db.from("races").select("race_key",{count:"exact"}).eq("status","finished"))
+    ]);
+    for(const x of [styleRes,gateRes,sireRes,raceRes])if(x.error)throw x.error;
+    const raceKeys=(raceRes.data||[]).map(x=>x.race_key);
+    const resultRes=raceKeys.length?await db.from("race_horse_results").select("id",{count:"exact",head:true}).in("race_key",raceKeys).eq("finish_status","finished"):{count:0,error:null};
+    if(resultRes.error)throw resultRes.error;
+    const styles=styleRes.data||[],gates=gateRes.data||[],sires=sireRes.data||[];
+    const totalRaces=raceRes.count||0,totalRunners=resultRes.count||0;
+    $("daily-bias-summary").innerHTML=`
+      <article class="source-card"><strong>確定レース</strong><p>${totalRaces}レース</p><span class="source-state">当日集計対象</span></article>
+      <article class="source-card"><strong>確定出走馬</strong><p>${totalRunners}頭</p><span class="source-state">結果データ登録済み</span></article>
+      <article class="source-card"><strong>分析対象</strong><p>${styles.length+gates.length}カテゴリ</p><span class="source-state">脚質・内外の傾向</span></article>
+      <article class="source-card"><strong>血統サンプル</strong><p>${sires.length}系統</p><span class="source-state">同日3頭以上のみ表示</span></article>`;
+    renderBiasCards("daily-style-bias",styles,r=>`${r.venue_name} · ${r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface} ${r.distance_m||"距離不明"}m · ${r.running_style||"脚質不明"}`);
+    renderBiasCards("daily-gate-bias",gates,r=>`${r.venue_name} · ${r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface} ${r.distance_m||"距離不明"}m · ${r.gate_band}枠`);
+    renderBiasCards("daily-sire-bias",sires,r=>`${r.venue_name} · ${r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface} ${r.distance_m||"距離不明"}m · ${r.sire_name}`);
+  }
+
   async function syncJraCatalog(){
     const btn=$("sync-jra-btn");btn.disabled=true;btn.textContent="同期中…";
     try{
@@ -92,12 +130,12 @@
     finally{btn.disabled=false;btn.textContent="JRA公式リンクを同期";}
   }
   async function refresh(){
-    try{await loadRaceList();await loadSources();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
+    try{await loadRaceList();await loadSources();await loadDailyBias();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
     catch(e){console.error(e);setStatus("データ取得エラー");$("race-list").innerHTML='<div class="empty-state">データベース接続または読み込みに失敗しました。設定とRLSを確認してください。</div>';}
   }
   window.addEventListener("DOMContentLoaded",async()=>{
     $("race-date").value=jstDate();
-    $("venue-filter").addEventListener("change",renderRaces);
+    $("venue-filter").addEventListener("change",()=>{renderRaces();loadDailyBias().catch(e=>console.error(e));});
     $("status-filter").addEventListener("change",renderRaces);
     $("race-date").addEventListener("change",refresh);
     $("refresh-btn").addEventListener("click",refresh);
