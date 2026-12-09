@@ -217,7 +217,7 @@ function renderPlayers(){
   $("players").innerHTML=players.map(p=>{
     const own=p.user_id===currentUser.id,dealerSeat=Number(p.seat)===Number(currentRoom.dealer_seat),card=cards.find(c=>c.player_id===p.id);
     const cardText=!isDealt()?"配布待ち":!isRevealed()?(own?"？？？":card?.card_name||"未配布"):card?.card_name||"カード情報なし";
-    return `<div class="player-card"><div class="player-name">${esc(p.display_name)}</div><div class="player-role">${own?"あなた":""}${dealerSeat?"　親":""}${Number(p.seat)===1?"　ホスト":""}</div><div class="card-value ${own&&!isRevealed()?"hidden-card":""}">${esc(cardText)}</div><div class="player-role">${currentRoom.exchange_enabled&&isDealt()?(p.exchange_used?"交換済み":"交換権あり"):""}</div></div>`;
+    return `<div class="player-card"><div class="player-name">${esc(p.display_name)}</div><div class="player-role">${own?"あなた":""}${dealerSeat?"　親":""}${Number(p.seat)===1?"　ホスト":""}</div><div class="card-value ${own&&!isRevealed()?"hidden-card":""}">${esc(cardText)}</div></div>`;
   }).join("");
 }
 function renderLatestResult(){
