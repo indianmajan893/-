@@ -154,7 +154,7 @@ function renderNgDisplay(settings){
   $("ngNote").textContent="設定合計："+countCards(settings)+"枚。配布時は各プレイヤーに重複なしで1枚ずつ配ります。";
 }
 async function saveCardSettings(){
-  if(busy||!isHost())return;ifisDealt(){notify("対局中は変更できません");return;}
+  if(busy||!isHost())return;if(isDealt()){notify("対局開始後は設定を変更できません");return;}
   if(countCards(editingSettings)<Number(currentRoom.capacity)){notify("NGカード枚数が不足しています");return;}
   busy=true;$("saveSettingsButton").disabled=true;
   try{const {error}=await client.rpc("set_game_card_settings",{p_code:currentCode,p_settings:editingSettings});if(error)throw error;settingsDirty=false;lastSettingsKey=JSON.stringify(editingSettings);localStorage.setItem("indianMahjongNgSettings",JSON.stringify(editingSettings));await refreshRoom();notify("NGカード設定を保存しました");}
@@ -197,6 +197,7 @@ function updateChanceCount(){
 }
 async function saveChanceSettings(){
   if(busy||!isHost())return;
+  if(isDealt()){notify("対局開始後は設定を変更できません");return;}
   if(chanceEnabledValue&&Object.values(editingChance).filter(Boolean).length<6){notify("チャンスカードONの場合は最低6種類必要です");return;}
   if(Object.values(chanceProbabilitiesValue).reduce((a,b)=>a+b,0)!==100){notify("抽選確率の合計を100%にしてください");return;}
   busy=true;
