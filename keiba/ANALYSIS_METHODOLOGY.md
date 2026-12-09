@@ -891,3 +891,10 @@
 - GitHub Actions scheduled workflows have a practical minimum five-minute cadence; the attempted three-minute cadence was reverted rather than relying on unsupported scheduling behavior.
 - The live evaluator now starts its final-lock eligibility window at T-24 and closes it at T-15. With a five-minute schedule, this provides a full nine-minute opportunity for the final snapshot to be created before the required T-15 cutoff. Depending on schedule alignment, the final snapshot may lock between T-24 and T-15; it is immutable once written.
 - The model version is v0.3.8. It retains v0.3.7's reduced-weight use of identity-verified partial individual history and corrects the version labels. No provisional snapshot is substituted if no final snapshot is created by T-15.
+
+
+## Same-age/same-calendar-year pedigree cohort and identity-query fix (v0.3.10)
+- v0.3.9 adds separate sire/damsire statistics for offspring observed at the target age during the target calendar year, alongside the cumulative same-age win-up rate. The same-year figure is displayed with its numerator and denominator and is not yet blended into the score; it remains an audit feature until a chronological holdout demonstrates added value.
+- This year dimension means race-year cohort (e.g. age-2 starts in 2026), not birth-year cohort. Same-age/same-year samples are sparse and may be incomplete, so fewer than 10 observed offspring are explicitly shown as small-sample context.
+- v0.3.8 execution failed while looking up identity flags for 100 Japanese horse IDs in one encoded PostgREST URL. The evaluator is now v0.3.10 and uses 20-ID batches. This is deliberately more requests but much shorter URLs. The failed v0.3.8 attempt wrote no prediction rows; no partial output is treated as a valid run.
+- The profile importer batch #306 completed successfully: 8 profiles processed, queue moved from 670 pending / 70 parsed to 662 pending / 78 parsed, with 2 identity conflicts still quarantined. The import is still far from complete; upcoming profiles remain prioritized.
