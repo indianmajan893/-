@@ -76,3 +76,26 @@ JRA公開情報を先行し、提供元・取得時刻・公開時刻・利用�
 - 2日合算では535件、的中13件、代理ROI 130.6%。ただし、日別の振れが大きく、12月6日の結果に強く依存している。
 - これはJRA公式払戻テーブルを用いた実回収率ではなく、時刻不明の確定オッズを使った代理計算。モデルBrierも市場基準より悪いため、プラス回収率の達成とは認定しない。
 - 血統・過去走の調整係数を市場確率に加える実験では、調整なし（市場基準Brier 0.063136）が最良。調整係数を強めるほど悪化したため、現行の過去走スコアは採用しない。
+
+
+## Official payout and frame-number import (2026-12-09)
+- JRA result pages place the actual payout block in body text rather than a normal HTML table. The parser now locates the real 「払戻金」 block (not the navigation link) and extracts all eight bet types.
+- Successfully normalized 2,866 payout combinations across all 240 imported races: win 240, place 716, bracket quinella 227, quinella 241, wide 720, exacta 241, trio 240, trifecta 241. Counts vary because place/frame bets are not offered for some small fields and dead heats can create multiple payouts.
+- Repaired frame numbers from the official JRA racecard frame-color image alt text for 931 entries across 72 racecards. The HTML importer now stores `gate_number` for new imports.
+- The payout repair ran in asynchronous 40-race batches and all 240 source pages reached `payouts_parsed` with no remaining pending or failed pages.
+
+## Full-sample backtest (run 6; 2026-12-09)
+- Walk-forward range: 2025-12-06 through 2026-12-06; 240 races / 3,302 runners.
+- Win odds coverage: 930 runner rows; 71 races have complete field odds, 1 race is partial, and 168 races have no odds.
+- A +15% win-EV threshold generated 535 tickets (¥53,500 stake), with ¥39,460 official payout: actual ROI 73.76% (13 hits). This is negative, not an accepted strategy.
+- On the 71 complete-odds races, model Brier is 0.071013 versus normalized market Brier 0.062756. The form-only probability model is worse than the market baseline.
+- Only 243 of 3,302 runners (7.4%) have any earlier start in the current database. This is a major data coverage weakness.
+- Eight-bet-type fixed top-rank test: model ranking had 457 tickets / 39 history-eligible races / 57.3% ROI; market ranking had 336 tickets / 28 matched full-odds-and-history races / 92.7% ROI. On the same 28 races, model ranking returned 64.6% versus market 92.7%.
+- Model ranking did show positive ROI in some isolated types (bracket quinella 156.8%, exacta 150.7%, quinella 126.8% on the matched 28-race sample), but place, wide, trio, trifecta and win were not profitable. These small samples do not establish an edge.
+- An exploratory alpha-10 blend returned 166.1% for exacta+quinella on 56 tickets across two dates, but it uses final odds without a verified pre-race timestamp. This is look-ahead information and is explicitly rejected for operational use.
+- No live betting recommendations are enabled. The current model is marked REJECTED until broader historical coverage, pre-race odds snapshots, and independent chronological validation are available.
+
+## Remaining coverage blockers
+- The current horse registry still has only 465 confirmed starters from 2026-12-06. JRA's latest full registry list is dated 2026-11-30; the official 2026-11-01 age-2+ registration population was 8,353. Full registry PDF ingestion and registration/deletion reconciliation remain incomplete.
+- The 240 imported races are still a small sample relative to JRA history. The annual PDF parser remains unsuitable because the JRA custom PDF font mapping produced garbled text; official HTML results remain the reliable imported path.
+- No verified pre-race odds snapshots are stored yet. Existing odds are final/untimestamped and must not be used as proof of a real pre-race EV.
