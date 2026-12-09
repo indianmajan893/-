@@ -394,42 +394,6 @@
       (picks.length?'<div style="overflow:auto;grid-column:1/-1"><table class="bet-table"><thead><tr><th>レース</th><th>本命馬</th><th>順位スコア</th><th>実際の着順</th><th>判定</th></tr></thead><tbody>'+picks.map(x=>{const r=completedRaces.find(y=>y.race_key===x.raceKey)||{};return '<tr><td>'+esc(r.venue_name)+' '+esc(r.race_no)+'R '+esc(r.race_name||"")+'</td><td>'+esc(x.pick.horse_number)+'. '+esc(x.pick.horse_name||"")+'</td><td>'+Number(x.pick.score).toFixed(1)+'</td><td>'+esc(x.actual.finish_position)+'着</td><td>'+(Number(x.actual.finish_position)<=3?"3着以内":"圏外")+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="empty-state">'+(heldRaces.length?heldRaces.length+"レースは個体履歴・血統データ不足のため本命判定を保留しています。":"本評価の確定データがまだありません。")+'</div>');
   }
 
-  async function loadDailyBias(){
-    if(!db)return;
-    const day=$("race-date").value||jstDate();
-    const venue=$("venue-filter").value;
-    const filter=q=>{let x=q.eq("race_date",day);if(venue)x=x.eq("venue_name",venue);return x;};
-    const [styleRes,gateRes,sireRes,cornerRes,raceRes,trackRes]=await Promise.all([
-      filter(db.from("daily_running_style_bias").select("*").order("top3_rate",{ascending:false})),
-      filter(db.from("daily_gate_bias").select("*").order("top3_rate",{ascending:false})),
-      Promise.resolve({data:[],error:null}),
-      filter(db.from("daily_top5_corner_bias").select("*").order("corner_no").order("top5_rate_percent",{ascending:false})),
-      filter(db.from("races").select("race_key",{count:"exact"}).eq("status","finished")),
-      filter(db.from("daily_track_notes").select("*").eq("race_date",day).order("calculated_at",{ascending:false}).limit(20))
-    ]);
-    for(const x of [styleRes,gateRes,sireRes,cornerRes,raceRes,trackRes])if(x.error)throw x.error;
-    const raceKeys=(raceRes.data||[]).map(x=>x.race_key);
-    const resultRes=raceKeys.length?await db.from("race_horse_results").select("id",{count:"exact",head:true}).in("race_key",raceKeys).eq("finish_status","finished"):{count:0,error:null};
-    if(resultRes.error)throw resultRes.error;
-    const styles=styleRes.data||[],gates=gateRes.data||[],sires=sireRes.data||[],cornerRows=cornerRes.data||[],trackNotes=trackRes.data||[];
-    const totalRaces=raceRes.count||0,totalRunners=resultRes.count||0;
-    $("daily-track-notes").innerHTML=trackNotes.length?trackNotes.map(n=>{
-      const o=n.observation||{},conditions=Array.isArray(o.race_conditions)?o.race_conditions:[];
-      const goings=[...new Set(conditions.map(x=>x.going).filter(Boolean))],weathers=[...new Set(conditions.map(x=>x.weather).filter(Boolean))];
-      const goingText=goings.join(" / ")||n.going||"未取得",weatherText=weathers.join(" / ")||n.weather||"未取得";
-      const cushion=o.cushion_value??o.cushion_value_mean,moisture=o.moisture_4c_inside??o.moisture_4c;
-      const src=Array.isArray(o.source_urls)?o.source_urls[0]:null;
-      const extras=[cushion!==undefined?"クッション値 "+cushion:"クッション値 未取得",moisture!==undefined?"含水率 "+moisture:"含水率 未取得"];
-      return '<article class="source-card"><strong>'+esc(n.venue_name)+' · '+(n.surface==="turf"?"芝":n.surface==="dirt"?"ダート":esc(n.surface))+'</strong><p>馬場状態：'+esc(goingText)+'<br>天候：'+esc(weatherText)+'</p><span class="source-state">結果確認 '+n.sample_races+'レース · '+(o.starter_count||"—")+'頭 · '+esc(n.confidence)+'</span><span class="source-state">'+extras.join(" · ")+'</span>'+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">JRA公式結果の出典</a>':'')+'</article>';
-    }).join(""):'<div class="empty-state">選択日のJRA公式結果が未登録です。クッション値・含水率も公式観測データを別途取得する必要があります。</div>';
-    $("daily-bias-summary").innerHTML='<article class="source-card"><strong>確定レース</strong><p>'+totalRaces+'レース</p><span class="source-state">当日集計対象</span></article><article class="source-card"><strong>確定出走馬</strong><p>'+totalRunners+'頭</p><span class="source-state">結果データ登録済み</span></article><article class="source-card"><strong>分析対象</strong><p>'+(styles.length+gates.length)+'カテゴリ</p><span class="source-state">脚質・内外の傾向</span></article><article class="source-card"><strong>血統サンプル</strong><p>照合中</p><span class="source-state">JRA公式照合後に再集計</span></article>';
-    renderBiasCards("daily-style-bias",styles,r=>r.venue_name+" · "+(r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface)+" "+(r.distance_m||"距離不明")+"m · "+(r.running_style||"脚質不明"));
-    renderBiasCards("daily-gate-bias",gates,r=>r.venue_name+" · "+(r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface)+" "+(r.distance_m||"距離不明")+"m · "+r.gate_band+"枠");
-     $("daily-sire-bias").innerHTML='<div class="empty-state">血統傾向はJRA公式出馬表との照合が完了したデータだけで再集計します。未照合データは表示・分析に使用しません。</div>';
-    $("daily-corner-bias").innerHTML=cornerRows.length?cornerRows.map(x=>'<article class="source-card"><strong>'+esc(x.venue_name)+' · '+(x.surface==="turf"?"芝":x.surface==="dirt"?"ダート":esc(x.surface))+' '+esc(x.distance_m||"—")+'m · '+esc(x.corner_no)+'コーナー</strong><p>'+esc(x.position_band)+'位置の上位5着馬が '+esc(x.top5_count)+' / '+esc(x.total_starters)+'頭 ('+esc(x.top5_rate_percent)+'%)</p><span class="source-state">上位5着馬の平均通過順位 '+esc(x.avg_passing_position_top5)+'位 · 対象 '+esc(x.sample_races)+'レース · 1着 '+esc(x.winners)+'頭'+(Number(x.sample_races)<5?' · 少数標本・傾向暫定':'')+'</span></article>').join(""):'<div class="empty-state">5着以内馬のコーナー通過順位が揃った確定レースはまだありません。結果が増えるたびに集計します。</div>';
-
-  }
-
   async function loadGoldenRouteDay(){
     if(!db)return;
     const keys=races.filter(r=>r.status==="finished").map(r=>r.race_key);
