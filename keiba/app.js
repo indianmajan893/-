@@ -104,7 +104,7 @@
   }
   async function loadDbTotals(){
     if(!db)return;
-    const [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officialRoster,trainingWeights,historyDays,historyMonths,historyImported]=await Promise.all([
+    const [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officialRoster,registryImporting,trainingWeights,historyDays,historyMonths,historyImported]=await Promise.all([
       db.from("races").select("race_key",{count:"exact",head:true}),
       db.from("entries").select("id",{count:"exact",head:true}),
       db.from("race_horse_results").select("id",{count:"exact",head:true}),
@@ -114,16 +114,17 @@
       db.from("trainer_jockey_pair_stats").select("id",{count:"exact",head:true}).eq("model_version","observed_raw_current").is("surface",null).is("venue_name",null),
       db.from("trainer_jockey_pair_stats").select("id",{count:"exact",head:true}).eq("model_version","observed_raw_current").is("surface",null).is("venue_name",null).gte("rides",5),
       db.from("source_sync_runs").select("*").eq("source_id","jra_public_html").order("started_at",{ascending:false}).limit(1),
-      db.from("jra_horse_registry").select("registry_key",{count:"exact",head:true}).eq("registration_status","registered"),
+      db.from("jra_horse_registry").select("registry_key",{count:"exact",head:true}).eq("raw_payload->>status_scope","registered_on_snapshot_date_not_currently_verified"),
       db.from("race_payouts").select("id",{count:"exact",head:true}),
       db.from("entries").select("id",{count:"exact",head:true}).not("gate_number","is",null),
       db.from("jra_current_registry_snapshot").select("*").maybeSingle(),
+      db.from("jra_horse_registry").select("registry_key",{count:"exact",head:true}).in("raw_payload->>status_scope",["official_registry_import_in_progress","official_registry_needs_review"]),
       db.from("jra_training_body_weights").select("id",{count:"exact",head:true}),
       db.from("jra_history_day_queue").select("id",{count:"exact",head:true}).in("status",["discovered","partial"]),
       db.from("jra_history_month_queue").select("id",{count:"exact",head:true}).in("status",["pending","partial","failed"]),
       db.from("jra_history_day_queue").select("id",{count:"exact",head:true}).eq("status","imported")
     ]);
-    for(const x of [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officialRoster,historyDays,historyMonths,historyImported,trainingWeights])if(x.error)throw x.error;
+    for(const x of [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officialRoster,registryImporting,trainingWeights,historyDays,historyMonths,historyImported])if(x.error)throw x.error;
     $("data-total-races").textContent=Number(r.count||0).toLocaleString("ja-JP");
     $("data-total-entries").textContent=Number(e.count||0).toLocaleString("ja-JP");
     $("data-total-results").textContent=Number(h.count||0).toLocaleString("ja-JP");
@@ -137,6 +138,8 @@
     const registry=officialRoster.data||{};
     $("data-official-roster").textContent=Number(registry.registered_horses||0)>0?Number(registry.registered_horses).toLocaleString("ja-JP"):"未取得";
     $("data-official-roster-note").textContent=Number(registry.registered_horses||0)>0?("JRA公式名簿 "+registry.snapshot_date+" · 要確認 "+Number(registry.needs_review_horses||0)+"頭"):("JRA公式名簿PDFは未取得。出走実績スナップショット "+Number(registry.dated_starter_snapshot_horses||0)+"頭のみ");
+    $("data-registry-importing").textContent=Number(registryImporting.count||0).toLocaleString("ja-JP");
+    $("data-training-weights").textContent=Number(trainingWeights.count||0).toLocaleString("ja-JP");
     $("data-history-days").textContent=Number(historyDays.count||0).toLocaleString("ja-JP");
     $("data-history-months").textContent=Number(historyMonths.count||0).toLocaleString("ja-JP");
     $("data-history-imported").textContent=Number(historyImported.count||0).toLocaleString("ja-JP");
