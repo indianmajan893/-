@@ -19,6 +19,14 @@ const yakuNames = {
  "chinroutou":"清老頭","ryuuiisou":"緑一色","chuuren-poutou":"九蓮宝燈","suukantsu":"四槓子",
  "tenhou":"天和","chiihou":"地和","round-wind":"場風牌","seat-wind":"自風牌","haku":"白","hatsu":"發","chun":"中"
 };
+const tileFace = code => {
+ const rank=Number(code[0]),s=code[1];
+ if(s==="z") return `<span class="tile-honor">${suits[3].names[rank-1]}</span>`;
+ const number=rank===0?"五": ["","一","二","三","四","五","六","七","八","九"][rank];
+ const suitLabel=({m:"萬",p:"筒",s:"索"})[s];
+ const marker=({m:"萬",p:"●",s:"竹"})[s];
+ return `<span class="tile-number">${number}</span><span class="tile-suit-mark">${marker}</span><span class="tile-suit-label">${suitLabel}</span>`;
+};
 const tileName = code => {
  const rank=Number(code[0]),s=code[1];
  if(s==="m")return rank===0?"赤五萬":suits[0].names[rank-1];
@@ -38,7 +46,7 @@ function buildPalette(){
  }
  if(!three)list.push({code:"0m",name:"赤五萬"});
  list.push({code:"0p",name:"赤五筒"},{code:"0s",name:"赤五索"});
- $("tilePalette").innerHTML=list.map(t=>`<button type="button" class="tile-button" data-tile="${t.code}" aria-label="${t.name}">${t.name}</button>`).join("");
+ $("tilePalette").innerHTML=list.map(t=>`<button type="button" class="tile-button ${t.code[1]==="z"?"honor-tile":""} ${t.code[0]==="0"?"red-tile":""}" data-tile="${t.code}" aria-label="${t.name}" title="${t.name}">${tileFace(t.code)}</button>`).join("");
  $("tilePalette").querySelectorAll("[data-tile]").forEach(b=>b.addEventListener("click",()=>addTile(b.dataset.tile)));
 }
 function addTile(tile){
@@ -55,9 +63,9 @@ function addTile(tile){
 function removeHand(i){state.hand.splice(i,1);renderTiles();}
 function renderTiles(){
  $("handCount").textContent=`${state.hand.length} / ${13-state.melds.length*3}枚`;
- $("handTiles").innerHTML=state.hand.map((t,i)=>`<button class="chosen-tile" data-remove="${i}" title="タップして削除">${tileName(t)}<span>×</span></button>`).join("");
+ $("handTiles").innerHTML=state.hand.map((t,i)=>`<button class="chosen-tile ${t[1]==="z"?"honor-tile":""} ${t[0]==="0"?"red-tile":""}" data-remove="${i}" aria-label="${tileName(t)}を削除" title="${tileName(t)}（タップして削除）">${tileFace(t)}<span class="tile-remove">×</span></button>`).join("");
  $("handTiles").querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>removeHand(Number(b.dataset.remove))));
- $("winningTile").innerHTML=state.win?`<button class="chosen-tile win-chosen" id="removeWin">${tileName(state.win)}<span>×</span></button>`:"";
+ $("winningTile").innerHTML=state.win?`<button class="chosen-tile win-chosen ${state.win[1]==="z"?"honor-tile":""} ${state.win[0]==="0"?"red-tile":""}" id="removeWin" aria-label="${tileName(state.win)}を削除" title="${tileName(state.win)}（タップして削除）">${tileFace(state.win)}<span class="tile-remove">×</span></button>`:"";
  $("winTileLabel").textContent=state.win?tileName(state.win):"未選択";
  $("removeWin")?.addEventListener("click",()=>{state.win=null;renderTiles();});
  $("meldList").innerHTML=state.melds.map((m,i)=>`<div class="meld-row"><span>${m.label}：${m.tiles.map(tileName).join("・")}</span><button class="small-button" data-meld-remove="${i}">削除</button></div>`).join("");
