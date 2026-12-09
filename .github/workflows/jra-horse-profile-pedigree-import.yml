@@ -1,5 +1,6 @@
 name: JRA official horse profile pedigree import
 # Prioritize official profile CNAMEs attached to races within the next seven days.
+# Process the nearest post-time races first when more than 48 upcoming races are queued.
 on:
   schedule:
     - cron: "*/5 * * * *"
