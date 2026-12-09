@@ -4,6 +4,7 @@ name: JRA live top-three evaluation
 # Provisional snapshots refresh at most every five minutes until the T-15 final lock.
 # Rank only runners with verified individual or condition-relevant pedigree evidence; otherwise hold.
 # Scan up to 100 races so both weekend cards fit inside the seven-day horizon.
+# Pedigree offspring aggregates include only official JRA profile identities, never provisional name/year IDs.
 on:
   schedule:
     - cron: "*/5 * * * *"
