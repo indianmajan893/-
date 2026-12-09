@@ -37,7 +37,7 @@
 <section class="panel data-panel" id="daily-track">
       <div class="panel-head"><div><p class="eyebrow">TRACK INTELLIGENCE BY DATE</p><h2>当日の馬場・脚質・血統傾向</h2></div><span class="tag">POSITION BIAS</span></div>
       <p class="subtle">選択日ですでに確定したレースを集計し、競馬場・芝ダート・距離別に枠・脚質・血統・コーナー位置を比較します。前寄りと後方を各2段階で集計し、3着以内率と4・5着率を比較。後方の4・5着率が3着以内率を上回る場合に限り「4・5着止まり傾向」と表示し、最後方で上がり最速でも届かなかった件数も併記します。標本不足時は傾向を断定しません。</p>
-      <div class="filter-row" id="daily-bias-controls"><label>開催日<input id="daily-bias-date" type="date"></label><label>競馬場<select id="daily-bias-venue-filter"><option value="">全競馬場</option></select></label><label>並び順<select id="daily-bias-sort"><option value="sample">サンプル数が多い順</option><option value="top3">前方位置の3着以内率順</option><option value="rear">後方位置の3着以内率順</option><option value="delta">前後の有利差順</option><option value="venue">競馬場・距離順</option></select></label></div>
+      <div class="filter-row" id="daily-bias-controls"><label>開催日<select id="daily-bias-date"><option value="">JRA開催日を読み込み中</option></select></label><label>競馬場<select id="daily-bias-venue-filter"><option value="">全競馬場</option></select></label><label>並び順<select id="daily-bias-sort"><option value="sample">サンプル数が多い順</option><option value="top3">前方位置の3着以内率順</option><option value="rear">後方位置の3着以内率順</option><option value="delta">前後の有利差順</option><option value="venue">競馬場・距離順</option></select></label></div>
       <div id="daily-bias-summary" class="source-grid"><div class="empty-state">当日確定レースのデータを確認しています。</div></div>
        <div class="section-title">当日の熱い条件・寒い条件</div><p class="subtle">同じ競馬場・芝ダート・距離の当日基準率と比較。3レース・15頭以上を満たした条件だけを表示し、当日の相対差であって馬場だけの因果関係とは断定しません。</p><div id="daily-bias-highlights" class="source-grid"><div class="empty-state">当日傾向を集計しています。</div></div>
        <div class="section-title">当日傾向との条件合致馬</div><p class="subtle">同じ競馬場・芝ダート・距離で、JRA公式照合済みの父・母父、確定した枠、取得済み脚質だけを照合します。未取得項目から一致を推測しません。</p><div id="daily-bias-matches" class="source-grid"><div class="empty-state">出走馬と当日傾向を照合しています。</div></div>
@@ -56,7 +56,7 @@
     </section>
     <section class="content-grid" id="races">
       <div class="panel races-panel">
-        <div class="panel-head"><div><p class="eyebrow">RACE SCHEDULE</p><h2>開催レース</h2></div><label class="date-control">開催日<input id="race-date" type="date"></label></div>
+        <div class="panel-head"><div><p class="eyebrow">RACE SCHEDULE</p><h2>開催レース</h2></div><label class="date-control">開催日<select id="race-date"><option value="">JRA開催日を読み込み中</option></select></label></div>
         <div class="filter-row"><select id="venue-filter"><option value="">すべての競馬場</option></select><select id="status-filter"><option value="">すべて</option><option value="open">発売中</option><option value="scheduled">発売前</option><option value="finished">確定</option></select><button id="refresh-btn" class="ghost-btn">更新</button></div>
         <div id="race-list" class="race-list"><div class="empty-state">レース情報を読み込んでいます。</div></div>
       </div>
