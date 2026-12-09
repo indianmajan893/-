@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
   id-token: write
+# Send a live import request; test_url is reserved for explicit parser diagnostics.
 concurrency:
   group: jra-upcoming-racecard-sync
   cancel-in-progress: false
