@@ -162,7 +162,7 @@ async function saveCardSettings(){
 }
 function renderChanceSettings(){
   const host=isHost(),canEdit=host&&!isDealt();
-  $("chanceSettings").hidden=false;
+  $("chanceSettings").hidden=!host;
   const saved=savedChance(),key=JSON.stringify(saved);
   if(!chanceDirty&&key!==lastChanceKey){
     editingChance={...saved};lastChanceKey=key;
