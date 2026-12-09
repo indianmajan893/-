@@ -55,6 +55,9 @@
     ]);
     for(const x of [entriesRes,horseResultRes,oddsRes,recsRes,lapRes,horseLapRes,resultRes,payoutRes,ledgerRes,paceRes,routeRes,pedigreeRes])if(x.error)throw x.error;
     const entries=entriesRes.data||[],horseResults=horseResultRes.data||[],horseLapSections=horseLapRes.data||[],entryByNo=new Map(entries.map(e=>[e.horse_number,e])),odds=oddsRes.data||[],recs=recsRes.data||[],laps=lapRes.data||[],payouts=payoutRes.data||[],ledger=ledgerRes.data||[],paces=paceRes.data||[],routes=routeRes.data||[],pedigrees=pedigreeRes.data||[];
+    // Pedigree performance aggregation is not yet connected to this detail query.
+    // Keep the section safely in its explicit "not available" state instead of throwing.
+    const pedigreeNames=[],pedigreeStats=[];
     let finalOdds=[];
     for(let offset=0;offset<6000;offset+=1000){const page=await db.from("odds_snapshots").select("*").eq("race_key",key).eq("source_id","jra_official_final_odds").order("id",{ascending:true}).range(offset,offset+999);if(page.error)throw page.error;const batch=page.data||[];finalOdds.push(...batch);if(batch.length<1000)break;}
     const finalOddsTypes=Object.keys(BET_LABELS).filter(t=>finalOdds.some(x=>x.bet_type===t));
