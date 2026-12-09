@@ -8,6 +8,7 @@ on:
     - cron: "15,45 * * * *"
     - cron: "0,20,40 * * * *"
     - cron: "*/5 * * * *"
+    - cron: "0 * * * *"
   workflow_dispatch:
     inputs:
       task:
@@ -28,6 +29,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Re-scan only JRA result-day links for today and yesterday each hour.
+  # This keeps the active meeting current without repeatedly crawling the full historical month.
+  discover-current-days:
+    if: github.event.schedule == '0 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.task != 'import')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Discover today's and yesterday's official JRA result pages
+        env:
+          SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-history-discover
+        run: |
+          set -euo pipefail
+          year="$(TZ=Asia/Tokyo date +%Y)"
+          month="$(TZ=Asia/Tokyo date +%-m)"
+          payload="$(printf '{"year":%s,"month":%s,"recent_days":2}' "$year" "$month")"
+          response="$(curl --silent --show-error --write-out '\n%{http_code}' \
+            --request POST \
+            --header 'Content-Type: application/json' \
+            --data "$payload" \
+            "$SUPABASE_FUNCTION_URL")"
+          body="$(printf '%s' "$response" | sed '$d')"
+          http_code="$(printf '%s' "$response" | tail -n 1)"
+          echo "$body"
+          echo "HTTP $http_code"
+          if [ "$http_code" = "429" ]; then
+            echo "$body" | jq -e '((.error // "") | test("Daily discovery limit reached|Wait 15 seconds"))'
+          else
+            test "$http_code" = "202"
+            echo "$body" | jq -e '.status == "started"'
+          fi
+
   discover-month:
     if: github.event.schedule == '15,45 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.task != 'import')
     runs-on: ubuntu-latest
