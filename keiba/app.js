@@ -285,14 +285,15 @@
     const day=$("race-date").value||jstDate();
     const selectedVenue=$("daily-bias-venue-filter")?.value||"";
     const filter=q=>q.eq("race_date",day);
-    const [styleRes,gateRes,cornerRes,raceRes,trackRes]=await Promise.all([
+    const [styleRes,gateRes,cornerRes,pedigreeRes,raceRes,trackRes]=await Promise.all([
       filter(db.from("daily_running_style_bias").select("*")),
       filter(db.from("daily_gate_bias").select("*")),
       filter(db.from("daily_corner_position_outcomes").select("*").order("venue_name").order("surface").order("distance_m").order("corner_no").order("relative_position_band").range(0,4999)),
+      filter(db.from("daily_pedigree_bias").select("*").order("runners",{ascending:false}).range(0,1999)),
       filter(db.from("races").select("race_key,venue_name,race_no,status")),
       filter(db.from("daily_track_notes").select("*").order("calculated_at",{ascending:false}).limit(100))
     ]);
-    for(const x of [styleRes,gateRes,cornerRes,raceRes,trackRes])if(x.error)throw x.error;
+    for(const x of [styleRes,gateRes,cornerRes,pedigreeRes,raceRes,trackRes])if(x.error)throw x.error;
     const allRaces=raceRes.data||[];
     const venueNames=[...new Set(allRaces.map(x=>x.venue_name).filter(Boolean))].sort();
     const venueSelect=$("daily-bias-venue-filter");
@@ -306,7 +307,7 @@
     const venue=venueSelect?.value||"";
     const inVenue=x=>!venue||x.venue_name===venue;
     const styles=(styleRes.data||[]).filter(inVenue),gates=(gateRes.data||[]).filter(inVenue);
-    const cornerRows=(cornerRes.data||[]).filter(inVenue),trackNotes=(trackRes.data||[]).filter(inVenue);
+    const cornerRows=(cornerRes.data||[]).filter(inVenue),pedigreeRows=(pedigreeRes.data||[]).filter(inVenue),trackNotes=(trackRes.data||[]).filter(inVenue);
     const finishedRaces=allRaces.filter(x=>x.status==="finished"&&inVenue(x));
     const raceKeys=finishedRaces.map(x=>x.race_key);
     const resultRes=raceKeys.length?await db.from("race_horse_results").select("id",{count:"exact",head:true}).in("race_key",raceKeys).eq("finish_status","finished"):{count:0,error:null};
@@ -324,7 +325,17 @@
     $("daily-bias-summary").innerHTML='<article class="source-card"><strong>確定レース</strong><p>'+totalRaces+'レース</p><span class="source-state">選択した競馬場・開催日</span></article><article class="source-card"><strong>確定出走馬</strong><p>'+totalRunners+'頭</p><span class="source-state">結果データ登録済み</span></article><article class="source-card"><strong>脚質・枠集計</strong><p>'+(styles.length+gates.length)+'区分</p><span class="source-state">競馬場・芝ダート・距離別</span></article><article class="source-card"><strong>コーナー位置集計</strong><p>'+cornerRows.length+'区分</p><span class="source-state">前後5段階・3着以内／4・5着別</span></article>';
     renderBiasCards("daily-style-bias",styles,r=>(r.running_style||"脚質不明"));
     renderBiasCards("daily-gate-bias",gates,r=>(r.gate_band||"枠不明"));
-    $("daily-sire-bias").innerHTML='<div class="empty-state">血統傾向はJRA公式出馬表と本人確認済み血統の照合が完了した産駒だけで集計します。未照合データは表示・分析に使用しません。</div>';
+    if(pedigreeRows.length){
+      const mode=biasSortMode(),sortedPedigree=[...pedigreeRows].sort((a,b)=>{
+        if(mode==="sample")return Number(b.runners)-Number(a.runners);
+        if(mode==="delta")return (Number(b.top3_rate_percent)-Number(b.baseline_top3_rate_percent))-(Number(a.top3_rate_percent)-Number(a.baseline_top3_rate_percent));
+        return Number(b.top3_rate_percent)-Number(a.top3_rate_percent)||Number(b.runners)-Number(a.runners);
+      });
+      $("daily-sire-bias").innerHTML='<div class="subtle">JRA公式プロフィールで血統照合済みの結果だけを使用。父・母父を分けて表示。少数標本の率は参考値です。</div><div style="overflow:auto;grid-column:1/-1"><table class="bet-table"><thead><tr><th>競馬場・条件</th><th>父 / 母父</th><th>馬名</th><th>頭数</th><th>3着以内</th><th>4・5着</th><th>3着以内率</th><th>当日基準比</th><th>標本</th></tr></thead><tbody>'+sortedPedigree.map(r=>{
+        const delta=Number(r.top3_rate_percent)-Number(r.baseline_top3_rate_percent),n=Number(r.runners||0);
+        return '<tr><td>'+esc(r.venue_name)+' · '+(r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":esc(r.surface))+' '+esc(r.distance_m)+'m</td><td>'+esc(r.pedigree_role)+'</td><td>'+esc(r.pedigree_name)+'</td><td>'+n+'</td><td>'+esc(r.top3)+'</td><td>'+esc(r.fourth_fifth)+'</td><td>'+Number(r.top3_rate_percent).toFixed(1)+'%</td><td>'+(delta>=0?"+":"")+delta.toFixed(1)+"pt"+'</td><td>'+esc(r.sample_races)+'レース'+(n<8?' · 参考値':'')+'</td></tr>';
+      }).join("")+'</tbody></table></div>';
+    }else $("daily-sire-bias").innerHTML='<div class="empty-state">この日の本人確認済み血統データがまだありません。血統未照合の結果は集計に使いません。</div>';
     renderCornerPositionOutcomes(cornerRows);
   }
 
