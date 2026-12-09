@@ -21,7 +21,7 @@ const yakuNames = {
 };
 const tileFace = code => {
  const rank=Number(code[0]),s=code[1];
- const kanji=["","壱","弐","参","肆","伍","陸","漆","捌","玖"];
+ const kanji=["","一","二","三","四","五","六","七","八","九"];
  if(s==="z"){
   const honor=suits[3].names[rank-1];
   if(rank===5) return `<span class="honor-glyph dragon-white"><i></i></span>`;
@@ -49,7 +49,7 @@ function buildPalette(){
  $("tilePalette").innerHTML=groups.map(group=>{
   const suit=suits.find(x=>x.suffix===group.suffix);
   const tiles=[];
-  [...new Map(suit.names.slice(0,7).map((name,i)=>[`${i+1}${group.suffix}`,{name,rank:i+1}])).values()].forEach(({name,rank})=>{
+  [...new Map(suit.names.slice(0,group.suffix==="z"?7:9).map((name,i)=>[`${i+1}${group.suffix}`,{name,rank:i+1}])).values()].forEach(({name,rank})=>{
    if(three&&group.suffix==="m"&&rank>=2&&rank<=8)return;
    tiles.push({code:rank+group.suffix,name});
    if(rank===5&&(group.suffix==="p"||group.suffix==="s"||(group.suffix==="m"&&!three)))tiles.push({code:"0"+group.suffix,name:"赤五"+({m:"萬",p:"筒",s:"索"})[group.suffix]});
