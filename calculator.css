@@ -162,3 +162,44 @@
  .tile-honor{min-height:36px;font-size:25px}
  .tile-suit-label{font-size:8px}
 }
+
+/* Real-tile inspired face: ivory body, recessed face, crisp traditional marks */
+.tile-button,.chosen-tile{
+ background:linear-gradient(105deg,#e9e1d1 0%,#fffdf4 13%,#fffdf6 78%,#e4dac7 100%);
+ border:1px solid #c9bea9;border-bottom:5px solid #b6a88f;
+ border-radius:6px 6px 7px 7px;
+ box-shadow:0 4px 0 #827967,0 6px 9px rgba(0,0,0,.36),inset 0 0 0 2px rgba(255,255,255,.72),inset -3px 0 5px rgba(95,76,48,.09);
+}
+.tile-button:before,.chosen-tile:before{
+ content:"";position:absolute;inset:4px;border-radius:3px;
+ box-shadow:inset 0 1px 3px rgba(105,91,67,.13);pointer-events:none;
+}
+.man-mark,.tile-suit-label{display:none!important}
+.manzu-face{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}
+.manzu-face b{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:31px;font-weight:900;color:#b12625;line-height:1.02}
+.manzu-face i{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:18px;font-style:normal;font-weight:900;color:#252a27;line-height:1.05}
+.pinzu-face,.souzu-face{display:grid;width:100%;height:53px;grid-template:repeat(5,1fr)/repeat(5,1fr);align-items:center;justify-items:center;padding:5px 3px}
+.pinzu-face i{display:block;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff7e8 0 9%,#d74b39 22%,#a31e25 72%,#6e2020 100%);box-shadow:0 1px 1px rgba(50,20,15,.55)}
+.souzu-face i{display:block;width:6px;height:17px;border-radius:2px;border:1px solid #1d6946;background:linear-gradient(90deg,#a8d19a,#28794f 45%,#155039);box-shadow:0 1px 1px rgba(0,0,0,.3);position:relative}
+.souzu-face i:after{content:"";position:absolute;left:-1px;right:-1px;top:5px;border-top:1px solid rgba(246,245,208,.85)}
+.souzu-face .bamboo-1{background:linear-gradient(90deg,#d8c477,#a18132 50%,#70531f);border-color:#806526}
+.souzu-face .bamboo-2{background:linear-gradient(90deg,#d9e2ba,#78965a 50%,#3d633f);border-color:#58764a}
+.honor-glyph{display:flex;align-items:center;justify-content:center;width:100%;height:54px;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:35px;font-weight:900;line-height:1}
+.honor-glyph.wind{color:#171b1b}
+.honor-glyph.dragon-green{color:#087445}
+.honor-glyph.dragon-red{color:#bd2828}
+.honor-glyph.dragon-white{width:25px;height:35px;border:3px solid #a7a79e;border-radius:2px;background:#fffef7;box-shadow:inset 0 0 0 2px #f0eee5}
+.red-tile .manzu-face b{color:#d52d28}
+.red-tile .pinzu-face i{background:radial-gradient(circle at 30% 25%,#fff 0 8%,#f07842 22%,#d83226 72%,#8e201e)}
+.chosen-tile .manzu-face b{font-size:24px}
+.chosen-tile .manzu-face i{font-size:14px}
+.chosen-tile .pinzu-face,.chosen-tile .souzu-face{height:42px}
+.chosen-tile .honor-glyph{height:43px;font-size:29px}
+@media(max-width:560px){
+ .manzu-face b{font-size:24px}
+ .manzu-face i{font-size:15px}
+ .pinzu-face,.souzu-face{height:45px;padding:4px 1px}
+ .pinzu-face i{width:7px;height:7px}
+ .souzu-face i{width:5px;height:14px}
+ .honor-glyph{height:45px;font-size:29px}
+}
