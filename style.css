@@ -812,3 +812,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   #gamePanel .card-value { min-height: 88px; padding: 14px 8px; font-size: 24px; }
   .ng-guide .ng-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* 局の結果：選択肢をタップして確定 */
+.result-field-label { display:block; margin-bottom:8px; color:var(--text); font-weight:800; }
+.choice-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:9px; }
+.choice-option { position:relative; display:block; cursor:pointer; }
+.choice-option input { position:absolute; opacity:0; width:1px; height:1px; }
+.choice-option span { display:flex; min-height:48px; align-items:center; justify-content:center; padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:#25262b; color:var(--text); font-weight:700; text-align:center; transition:border-color .15s,background .15s; }
+.choice-option input:checked + span { border:2px solid var(--gold); background:linear-gradient(135deg,#5b2423,#321b1b); color:#fff4dc; box-shadow:0 0 0 1px rgba(231,195,106,.18); }
+.choice-option input:focus-visible + span { outline:2px solid var(--gold); outline-offset:3px; }
