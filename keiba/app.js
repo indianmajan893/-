@@ -113,9 +113,10 @@
       db.from("horses").select("horse_id",{count:"exact",head:true}).not("sire_name","is",null),
       db.from("trainer_jockey_pair_stats").select("id",{count:"exact",head:true}).eq("model_version","observed_raw_current").is("surface",null).is("venue_name",null),
       db.from("trainer_jockey_pair_stats").select("id",{count:"exact",head:true}).eq("model_version","observed_raw_current").is("surface",null).is("venue_name",null).gte("rides",5),
-      db.from("source_sync_runs").select("*").eq("source_id","jra_public_html").order("started_at",{ascending:false}).limit(1)
+      db.from("source_sync_runs").select("*").eq("source_id","jra_public_html").order("started_at",{ascending:false}).limit(1),
+      db.from("jra_horse_registry").select("registry_key",{count:"exact",head:true}).eq("registration_status","registered")
     ]);
-    for(const x of [r,e,h,l,hl,ped,pair,pair5,run])if(x.error)throw x.error;
+    for(const x of [r,e,h,l,hl,ped,pair,pair5,run,roster])if(x.error)throw x.error;
     $("data-total-races").textContent=Number(r.count||0).toLocaleString("ja-JP");
     $("data-total-entries").textContent=Number(e.count||0).toLocaleString("ja-JP");
     $("data-total-results").textContent=Number(h.count||0).toLocaleString("ja-JP");
@@ -124,6 +125,7 @@
     $("data-total-pedigree").textContent=Number(ped.count||0).toLocaleString("ja-JP");
     $("data-total-pairs").textContent=Number(pair.count||0).toLocaleString("ja-JP");
     $("data-total-pairs-stable").textContent=Number(pair5.count||0).toLocaleString("ja-JP");
+    $("data-current-roster").textContent=Number(roster.count||0).toLocaleString("ja-JP");
     const latest=(run.data||[])[0];
     if(latest)$("import-status").textContent="最終取得 "+new Date(latest.started_at).toLocaleString("ja-JP")+" · "+({success:"成功",partial:"一部成功",failed:"失敗",running:"実行中"}[latest.status]||latest.status)+" · "+latest.pages_scanned+"レースページ";
   }
