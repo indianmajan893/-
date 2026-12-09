@@ -403,34 +403,47 @@ select:focus {
 
 .players-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 
 .player-card {
   min-width: 0;
-  padding: 14px 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
   background: #183b30;
   border: 1px solid var(--border);
   border-radius: 9px;
-  text-align: center;
+  text-align: left;
 }
 
 .player-name {
-  font-weight: bold;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
 
 .player-role {
   color: var(--gold);
-  font-size: 11px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .card-value {
-  margin-top: 12px;
+  min-width: 76px;
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgba(243,199,94,.12);
   color: var(--gold);
-  font-size: 17px;
-  font-weight: bold;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 /* 自分のカード */
@@ -612,7 +625,7 @@ select:focus {
   }
 
   .players-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   button {
@@ -747,9 +760,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #gamePanel #honba { font-size: 14px; }
 #gamePanel .status-message { min-height: 0; margin-top: 8px; font-size: 12px; }
 #gamePanel .players-list { gap: 7px; }
-#gamePanel .player-card { padding: 9px 7px; }
-#gamePanel .player-role { font-size: 10px; }
-#gamePanel .card-value { margin-top: 5px; font-size: 14px; }
+#gamePanel .player-card { grid-template-columns: minmax(0, 1fr) auto auto; gap: 9px; padding: 10px 12px; }
+#gamePanel .player-name { font-size: 15px; }
+#gamePanel .player-role { font-size: 11px; }
+#gamePanel .card-value { min-width: 72px; margin: 0; font-size: 14px; }
 #gamePanel .my-card { min-height: 76px; padding: 11px 8px; gap: 4px; }
 #gamePanel .my-card > div { font-size: 20px; }
 #gamePanel .exchange-area { margin-top: 9px; padding: 10px; }
@@ -780,6 +794,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   #gamePanel .round-display { padding: 9px 6px; }
   #gamePanel #round { font-size: 25px; }
   #gamePanel .info-item strong { font-size: 11px; }
-  #gamePanel .player-card { padding: 8px 5px; }
+  #gamePanel .player-card { gap: 7px; padding: 10px 9px; }
+  #gamePanel .player-name { font-size: 14px; }
+  #gamePanel .player-role { font-size: 10px; }
+  #gamePanel .card-value { min-width: 68px; padding: 5px 6px; font-size: 13px; }
   .ng-guide .ng-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
