@@ -1,0 +1,34 @@
+name: JRA upcoming race schedule sync
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/jra-upcoming-race-sync.yml"
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: jra-upcoming-race-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Import official JRA upcoming schedule
+        env:
+          SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-upcoming-race-sync
+        run: |
+          set -euo pipefail
+          token="$(curl --fail --silent --show-error -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=jra-keiba-calendar" | jq -r '.value')"
+          response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$SUPABASE_FUNCTION_URL" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $token" \
+            --data '{"lookahead_days":14}')"
+          body="$(printf '%s' "$response" | sed '$d')"
+          http_code="$(printf '%s' "$response" | tail -n 1)"
+          echo "$body"
+          test "$http_code" = "200"
+          echo "$body" | jq -e '.status == "success" or .status == "partial"'
