@@ -215,7 +215,7 @@
       filter(db.from("daily_gate_bias").select("*").order("top3_rate",{ascending:false})),
       Promise.resolve({data:[],error:null}),
       filter(db.from("races").select("race_key",{count:"exact"}).eq("status","finished")),
-      filter(db.from("daily_track_notes").select("*").eq("race_date",date).order("calculated_at",{ascending:false}).limit(20))
+      filter(db.from("daily_track_notes").select("*").eq("race_date",day).order("calculated_at",{ascending:false}).limit(20))
     ]);
     for(const x of [styleRes,gateRes,sireRes,raceRes,trackRes])if(x.error)throw x.error;
     const raceKeys=(raceRes.data||[]).map(x=>x.race_key);
