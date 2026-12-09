@@ -57,16 +57,6 @@
     for(let offset=0;offset<6000;offset+=1000){const page=await db.from("odds_snapshots").select("*").eq("race_key",key).eq("source_id","jra_official_final_odds").order("id",{ascending:true}).range(offset,offset+999);if(page.error)throw page.error;const batch=page.data||[];finalOdds.push(...batch);if(batch.length<1000)break;}
     const finalOddsTypes=Object.keys(BET_LABELS).filter(t=>finalOdds.some(x=>x.bet_type===t));
     const result=resultRes.data||null;
-    const pedigreeNames=[];
-    const distanceBand=Number(race.distance_m)<1400?"短距離":Number(race.distance_m)<1800?"マイル":Number(race.distance_m)<2200?"中距離":"長距離";
-    let pedigreeStats=[],pairOverallRows=[],pairCourseRows=[];
-    if(false){
-      let pq=db.from("pedigree_condition_performance").select("*").in("pedigree_name",pedigreeNames).eq("surface",race.surface).eq("distance_band",distanceBand);
-      pq=race.going?pq.eq("going",race.going):pq.is("going",null);
-      const pr=await pq;
-      if(pr.error)throw pr.error;
-      pedigreeStats=pr.data||[];
-    }
     const trainerNames=[...new Set(entries.map(x=>x.trainer_name).filter(Boolean))],jockeyNames=[...new Set(entries.map(x=>x.jockey_name).filter(Boolean))];
     if(trainerNames.length&&jockeyNames.length){
       const pairQueries=[
