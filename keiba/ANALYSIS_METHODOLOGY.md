@@ -951,3 +951,16 @@
 - Individual career history table currently has 1,500 rows across 124 horses. This is still far from complete population coverage, so maiden and debut evaluations must retain the evidence/hold status and cannot be treated as calibrated probabilities.
 - Live top-three evaluator is v0.3.11. Its provisional rows distinguish evidence-ranked runners from held runners; the latest aggregate showed 138 ranked and 208 held across 11 races. These are coverage counts, not accuracy or hit-rate results. Final T-15 snapshots have not yet been tested on the upcoming card.
 - The two-hour cloud orchestrator run `48368215033` was still marked in progress at the last check. Do not start another overlapping importer/evaluator worker while it owns the single-flight profile lease; monitor its later cycles and the source_sync_runs table.
+
+
+
+## Maiden sire win-up scoring refinement v0.3.12
+- The maiden scorer now uses a conservative blend of the verified sire/damsire age-wide maiden win-up rate and the exact same-age/same-calendar-year win-up rate. The year-specific weight is sample-dependent: `min(0.25, year_sample / (year_sample + 15))`; it is capped at 25% and is zero when no exact-year cohort exists. The age-wide rate remains the anchor.
+- Both raw rates, denominators, model-input rate, and year-blend weight are saved in each feature snapshot and shown in the race detail panel. This is an experimental feature; no claim of improved hit rate is made until chronological holdout testing is complete.
+- The model already separates maiden and debut progeny performance: for maiden races it selects verified maiden starts/top-three results; for debut races it selects verified first-start/debut results. It also displays both sample counts and rates. These categories are not pooled.
+- Current verified history sample: flat maiden age 2 has 313 starts across 214 horses (37 winning starts); age 3 has 231 starts across 78 horses (50 winning starts). These are observed race-start counts, not calibrated probabilities. Sire-specific same-age/year samples are much smaller (often 2–6 offspring), which is why the year-specific weight is strongly shrunk and capped.
+
+
+## Upcoming entry coverage checkpoint
+- At the latest check for 2026-12-12, 86/88 CNAME-linked official profiles were parsed; 2 remained pending. For 2026-12-13, 3/83 were parsed and 80 remained pending. The profile importer continues to prioritize the nearest upcoming race day.
+- The current early entries are JRA official special-registration records for graded/special races, not complete racecards for every race. The ordinary maiden/newcomer and class-race cards remain empty until JRA publishes their official racecard/entry pages. Do not fabricate entrants before publication. The 20-minute JRA racecard workflow will discover and import them as the pages become available.
