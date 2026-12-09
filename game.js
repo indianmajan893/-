@@ -173,7 +173,7 @@ function renderChanceSettings(){
     chanceEnabledValue=currentRoom.chance_enabled===true;
     chanceGlobalEnabledValue=currentRoom.chance_global_effects_enabled===true;
     const p=currentRoom.chance_probabilities||{大当たり:10,中当たり:40,小当たり:40,ハズレ:10};
-    chanceProbabilitiesValue={大当たり:Number(p.大当たり??8),中当たり:Number(p.中当たり??41),小当たり:Number(p.小当たり??41),ハズレ:Number(p.ハズレ??10)};
+    chanceProbabilitiesValue={大当たり:Number(p.大当たり??10),中当たり:Number(p.中当たり??40),小当たり:Number(p.小当たり??40),ハズレ:Number(p.ハズレ??10)};
   }
   $("chanceEnabled").checked=chanceEnabledValue;
   $("chanceGlobalEnabled").checked=chanceGlobalEnabledValue;
