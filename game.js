@@ -53,8 +53,29 @@ async function initialize(){
     const savedCapacity=localStorage.getItem("indianMahjongCapacity");if(savedCapacity)$("capacity").value=savedCapacity;
     const savedMode=localStorage.getItem("indianMahjongMode");if(savedMode)$("gameMode").value=savedMode;
     const savedExchange=localStorage.getItem("indianMahjongExchange");if(savedExchange!==null)$("exchangeEnabled").checked=savedExchange==="true";
-    const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode){try{await enterRoom(savedCode,true);}catch(e){sessionStorage.removeItem("indianMahjongRoom");console.warn(e);}}
+    const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode)showResumeOption(savedCode);
   }catch(e){console.error(e);$("connectionStatus").textContent="接続エラー";message("ログインエラー："+e.message);}
+}
+function showResumeOption(code){
+  $("resumeRoomCode").textContent=code;
+  $("resumePanel").hidden=false;
+}
+async function resumeRoom(){
+  const code=sessionStorage.getItem("indianMahjongRoom");
+  if(!code){$("resumePanel").hidden=true;notify("戻れるルームがありません");return;}
+  if(busy)return;busy=true;$("resumeButton").disabled=true;
+  try{await waitLogin();await enterRoom(code,true);}
+  catch(e){console.error(e);notify("ルームに戻れません："+e.message);}
+  finally{busy=false;$("resumeButton").disabled=false;}
+}
+function returnToHome(event){
+  event?.preventDefault();
+  const code=currentCode||sessionStorage.getItem("indianMahjongRoom");
+  if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;
+  currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];
+  $("gamePanel").hidden=true;$("loginPanel").hidden=false;
+  if(code)showResumeOption(code);
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 async function waitLogin(){if(!currentUser)await initialize();if(!currentUser)throw new Error("ログインできません。再読み込みしてください");}
 function getName(){const n=$("name").value.trim();if(!n){notify("プレイヤー名を入力してください");return null;}localStorage.setItem("indianMahjongName",n);return n;}
@@ -333,7 +354,7 @@ function leaveLocal(msg){
   currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];
   $("gamePanel").hidden=true;$("loginPanel").hidden=false;notify(msg);
 }
-$("createButton").addEventListener("click",createRoom);
+$("homeLink").addEventListener("click",returnToHome);\n$("resumeButton").addEventListener("click",resumeRoom);\n$("createButton").addEventListener("click",createRoom);
 $("joinButton").addEventListener("click",joinRoom);
 $("copyButton").addEventListener("click",copyCode);
 $("saveSettingsButton").addEventListener("click",saveCardSettings);
