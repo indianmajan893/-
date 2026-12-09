@@ -104,7 +104,7 @@
   }
   async function loadDbTotals(){
     if(!db)return;
-    const [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officialRoster,historyDays,historyMonths,historyImported]=await Promise.all([
+    const [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officalRoster,historyDays,historyMonths,historyImported,trainingWeights]=await Promise.all([
       db.from("races").select("race_key",{count:"exact",head:true}),
       db.from("entries").select("id",{count:"exact",head:true}),
       db.from("race_horse_results").select("id",{count:"exact",head:true}),
@@ -118,11 +118,12 @@
       db.from("race_payouts").select("id",{count:"exact",head:true}),
       db.from("entries").select("id",{count:"exact",head:true}).not("gate_number","is",null),
       db.from("jra_current_registry_snapshot").select("*").maybeSingle(),
+      db.from("jra_training_body_weights").select("id",{count:"exact",head:true}),
       db.from("jra_history_day_queue").select("id",{count:"exact",head:true}).in("status",["discovered","partial"]),
       db.from("jra_history_month_queue").select("id",{count:"exact",head:true}).in("status",["pending","partial","failed"]),
       db.from("jra_history_day_queue").select("id",{count:"exact",head:true}).eq("status","imported")
     ]);
-    for(const x of [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officialRoster,historyDays,historyMonths,historyImported])if(x.error)throw x.error;
+    for(const x of [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officialRoster,historyDays,historyMonths,historyImported,trainingWeights])if(x.error)throw x.error;
     $("data-total-races").textContent=Number(r.count||0).toLocaleString("ja-JP");
     $("data-total-entries").textContent=Number(e.count||0).toLocaleString("ja-JP");
     $("data-total-results").textContent=Number(h.count||0).toLocaleString("ja-JP");
