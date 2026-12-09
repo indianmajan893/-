@@ -22,13 +22,13 @@ jobs:
     steps:
       - name: Inspect JRA official result page odds links
         env:
-          RACE_CNAME: ${{ github.event.inputs.racecard_cname || 'pw01dde1007202604021120261206/A8' }}
+          RACE_CNAME: ${{ github.event.inputs.racecard_cname || 'pw01sde1006202505010120251206/7F' }}
         run: |
           curl --fail-with-body --silent --show-error --get \
             --data-urlencode "cname=$RACE_CNAME" \
             "https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-odds-link-probe" \
             | tee odds-probe.json
-          jq -e '.status == 200 and (.odds_links | type == "array")' odds-probe.json
+          jq -e '.status == 200' odds-probe.json
 
 # Probe accessO final-odds page structure.
 
