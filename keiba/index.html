@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10151d">
+  <meta name="theme-color" content="#174c3a">
   <title>KEIBA EDGE | 競馬期待値分析</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -19,21 +19,22 @@
       <div><p class="eyebrow">RACE INTELLIGENCE PLATFORM</p><h1>期待値で、競馬を分析する。</h1><p class="hero-copy">全JRA開催・全券種を対象に、レース情報、馬の能力、展開、ラップ、馬場、オッズを統合する分析基盤。</p></div>
       <div class="hero-chip"><span>ANALYSIS MODE</span><strong>全JRA / 8券種</strong><small>自動投票機能なし</small></div>
     </section>
+    <nav class="section-nav" aria-label="ページ内ナビゲーション"><a href="#races">レース分析</a><a href="#daily-track">当日傾向</a><a href="#golden-route">ゴールデンルート</a><a href="#performance">収支・回収率</a><a href="#data-center">データ管理</a></nav>
     <section class="stats-grid">
-      <article class="stat-card"><span>本日のレース</span><strong id="stat-races">--</strong><small>登録済みレース</small></article>
-      <article class="stat-card"><span>分析可能レース</span><strong id="stat-analyzed">--</strong><small>出走馬・モデルデータあり</small></article>
-      <article class="stat-card"><span>期待値プラス候補</span><strong id="stat-value">--</strong><small>最新モデル算出分</small></article>
+      <article class="stat-card"><span>対象日のレース</span><strong id="stat-races">--</strong><small>登録済みレース</small></article>
+      <article class="stat-card"><span>結果登録済み</span><strong id="stat-analyzed">--</strong><small>出走馬・モデルデータあり</small></article>
+      <article class="stat-card"><span>期待値候補</span><strong id="stat-value">--</strong><small>最新モデル算出分</small></article>
       <article class="stat-card"><span>データソース</span><strong id="stat-sources">--</strong><small>利用条件確認済み / 登録数</small></article>
     </section>
     
-    <section class="panel data-panel">
+    <section class="panel data-panel" id="performance">
       <div class="panel-head"><div><p class="eyebrow">BET TRACK RECORD</p><h2>推奨買い目・収支・回収率</h2></div><span class="tag">LAST 30 DAYS</span></div>
       <p class="subtle">発走前に固定した推奨だけを集計します。未確定レース、見送り、取消・返還を区別し、確定した払戻金で回収率を計算します。</p>
       <div id="performance-summary" class="source-grid"><div class="empty-state">実績を読み込んでいます。</div></div>
       <div class="section-title">券種別パフォーマンス</div><div id="performance-by-type" class="source-grid"><div class="empty-state">集計中</div></div>
       <div class="section-title">日別実績</div><div id="performance-history"><div class="empty-state">集計中</div></div>
     </section>
-<section class="panel data-panel">
+<section class="panel data-panel" id="daily-track">
       <div class="panel-head"><div><p class="eyebrow">TODAY'S TRACK INTELLIGENCE</p><h2>当日の馬場・脚質・血統傾向</h2></div><span class="tag">TOP 3 FOCUS</span></div>
       <p class="subtle">当日すでに確定したレースを集計し、内外・脚質・血統・距離・芝ダート別の3着以内率を表示します。サンプル不足時は傾向を断定しません。</p>
       <div id="daily-bias-summary" class="source-grid"><div class="empty-state">当日確定レースのデータを確認しています。</div></div>
@@ -42,13 +43,13 @@
       <div class="section-title">枠・馬番の内外傾向</div><div id="daily-gate-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
       <div class="section-title">父系別・3着以内率</div><div id="daily-sire-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
     </section>
-    <section class="panel data-panel">
+    <section class="panel data-panel" id="golden-route">
       <div class="panel-head"><div><p class="eyebrow">GOLDEN ROUTE INTELLIGENCE</p><h2>ゴールデンルート速報</h2></div><span class="tag">INTRADAY TRACK MAP</span></div>
       <p class="subtle">当日確定レースから、位置取り・走行レーン・仕掛け方の傾向を集計します。進路の実測と推定を区別し、サンプルがない場合は結論を出しません。</p>
       <div id="golden-route-summary" class="source-grid"><div class="empty-state">当日データを確認しています。</div></div>
       <div class="section-title">当日の有効ルート候補</div><div id="golden-route-cards" class="source-grid"><div class="empty-state">走行ルート情報未取得</div></div>
     </section>
-    <section class="content-grid">
+    <section class="content-grid" id="races">
       <div class="panel races-panel">
         <div class="panel-head"><div><p class="eyebrow">RACE SCHEDULE</p><h2>開催レース</h2></div><label class="date-control">開催日<input id="race-date" type="date"></label></div>
         <div class="filter-row"><select id="venue-filter"><option value="">すべての競馬場</option></select><select id="status-filter"><option value="">すべて</option><option value="open">発売中</option><option value="scheduled">発売前</option><option value="finished">確定</option></select><button id="refresh-btn" class="ghost-btn">更新</button></div>
@@ -59,7 +60,23 @@
         <div id="race-detail" class="detail-body"><div class="empty-state">左側のレースを選択してください。</div></div>
       </aside>
     </section>
-    <section class="panel data-panel">
+        <section class="panel data-panel" id="data-center">
+      <div class="panel-head"><div><p class="eyebrow">OFFICIAL DATA CENTER</p><h2>JRA公式データの取り込み状況</h2></div><span class="tag">PUBLIC DATA</span></div>
+      <p class="subtle">JRA公式レース結果ページから、開催単位で全12レースの成績を取得します。取得元URL・取得時刻を記録し、既存データは重複登録しない形で更新します。</p>
+      <div class="source-grid data-count-grid">
+        <article class="source-card"><strong>レース</strong><p id="data-total-races">--</p><span class="source-state">登録済み</span></article>
+        <article class="source-card"><strong>出走馬データ</strong><p id="data-total-entries">--</p><span class="source-state">登録済み</span></article>
+        <article class="source-card"><strong>競走結果</strong><p id="data-total-results">--</p><span class="source-state">登録済み</span></article>
+        <article class="source-card"><strong>ラップ区間</strong><p id="data-total-laps">--</p><span class="source-state">登録済み</span></article>
+      </div>
+      <div class="import-box">
+        <div><strong>JRA公式のレース結果URL</strong><p class="subtle">取り込みたい開催日の、いずれか1レースの「レース結果」ページURLを貼り付けてください。同じ競馬場・同じ開催日の全レースを取得します。</p></div>
+        <label class="url-field"><span>結果ページURL</span><input id="jra-result-url" type="url" value="https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0106202605020120261206%2F1A" placeholder="https://www.jra.go.jp/JRADB/accessS.html?CNAME=..."></label>
+        <div class="import-actions"><button id="import-jra-btn" class="primary-btn">この開催日の公式結果を取り込む</button><span id="import-status" class="subtle">最新取得日：2026年12月6日 · JRA公式データ</span></div>
+      </div>
+      <p class="notice">現在の取り込み対象はJRA公式のレース結果・通過順位・推定上り・レース全体ラップなどです。各馬個別ラップ、血統、調教、進路映像の情報は別途取得が必要で、未取得の項目は未取得として扱います。</p>
+    </section>
+    <section class="panel data-panel" id="sources">
       <div class="panel-head"><div><p class="eyebrow">DATA PROVENANCE</p><h2>データソースと取得状況</h2></div><button id="sync-jra-btn" class="ghost-btn">JRA公式リンクを同期</button></div>
       <p class="subtle">公式公開ページのリンク台帳を同期します。成績PDF本文の取り込み完了を意味するものではありません。</p>
       <div id="source-list" class="source-grid"><div class="empty-state">ソース情報を読み込んでいます。</div></div>
