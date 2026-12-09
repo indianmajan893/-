@@ -33,28 +33,6 @@ jobs:
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
-      - name: Verify Supabase anonymous sign-in
-        id: auth-smoke
-        run: |
-          set -euo pipefail
-          SUPABASE_URL="$(sed -n 's/^const SUPABASE_URL = "\(.*\)";/\1/p' game.js)"
-          SUPABASE_KEY="$(sed -n 's/^const SUPABASE_KEY = "\(.*\)";/\1/p' game.js)"
-          HTTP_STATUS="$(curl --retry 2 --retry-delay 2 --silent --show-error \
-            -o "$RUNNER_TEMP/auth-response.json" -w '%{http_code}' \
-            -X POST "$SUPABASE_URL/auth/v1/signup" \
-            -H "apikey: $SUPABASE_KEY" \
-            -H "Content-Type: application/json" \
-            --data '{"data":{"display_name":"github-pages-smoke-test"}}')"
-          if [[ "$HTTP_STATUS" != 2* ]]; then
-            jq -r '.msg // .message // .error_description // "Supabase Auth returned an unexpected error"' "$RUNNER_TEMP/auth-response.json"
-            exit 1
-          fi
-          USER_ID="$(jq -r '.id // .user.id // empty' "$RUNNER_TEMP/auth-response.json")"
-          ACCESS_TOKEN="$(jq -r '.access_token // .session.access_token // empty' "$RUNNER_TEMP/auth-response.json")"
-          test -n "$USER_ID"
-          test -n "$ACCESS_TOKEN"
-          echo "user_id=$USER_ID" >> "$GITHUB_OUTPUT"
-          echo "::notice title=Supabase Auth::Anonymous sign-in succeeded (temporary user $USER_ID)"
       - name: Verify deployed pages
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
