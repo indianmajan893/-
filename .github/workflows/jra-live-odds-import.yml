@@ -1,0 +1,34 @@
+name: JRA live odds snapshots
+on:
+  schedule:
+    - cron: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/jra-live-odds-import.yml"
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: jra-live-odds-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Capture JRA official current win/place odds for final-card races 15-30 minutes before post time
+        env:
+          SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-live-odds-import
+        run: |
+          set -euo pipefail
+          token="$(curl --fail --silent --show-error -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=jra-keiba-live-odds" | jq -r '.value')"
+          response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$SUPABASE_FUNCTION_URL" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $token" \
+            --data '{"max_races":3}')"
+          body="$(printf '%s' "$response" | sed '$d')"
+          http_code="$(printf '%s' "$response" | tail -n 1)"
+          echo "$body"
+          test "$http_code" = "200" -o "$http_code" = "202"
+          echo "$body" | jq -e '.status == "started" or .status == "idle" or .status == "throttled"'
