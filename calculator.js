@@ -104,8 +104,19 @@ function calcPayments(base,seat,isTsumo,players,from,honba,han,fu,limit){
    [20000,12000]
   ];
   if(seat==="east"){
-   // 親ツモの支払い額は別途ルール確認が必要なため、現行の親ツモ計算を維持
-   for(const s of ["south","west"])payments.push({seat:s,amount:ceil100(base*3)+100*honba});
+   const dealerTsumo = [
+    null,
+    6000,
+    9000,
+    12000,
+    16000,
+    24000
+   ];
+   if(tier>0){
+    for(const s of ["south","west"])payments.push({seat:s,amount:dealerTsumo[tier]+100*honba});
+   }else{
+    for(const s of ["south","west"])payments.push({seat:s,amount:ceil100(base*3)+100*honba});
+   }
   }else{
    const other=["east","south","west"].find(s=>s!==seat&&s!=="east");
    if(tier>0){
