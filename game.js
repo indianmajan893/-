@@ -25,7 +25,8 @@ let currentUser=null,currentCode=null,currentRoom=null,players=[],cards=[],lates
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
 let lastEventId=null;
-let chanceEnabledValue=false,chanceGlobalEnabledValue=false;\nlet chanceProbabilitiesValue={大当たり:8,中当たり:41,小当たり:41,ハズレ:10};
+let chanceEnabledValue=false,chanceGlobalEnabledValue=false;
+let chanceProbabilitiesValue={大当たり:8,中当たり:41,小当たり:41,ハズレ:10};
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function notify(v){const e=$("toast");e.textContent=v;e.hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.hidden=true,2800);}
@@ -307,6 +308,7 @@ $("saveSettingsButton").addEventListener("click",saveCardSettings);
 $("saveChanceButton").addEventListener("click",saveChanceSettings);
 $("chanceEnabled").addEventListener("change",()=>{chanceEnabledValue=$("chanceEnabled").checked;chanceDirty=true;updateChanceCount();});
 $("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue=$("chanceGlobalEnabled").checked;chanceDirty=true;updateChanceCount();});
+["probBig","probMedium","probSmall","probLose"].forEach((id,i)=>$(id).addEventListener("change",()=>{const keys=["大当たり","中当たり","小当たり","ハズレ"];chanceProbabilitiesValue[keys[i]]=Number($(id).value);chanceDirty=true;updateChanceCount();}));
 $("dealButton").addEventListener("click",dealCards);
 $("exchangeButton").addEventListener("click",exchangeCard);
 $("resultType").addEventListener("change",renderResultForm);
