@@ -7,7 +7,7 @@ on:
         description: "JRA accessD CNAME for a completed race"
         required: true
         type: string
-        default: "pw01dde1007202604021120261206/A8"
+        default: "pw01sde1006202505010120251206/7F"
   push:
     paths:
       - ".github/workflows/jra-odds-link-probe.yml"
@@ -41,3 +41,5 @@ jobs:
 # Inspect exact combination table markup.
 
 # Inspect multi-axis trifecta matrix structure.
+
+# Inspect accessS to accessD navigation for historical odds collection.
