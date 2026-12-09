@@ -927,3 +927,9 @@
 
 ## v0.3.11 refresh cadence alignment
 - The orchestrator cycle is approximately 4.7–5.1 minutes. A five-minute per-race provisional cooldown could suppress some races at the next cycle because each race's snapshot is written at a slightly different time. The evaluator cooldown is now three minutes; this preserves protection against rapid duplicate calls while allowing every race to refresh on each orchestrator cycle. The separate final-lock window remains T-24..T-15 and final snapshots remain immutable.
+
+
+## Orchestrator cycle 2 and profile coverage
+- The second cloud cycle completed profile batch #312 (8 official profile pages, 1 new linked profile) and live evaluation run #316 (11 race snapshots, 173 runners, no errors). Model v0.3.11 now marks 61 runners as evidence-backed and 112 as held; 10 runners have partial-history coverage. This is data coverage only, not an accuracy claim.
+- Current registered-runner profile coverage: 69/88 for 2026-12-12 and 2/83 for 2026-12-13. The remaining 100 CNAME-linked profiles are pending. Overall queue is 107 parsed, 784 pending, 2 quarantined conflicts; new discovered profile records were added during the import cycles.
+- One historical backfill batch #313 is also in progress, importing the oldest discovered JRA race day in four low-volume groups. The backfill function records each batch separately and may take around two minutes; its final queue status must be checked before marking that day imported.
