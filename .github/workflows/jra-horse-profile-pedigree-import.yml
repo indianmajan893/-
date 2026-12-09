@@ -6,6 +6,9 @@ on:
   push:
     paths:
       - ".github/workflows/jra-horse-profile-pedigree-import.yml"
+permissions:
+  contents: read
+  id-token: write
 concurrency:
   group: jra-horse-profile-pedigree
   cancel-in-progress: false
@@ -19,9 +22,11 @@ jobs:
           SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-horse-profile-pedigree-import
         run: |
           set -euo pipefail
+          token="$(curl --fail --silent --show-error -H "Authorization: Bearer \${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "\${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=jra-keiba-profile" | jq -r '.value')"
           response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$SUPABASE_FUNCTION_URL" \
             --header "Content-Type: application/json" \
-            --data '{"max_profiles":1}')"
+            --header "Authorization: Bearer $token" \
+            --data '{"max_profiles":3}')"
           body="$(printf '%s' "$response" | sed '$d')"
           http_code="$(printf '%s' "$response" | tail -n 1)"
           echo "$body"
