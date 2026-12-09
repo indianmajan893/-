@@ -294,7 +294,7 @@
       return {starters,top3,fourth,fastest,fastestMiss,top3Rate:starters?top3/starters*100:null,fourthRate:starters?fourth/starters*100:null};
     };
     const list=[...groups.values()].map(g=>{
-      const first=g[0],samples=Math.max(...g.map(x=>Number(x.sample_races||0)));
+      const first=g[0],samples=Math.min(...g.map(x=>Number(x.sample_races||0)));
       const front=sumBands(g,[1,2]),middle=sumBands(g,[3]),rear=sumBands(g,[4,5]),last=sumBands(g,[5]);
       const enough=samples>=3&&front.starters>=15&&rear.starters>=15;
       const delta=front.top3Rate!==null&&rear.top3Rate!==null?front.top3Rate-rear.top3Rate:null;
@@ -490,7 +490,7 @@
     const scopedRaces=allRaces.filter(inScopeRace);
     const scopedKeys=scopedRaces.map(x=>x.race_key);
     const raceByKey=new Map(allRaces.filter(r=>r.race_date===day).map(r=>[r.race_key,r]));
-    const candidateRaces=[...raceByKey.values()].filter(r=>r.status!=="finished"&&r.status!=="cancelled"&&r.start_at&&new Date(r.start_at).getTime()>Date.now());
+    const candidateRaces=[...raceByKey.values()].filter(r=>(!venue||r.venue_name===venue)&&r.status!=="finished"&&r.status!=="cancelled"&&r.start_at&&new Date(r.start_at).getTime()>Date.now());
     const selectedRaceKeys=candidateRaces.map(r=>r.race_key);
     const [resultRes,entryRes]=await Promise.all([
       scopedKeys.length?db.from("race_horse_results").select("race_key,horse_number,finish_position,finish_status,gate_number,running_style,final_3f_ms,corner_positions,sire_name,damsire_name,raw_payload").in("race_key",scopedKeys).eq("finish_status","finished").not("finish_position","is",null):Promise.resolve({data:[],error:null}),
@@ -846,7 +846,7 @@
     if(!window.supabase){setStatus("Supabase SDK読込失敗");return;}
     db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
     const today=jstDate();
-    const nextRace=await db.from("races").select("race_date").gte("race_date",today).in("status",["scheduled","open"]).order("race_date",{ascending:true}).limit(1).maybeSingle();
+    const nextRace=await db.from("races").select("race_date").gte("race_date",today).in("status",["scheduled","open","closed"]).order("race_date",{ascending:true}).limit(1).maybeSingle();
     if(nextRace.error)throw nextRace.error;
     const latest=nextRace.data?.race_date?null:await db.from("races").select("race_date").order("race_date",{ascending:false}).limit(1).maybeSingle();
     if(latest?.error)throw latest.error;
