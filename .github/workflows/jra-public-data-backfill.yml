@@ -44,6 +44,7 @@ jobs:
           echo "$response"
           echo "$response" | jq -e '.status == "started" or .status == "queue_empty" or ((.error // "") | test("Daily .* limit reached|Wait 15 seconds"))'
 
+  # The database claim RPC imports discovered race days oldest-first to build chronological horse histories.
   import-race-day:
     if: github.event.schedule == '*/30 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'discover')
     runs-on: ubuntu-latest
