@@ -152,13 +152,13 @@
       const raw=$("jra-result-url").value.trim(),parsed=new URL(raw),cname=parsed.searchParams.get("CNAME");
       if(!cname||!/^pw01sde\d{4}\d{4}\d{2}\d{2}\d{2}\d{8}\/[A-F0-9]{2}$/.test(cname))throw new Error("JRA公式のレース結果ページURLを入力してください。");
       const venue=cname.match(/^pw01sde\d{2}(\d{2})/)?.[1];if(!venue)throw new Error("競馬場コードを読み取れませんでした。");
-      for(const startRace of [1,7]){
+      for(const startRace of [1]){
         $("import-status").textContent="JRA公式ページを取得中… "+(startRace===1?"前半6レース":"後半6レース");
-        const endpoint=SUPABASE_URL+"/functions/v1/jra-results-html-import?seed="+encodeURIComponent(cname)+"&venue="+venue+"&startRace="+startRace+"&limit=6";
+        const endpoint=SUPABASE_URL+"/functions/v1/jra-results-html-import?seed="+encodeURIComponent(cname)+"&venue="+venue+"&startRace="+startRace+"&limit=12";
         const response=await fetch(endpoint,{headers:{apikey:SUPABASE_KEY}}),data=await response.json();
         if(!response.ok)throw new Error(data.error||"取り込みに失敗しました。");
         totalRaces+=Number(data.races_imported||0);totalRunners+=Number(data.runners_imported||0);totalLaps+=Number(data.lap_splits_imported||0);totalPedigree+=Number(data.pedigree_horses||0);
-        if(startRace===1){$("import-status").textContent="前半6レースを登録しました。後半を取得します…";await new Promise(resolve=>setTimeout(resolve,11000));}
+        $("import-status").textContent="JRA公式の全12レースを取り込み中…";
       }
       $("import-status").textContent="取り込み完了 · "+totalRaces+"レース / "+totalRunners+"頭 / 血統"+totalPedigree+"頭 / ラップ"+totalLaps+"区間";
       await refresh();
