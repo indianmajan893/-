@@ -1,0 +1,42 @@
+name: Sync JRA official horse registration events
+
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/sync_jra_registry_events.py"
+      - ".github/workflows/jra-registry-events.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: jra-registry-events
+  cancel-in-progress: false
+
+jobs:
+  sync-events:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4
+
+      - name: Obtain repository-bound GitHub OIDC token
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=jra-keiba-registry-events" | jq -r .value)"
+          test -n "$token"
+          echo "JRA_OIDC_TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Reconcile JRA official registration cancellations
+        run: python scripts/sync_jra_registry_events.py
