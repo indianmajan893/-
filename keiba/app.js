@@ -259,7 +259,7 @@
       const rearRow=g.find(x=>Number(x.relative_position_band)===5);
       const rearRate=Number(rearRow?.top3_rate_percent||0);
       const rearFastMiss=Number(rearRow?.fastest_final3f_missed_top3||0),rearFast=Number(rearRow?.fastest_final3f_count||0);
-      const fourthHeavy=g.some(x=>Number(x.relative_position_band)>=4&&Number(x.fourth_fifth_rate_percent)>=Number(x.top3_rate_percent)&&Number(x.starters)>=10);
+      const fourthHeavy=g.some(x=>Number(x.relative_position_band)>=4&&Number(x.fourth_fifth_rate_percent)>=Number(x.top3_rate_percent)&&Number(x.starters)>=15&&Number(x.sample_races)>=3);
       return {g,front,rear,total,samples,verdict,rearRate,rearFastMiss,rearFast,fourthHeavy};
     });
     list.sort((a,b)=>{
