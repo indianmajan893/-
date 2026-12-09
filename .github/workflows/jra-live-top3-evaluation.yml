@@ -3,6 +3,7 @@ name: JRA live top-three evaluation
 # Refresh provisional snapshots after the prioritized official pedigree import batch.
 # Provisional snapshots refresh at most every five minutes until the T-15 final lock.
 # Rank only runners with verified individual or condition-relevant pedigree evidence; otherwise hold.
+# Scan up to 100 races so both weekend cards fit inside the seven-day horizon.
 on:
   schedule:
     - cron: "*/5 * * * *"
