@@ -644,3 +644,7 @@ select:focus {
 .chance-prob-grid label { color:var(--muted); font-size:11px; }
 .chance-prob-grid input { display:block; width:100%; min-height:40px; margin-top:5px; padding:7px; }
 @media(max-width:480px){.chance-prob-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+.header-tools{display:flex;align-items:center;gap:10px}
+.calculator-link{color:var(--white);text-decoration:none;white-space:nowrap}
+@media(max-width:480px){.header-tools{align-items:flex-end;flex-direction:column;gap:5px}.calculator-link{font-size:11px;padding:6px 8px}}
