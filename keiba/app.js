@@ -241,8 +241,10 @@
   function renderCornerPositionOutcomes(rows){
     const el=$("daily-corner-bias"),mode=biasSortMode();
     if(!rows.length){el.innerHTML='<div class="empty-state">選択日・競馬場のコーナー通過順位データがありません。結果取り込み後に自動集計します。</div>';return;}
-    const groups=new Map();
+    const groups=new Map(),maxCornerByCourse=new Map();
     for(const r of rows){
+      const courseKey=[r.venue_name,r.surface,r.distance_m].join("|");
+      maxCornerByCourse.set(courseKey,Math.max(Number(r.corner_no),maxCornerByCourse.get(courseKey)||0));
       const key=[r.venue_name,r.surface,r.distance_m,r.corner_no].join("|");
       if(!groups.has(key))groups.set(key,[]);
       groups.get(key).push(r);
@@ -287,7 +289,7 @@
       const fourthText=x.rear.fourthRate===null?"4・5着率なし":"後方20〜40%＋最後方の4・5着率 "+x.rear.fourthRate.toFixed(1)+"%（"+x.rear.fourth+"/"+x.rear.starters+"頭）";
       const fastestText=x.last.fastest?"最後方20%で上がり最速 "+x.last.fastest+"頭中、馬券外 "+x.last.fastestMiss+"頭（"+(x.fastestMissRate??0).toFixed(1)+"%）":"最後方20%の上がり最速データなし";
       const rearConclusion=!x.enough?"前後の有利不利は保留（3レース・各15頭以上が目安）":x.rearStalls?"後方は3着以内より4・5着止まりが多い。後方一気は割引材料。":x.delta!==null&&x.delta>=15?"前寄りが優勢。後方勢は中団〜後寄りのどこまで押し上げられるかを確認。":x.delta!==null&&x.delta<=-15?"後方からも届く傾向。差し・追込を評価できる。":"前後差は小さく、脚質だけでは決めにくい。";
-      return '<article class="source-card" style="grid-column:1/-1"><strong>'+esc(first.venue_name)+' · '+surface+' '+esc(first.distance_m)+'m · '+esc(first.corner_no)+'コーナー'+(Number(first.corner_no)===Math.max(...x.g.map(y=>Number(y.corner_no)))?'（最終コーナー）':'')+'</strong><p>'+esc(x.verdict)+'</p><span class="source-state">'+x.samples+'レース・'+x.total+'頭 · 前寄り3着内 '+(x.front.top3Rate===null?'—':x.front.top3Rate.toFixed(1)+'%')+' · 後方3着内 '+(x.rear.top3Rate===null?'—':x.rear.top3Rate.toFixed(1)+'%')+'</span><p>'+esc(rearConclusion)+'</p><span class="source-state">'+esc(rearText)+' · '+esc(fourthText)+'</span><span class="source-state">'+esc(fastestText)+' · 位置別の最高到達率：'+esc(bestText)+'</span><div style="overflow:auto"><table class="bet-table"><thead><tr><th>通過位置</th><th>平均通過順位</th><th>頭数</th><th>3着以内</th><th>4・5着</th><th>6着以下</th><th>3着以内率</th><th>4・5着率</th><th>上がり最速→馬券外</th><th>平均着順</th></tr></thead><tbody>'+x.g.sort((a,b)=>Number(a.relative_position_band)-Number(b.relative_position_band)).map(r=>{
+      return '<article class="source-card" style="grid-column:1/-1"><strong>'+esc(first.venue_name)+' · '+surface+' '+esc(first.distance_m)+'m · '+esc(first.corner_no)+'コーナー'+(Number(first.corner_no)===maxCornerByCourse.get([first.venue_name,first.surface,first.distance_m].join("|"))?'（最終コーナー）':'')+'</strong><p>'+esc(x.verdict)+'</p><span class="source-state">'+x.samples+'レース・'+x.total+'頭 · 前寄り3着内 '+(x.front.top3Rate===null?'—':x.front.top3Rate.toFixed(1)+'%')+' · 後方3着内 '+(x.rear.top3Rate===null?'—':x.rear.top3Rate.toFixed(1)+'%')+'</span><p>'+esc(rearConclusion)+'</p><span class="source-state">'+esc(rearText)+' · '+esc(fourthText)+'</span><span class="source-state">'+esc(fastestText)+' · 位置別の最高到達率：'+esc(bestText)+'</span><div style="overflow:auto"><table class="bet-table"><thead><tr><th>通過位置</th><th>平均通過順位</th><th>頭数</th><th>3着以内</th><th>4・5着</th><th>6着以下</th><th>3着以内率</th><th>4・5着率</th><th>上がり最速→馬券外</th><th>平均着順</th></tr></thead><tbody>'+x.g.sort((a,b)=>Number(a.relative_position_band)-Number(b.relative_position_band)).map(r=>{
         const fast=Number(r.fastest_final3f_count||0),miss=Number(r.fastest_final3f_missed_top3||0);
         return '<tr><td>'+esc(r.position_band_label)+'</td><td>'+esc(r.avg_passing_position)+'</td><td>'+Number(r.starters||0)+'</td><td>'+Number(r.top3_count||0)+'</td><td>'+Number(r.fourth_fifth_count||0)+'</td><td>'+Number(r.sixth_or_lower_count||0)+'</td><td>'+Number(r.top3_rate_percent).toFixed(1)+'%</td><td>'+Number(r.fourth_fifth_rate_percent).toFixed(1)+'%</td><td>'+(fast?miss+'/'+fast:'—')+'</td><td>'+esc(r.avg_finish_position)+'</td></tr>';
       }).join("")+'</tbody></table></div></article>';
