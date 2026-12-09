@@ -225,22 +225,27 @@
   async function loadDailyMainPickPerformance(){
     if(!db)return;
     const day=$("race-date").value||jstDate(),venue=$("venue-filter").value;
-    let raceQuery=db.from("races").select("race_key,venue_name,race_name,race_no,status").eq("race_date",day).eq("status","finished");
+    let raceQuery=db.from("races").select("race_key,venue_name,race_name,race_no,status").eq("race_date",day);
     if(venue)raceQuery=raceQuery.eq("venue_name",venue);
     const rr=await raceQuery.order("race_no");
     if(rr.error)throw rr.error;
-    const keys=(rr.data||[]).map(r=>r.race_key);
-    if(!keys.length){
-      $("daily-main-pick-performance").innerHTML='<div class="empty-state">選択日の確定レースがありません。本命馬の当日成績は、事前予測と公式結果がそろったレースだけを集計します。</div>';
+    const allKeys=(rr.data||[]).map(r=>r.race_key);
+    if(!allKeys.length){
+      $("daily-main-pick-performance").innerHTML='<div class="empty-state">選択日のレース情報がありません。</div>';
       return;
     }
-    const [predRes,resultRes]=await Promise.all([
-      db.from("live_top3_evaluations").select("snapshot_id,race_key,horse_id,horse_number,horse_name,evaluation_stage,evaluation_rank,score,confidence,model_version,feature_snapshot,evaluated_at,cutoff_at").in("race_key",keys).eq("evaluation_stage","final").order("evaluated_at",{ascending:false}).order("evaluation_rank"),
-      db.from("race_horse_results").select("race_key,horse_number,horse_id,finish_position,finish_status,raw_payload").in("race_key",keys)
-    ]);
-    if(predRes.error)throw predRes.error;
+    const resultRes=await db.from("race_horse_results").select("race_key,horse_number,finish_position,finish_status").in("race_key",allKeys);
     if(resultRes.error)throw resultRes.error;
-    const predictions=predRes.data||[],results=resultRes.data||[];
+    const results=(resultRes.data||[]).filter(x=>x.finish_status==="finished"&&x.finish_position!=null);
+    const keys=[...new Set(results.map(x=>x.race_key))];
+    const completedRaces=(rr.data||[]).filter(r=>keys.includes(r.race_key));
+    if(!keys.length){
+      $("daily-main-pick-performance").innerHTML='<div class="empty-state">選択日の公式確定着順がまだありません。本評価と公式結果がそろったレースから集計します。</div>';
+      return;
+    }
+    const predRes=await db.from("live_top3_evaluations").select("snapshot_id,race_key,horse_number,horse_name,evaluation_stage,evaluation_rank,score,confidence,model_version,feature_snapshot,evaluated_at,cutoff_at").in("race_key",keys).eq("evaluation_stage","final").order("evaluated_at",{ascending:false}).order("evaluation_rank");
+    if(predRes.error)throw predRes.error;
+    const predictions=predRes.data||[];
     // Official result matching is strictly race_key + horse_number; never join provisional horse IDs or names.
     const actualByRaceNo=new Map(results.filter(x=>x.horse_number!=null).map(x=>[x.race_key+"|"+x.horse_number,x]));
     const byRace=new Map();
@@ -253,7 +258,7 @@
     for(const [raceKey,list] of byRace){
       list.sort((a,b)=>Number(a.evaluation_rank)-Number(b.evaluation_rank));
       const pick=list[0],actual=pick.horse_number!=null?actualByRaceNo.get(raceKey+"|"+pick.horse_number):null;
-      if(actual&&actual.finish_status==="finished"&&actual.finish_position!=null){
+      if(actual){
         if(pick.feature_snapshot?.ranking_evidence_status==="ranked")picks.push({raceKey,pick,actual});
         else heldRaces.push({raceKey,pick,actual});
       }
@@ -262,14 +267,14 @@
     const rate=picks.length?hits/picks.length*100:null;
     const modelVersions=[...new Set(picks.map(x=>x.pick.model_version).filter(Boolean))];
     const cards=[
-      ["本評価を出した確定レース",(picks.length+heldRaces.length)+"レース","本命判定可能・判定保留を含む"],
+      ["公式確定着順のあるレース",completedRaces.length+"レース","status値ではなく実際の確定着順から抽出"],
       ["本命馬の3着以内",picks.length?hits+" / "+picks.length+"頭":"—",picks.length?"実際の着順で集計":"有効な照合データなし"],
       ["本命馬の3着以内率",rate===null?"—":rate.toFixed(1)+"%","判定可能な本命だけで集計。少数標本では精度を断定しない"],
       ["本命判定保留",heldRaces.length+"レース","個体履歴・血統の検証済み情報が不足"],
       ["使用モデル",modelVersions.join(" / ")||"未稼働","実験順位スコア。確率ではありません"]
     ];
     $("daily-main-pick-performance").innerHTML=cards.map(x=>'<article class="source-card"><strong>'+esc(x[0])+'</strong><p>'+esc(x[1])+'</p><span class="source-state">'+esc(x[2])+'</span></article>').join("")+
-      (picks.length?'<div style="overflow:auto;grid-column:1/-1"><table class="bet-table"><thead><tr><th>レース</th><th>本命馬</th><th>順位スコア</th><th>実際の着順</th><th>判定</th></tr></thead><tbody>'+picks.map(x=>{const r=(rr.data||[]).find(y=>y.race_key===x.raceKey)||{};return '<tr><td>'+esc(r.venue_name)+' '+esc(r.race_no)+'R '+esc(r.race_name||"")+'</td><td>'+(x.pick.horse_number!=null?esc(x.pick.horse_number)+'. ':'馬番未確定 · ')+esc(x.pick.horse_name||"")+'</td><td>'+Number(x.pick.score).toFixed(1)+'</td><td>'+esc(x.actual.finish_position)+'着</td><td>'+(Number(x.actual.finish_position)<=3?"3着以内":"圏外")+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="empty-state">'+(heldRaces.length?heldRaces.length+"レースは個体履歴・血統データ不足のため本命判定を保留しています。":"有効な本命評価と公式着順の組み合わせがまだありません。評価が保存され次第、当日の成績を自動更新します。")+'</div>');
+      (picks.length?'<div style="overflow:auto;grid-column:1/-1"><table class="bet-table"><thead><tr><th>レース</th><th>本命馬</th><th>順位スコア</th><th>実際の着順</th><th>判定</th></tr></thead><tbody>'+picks.map(x=>{const r=completedRaces.find(y=>y.race_key===x.raceKey)||{};return '<tr><td>'+esc(r.venue_name)+' '+esc(r.race_no)+'R '+esc(r.race_name||"")+'</td><td>'+esc(x.pick.horse_number)+'. '+esc(x.pick.horse_name||"")+'</td><td>'+Number(x.pick.score).toFixed(1)+'</td><td>'+esc(x.actual.finish_position)+'着</td><td>'+(Number(x.actual.finish_position)<=3?"3着以内":"圏外")+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="empty-state">'+(heldRaces.length?heldRaces.length+"レースは個体履歴・血統データ不足のため本命判定を保留しています。":"本評価の確定データがまだありません。")+'</div>');
   }
 
   async function loadDailyBias(){
