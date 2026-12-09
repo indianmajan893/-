@@ -27,7 +27,7 @@ const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
 let currentUser=null,currentCode=null,currentRoom=null,players=[],cards=[],latestResult=null,events=[];
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
-let lastEventId=null;
+let lastEventId=null,lastRoomRules=null,rulePresetWriteKey="";
 let chanceEnabledValue=false,chanceGlobalEnabledValue=false;
 let chanceProbabilitiesValue={大当たり:10,中当たり:40,小当たり:40,ハズレ:10};
 
@@ -47,6 +47,99 @@ function savedCards(){const s=currentRoom?.ng_card_settings||{};return Object.fr
 function savedChance(){const s=currentRoom?.chance_card_settings||{};return Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,s[n]===undefined?true:s[n]===true]));}
 function roundLabel(){return (currentRoom?.wind||"東")+Number(currentRoom?.hand_no||1)+"局";}
 function dealer(){return players.find(p=>Number(p.seat)===Number(currentRoom?.dealer_seat));}
+
+function readLastRoomRules(){
+  try{return JSON.parse(localStorage.getItem("indianMahjongLastRoomRules")||"null");}catch{return null;}
+}
+function applyRuleSnapshotToHome(rules){
+  if(!rules)return;
+  if(rules.capacity)$("capacity").value=String(rules.capacity);
+  if(rules.gameMode)$("gameMode").value=rules.gameMode;
+  if(typeof rules.exchangeEnabled==="boolean")$("exchangeEnabled").checked=rules.exchangeEnabled;
+  if(rules.ngSettings){
+    CARD_NAMES.forEach(n=>{const el=$("homeNgEditor").querySelector(`select[data-home-ng="${CSS.escape(n)}"]`);if(el)el.value=String(rules.ngSettings[n]??CARD_DEFAULTS[n]);});
+    localStorage.setItem("indianMahjongNgSettings",JSON.stringify(rules.ngSettings));
+  }
+  if(rules.chanceCards){
+    $("homeChanceEnabled").checked=!!rules.chanceEnabled;
+    $("homeChanceGlobalEnabled").checked=!!rules.chanceGlobalEnabled;
+    $("homeChanceEditor").innerHTML=CHANCE_CARDS.map(card=>chanceCardMarkup(card,"home-chance",rules.chanceCards[card[0]]!==false)).join("");
+    const p=rules.chanceProbabilities||{大当たり:10,中当たり:40,小当たり:40,ハズレ:10};
+    setProbabilityInputs("homeProb",p);$("homeChanceMode").value=probabilityMode(p);
+    const config={mode:probabilityMode(p),enabled:!!rules.chanceEnabled,globalEnabled:!!rules.chanceGlobalEnabled,cards:rules.chanceCards,probabilities:p};
+    localStorage.setItem("indianMahjongChanceSettings",JSON.stringify(config));
+  }
+  $("homeNgMessage").textContent="前回ルームのNGカード設定を読み込みました。";
+}
+function initialiseRuleChoice(){
+  lastRoomRules=readLastRoomRules();
+  const available=!!lastRoomRules;
+  $("ruleChoiceReuse").disabled=!available;
+  $("ruleChoiceReuse").checked=available;
+  $("ruleChoiceCustom").checked=!available;
+  if(available){
+    const p=lastRoomRules.chanceProbabilities||{};
+    $("lastRulesSummary").textContent=`${Number(lastRoomRules.capacity)||3}人・${lastRoomRules.gameMode==="hanchan"?"半荘戦":"東風戦"}・チャンスカード${lastRoomRules.chanceEnabled?"ON":"OFF"}`;
+    applyRuleSnapshotToHome(lastRoomRules);
+  }
+  setRuleChoiceMode();
+  document.querySelectorAll('input[name="ruleChoice"]').forEach(el=>el.addEventListener("change",setRuleChoiceMode));
+}
+function setRuleChoiceMode(){
+  const reuse=$("ruleChoiceReuse").checked&&!!lastRoomRules;
+  $("homeRuleFields").disabled=reuse;
+  $("homeRuleFields").classList.toggle("rules-locked",reuse);
+}
+function initialiseHomeNgSettings(){
+  let settings={...CARD_DEFAULTS};
+  const saved=readLastRoomRules()?.ngSettings;
+  try{const local=JSON.parse(localStorage.getItem("indianMahjongNgSettings")||"null");settings={...settings,...(saved||local||{})};}catch{}
+  $("homeNgEditor").innerHTML=CARD_NAMES.map(n=>`<label class="home-ng-item"><span>${esc(n)}</span><select data-home-ng="${esc(n)}"><option value="0">0枚</option><option value="1">1枚</option><option value="2">2枚</option></select></label>`).join("");
+  CARD_NAMES.forEach(n=>{const el=$("homeNgEditor").querySelector(`select[data-home-ng="${CSS.escape(n)}"]`);el.value=String(settings[n]??CARD_DEFAULTS[n]);});
+  $("homeNgEditor").addEventListener("change",saveHomeNgSettings);
+  $("capacity").addEventListener("change",saveHomeNgSettings);
+  saveHomeNgSettings();
+}
+function saveHomeNgSettings(){
+  const settings=Object.fromEntries(CARD_NAMES.map(n=>[n,Number($("homeNgEditor").querySelector(`select[data-home-ng="${CSS.escape(n)}"]`)?.value??0)]));
+  const total=countCards(settings),minimum=Number($("capacity").value);
+  $("homeNgMessage").textContent=`設定合計：${total}枚（${minimum}人対戦には最低${minimum}枚必要）`;
+  $("homeNgMessage").style.color=total>=minimum?"var(--muted)":"#ff8880";
+  localStorage.setItem("indianMahjongNgSettings",JSON.stringify(settings));
+  return total>=minimum;
+}
+function snapshotRoomRules(room){
+  return {
+    capacity:Number(room.capacity),gameMode:room.game_mode||"tonpu",exchangeEnabled:room.exchange_enabled===true,
+    ngSettings:room.ng_card_settings||{...CARD_DEFAULTS},
+    chanceEnabled:room.chance_enabled===true,
+    chanceGlobalEnabled:room.chance_global_effects_enabled===true,
+    chanceCards:room.chance_card_settings||{...CHANCE_DEFAULTS},
+    chanceProbabilities:room.chance_probabilities||{大当たり:10,中当たり:40,小当たり:40,ハズレ:10}
+  };
+}
+async function persistRoomRulesSnapshot(room){
+  if(!currentUser||!room)return;
+  const rules=snapshotRoomRules(room),key=JSON.stringify(rules);
+  if(localStorage.getItem("indianMahjongLastRoomRules")===key)return;
+  localStorage.setItem("indianMahjongLastRoomRules",key);
+  localStorage.setItem("indianMahjongNgSettings",JSON.stringify(rules.ngSettings));
+  localStorage.setItem("indianMahjongChanceSettings",JSON.stringify({mode:probabilityMode(rules.chanceProbabilities),enabled:rules.chanceEnabled,globalEnabled:rules.chanceGlobalEnabled,cards:rules.chanceCards,probabilities:rules.chanceProbabilities}));
+  lastRoomRules=rules;
+  try{
+    if(rulePresetWriteKey===key)return;
+    rulePresetWriteKey=key;
+    const {error}=await client.from("player_rule_presets").upsert({user_id:currentUser.id,rules,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+    if(error)throw error;
+  }catch(e){console.warn("ルール保存エラー（端末内には保存済み）",e);rulePresetWriteKey="";}
+}
+async function loadPlayerRulePreset(){
+  try{
+    const {data,error}=await client.from("player_rule_presets").select("rules").eq("user_id",currentUser.id).maybeSingle();
+    if(error)throw error;
+    if(data?.rules){lastRoomRules=data.rules;localStorage.setItem("indianMahjongLastRoomRules",JSON.stringify(data.rules));}
+  }catch(e){console.warn("共有ルール設定を読み込めません。端末内の保存内容を使用します。",e);lastRoomRules=readLastRoomRules();}
+}
 
 function homeChanceConfig(){
   const probabilities={大当たり:Number($("homeProbBig").value),中当たり:Number($("homeProbMedium").value),小当たり:Number($("homeProbSmall").value),ハズレ:Number($("homeProbLose").value)};
@@ -88,7 +181,10 @@ async function initialize(){
     const savedCapacity=localStorage.getItem("indianMahjongCapacity");if(savedCapacity)$("capacity").value=savedCapacity;
     const savedMode=localStorage.getItem("indianMahjongMode");if(savedMode)$("gameMode").value=savedMode;
     const savedExchange=localStorage.getItem("indianMahjongExchange");if(savedExchange!==null)$("exchangeEnabled").checked=savedExchange==="true";
+    await loadPlayerRulePreset();
     initializeHomeChanceSettings();
+    initialiseHomeNgSettings();
+    initialiseRuleChoice();
     const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode)showResumeOption(savedCode);
   }catch(e){console.error(e);$("connectionStatus").textContent="接続エラー";message("ログインエラー："+e.message);}
 }
@@ -117,7 +213,11 @@ async function waitLogin(){if(!currentUser)await initialize();if(!currentUser)th
 function getName(){const n=$("name").value.trim();if(!n){notify("プレイヤー名を入力してください");return null;}localStorage.setItem("indianMahjongName",n);return n;}
 
 async function createRoom(){
-  if(busy)return;const name=getName();if(!name)return;if(!saveHomeChanceConfig())return;busy=true;$("createButton").disabled=true;
+  if(busy)return;const name=getName();if(!name)return;
+  if($("ruleChoiceReuse").checked&&lastRoomRules)applyRuleSnapshotToHome(lastRoomRules);
+  if(!saveHomeChanceConfig())return;
+  if(!saveHomeNgSettings()){notify("NGカードの合計枚数が対戦人数より少ないです");$("homeNgSettings").open=true;return;}
+  busy=true;$("createButton").disabled=true;
   try{await waitLogin();const {data,error}=await client.rpc("create_game_room",{p_capacity:Number($("capacity").value),p_name:name,p_exchange_enabled:$("exchangeEnabled").checked,p_game_mode:$("gameMode").value});
     if(error)throw error;
     localStorage.setItem("indianMahjongCapacity",$("capacity").value);
