@@ -933,3 +933,21 @@
 - The second cloud cycle completed profile batch #312 (8 official profile pages, 1 new linked profile) and live evaluation run #316 (11 race snapshots, 173 runners, no errors). Model v0.3.11 now marks 61 runners as evidence-backed and 112 as held; 10 runners have partial-history coverage. This is data coverage only, not an accuracy claim.
 - Current registered-runner profile coverage: 69/88 for 2026-12-12 and 2/83 for 2026-12-13. The remaining 100 CNAME-linked profiles are pending. Overall queue is 107 parsed, 784 pending, 2 quarantined conflicts; new discovered profile records were added during the import cycles.
 - One historical backfill batch #313 is also in progress, importing the oldest discovered JRA race day in four low-volume groups. The backfill function records each batch separately and may take around two minutes; its final queue status must be checked before marking that day imported.
+
+
+
+## Daily track intelligence: venue sorting and positional reachability
+- The daily bias panel now has its own venue selector and sort selector, independent of the race-list venue filter. It can sort style, gate, pedigree, and corner-position tables by sample size, top-three rate, or difference from the day's overall condition baseline; corner tables also sort by rear-position reachability.
+- `daily_corner_position_outcomes` is a SECURITY INVOKER view. It uses official result corner positions and normalizes each horse's passing position into five bands relative to that race's field size. For every venue/surface/distance/corner/band it reports starter count, top-three finishes, fourth/fifth finishes, sixth-or-lower finishes, average passing and finish positions, and the number of fastest-final-3F runners that did/did not finish top three.
+- Missing final-3F values do not remove a horse from the positional denominator; they are excluded only from fastest-final-3F counts. This prevents missing split data from biasing the position sample.
+- Directional front/rear conclusions are withheld unless both the front 20% and last 20% groups have at least 15 starters and at least 3 races, and the top-three-rate gap is at least 15 percentage points. Fourth/fifth-heavy labels also require at least 15 starters and 3 races. Otherwise the UI says sample is insufficient or displays raw counts without declaring a track bias.
+- `daily_pedigree_bias` is also SECURITY INVOKER and uses only result rows whose raw JRA pedigree verification flag is true. It reports sire and damsire separately, with runner counts, top-three and fourth/fifth counts, and the condition-wide baseline. Sparse sire samples are explicitly marked reference-only; no unverified pedigree names are used.
+- Verified sample check for 2026-12-06: 465 runner appearances each for sire and damsire across the three venues. This is a one-day cross-section, not a progeny win-up rate or a robust sire ranking.
+- At implementation time the corner view returned 2,792 grouped rows and 12,933 runner-corner observations across 14 dates / 28 venue-days. These are data coverage counts, not evidence that the model has learned a stable track bias.
+
+
+## Current live-data continuation checkpoint
+- Latest official-profile queue snapshot: 121 parsed, 770 pending, 2 identity conflicts. For the next Saturday (2026-12-12), 84 of 88 linked runner profiles are parsed and 4 pending; for Sunday (2026-12-13), 3 of 83 parsed and 80 pending. Nearest race profiles are prioritized; the Sunday backlog remains substantial.
+- Individual career history table currently has 1,500 rows across 124 horses. This is still far from complete population coverage, so maiden and debut evaluations must retain the evidence/hold status and cannot be treated as calibrated probabilities.
+- Live top-three evaluator is v0.3.11. Its provisional rows distinguish evidence-ranked runners from held runners; the latest aggregate showed 138 ranked and 208 held across 11 races. These are coverage counts, not accuracy or hit-rate results. Final T-15 snapshots have not yet been tested on the upcoming card.
+- The two-hour cloud orchestrator run `48368215033` was still marked in progress at the last check. Do not start another overlapping importer/evaluator worker while it owns the single-flight profile lease; monitor its later cycles and the source_sync_runs table.
