@@ -85,6 +85,16 @@ function initialiseRuleChoice(){
   setRuleChoiceMode();
   document.querySelectorAll('input[name="ruleChoice"]').forEach(el=>el.addEventListener("change",setRuleChoiceMode));
 }
+function refreshRuleChoiceFromSaved(selectReuse=false){
+  lastRoomRules=readLastRoomRules();
+  const available=!!lastRoomRules;
+  $("ruleChoiceReuse").disabled=!available;
+  if(available){
+    $("lastRulesSummary").textContent=`${Number(lastRoomRules.capacity)||3}人・${lastRoomRules.gameMode==="hanchan"?"半荘戦":"東風戦"}・チャンスカード${lastRoomRules.chanceEnabled?"ON":"OFF"}`;
+    if(selectReuse){$("ruleChoiceReuse").checked=true;$("ruleChoiceCustom").checked=false;applyRuleSnapshotToHome(lastRoomRules);}
+  }else if(selectReuse){$("ruleChoiceReuse").checked=false;$("ruleChoiceCustom").checked=true;}
+  setRuleChoiceMode();
+}
 function setRuleChoiceMode(){
   const reuse=$("ruleChoiceReuse").checked&&!!lastRoomRules;
   $("homeRuleFields").disabled=reuse;
@@ -207,6 +217,7 @@ function returnToHome(event){
   currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];
   $("gamePanel").hidden=true;$("loginPanel").hidden=false;
   if(code)showResumeOption(code);
+  refreshRuleChoiceFromSaved(true);
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function waitLogin(){if(!currentUser)await initialize();if(!currentUser)throw new Error("ログインできません。再読み込みしてください");}
@@ -514,7 +525,7 @@ async function leaveRoom(){
 function leaveLocal(msg){
   if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;sessionStorage.removeItem("indianMahjongRoom");
   currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];
-  $("gamePanel").hidden=true;$("loginPanel").hidden=false;$("resumePanel").hidden=true;notify(msg);
+  $("gamePanel").hidden=true;$("loginPanel").hidden=false;$("resumePanel").hidden=true;refreshRuleChoiceFromSaved(true);notify(msg);
 }
 $("homeLink").addEventListener("click",returnToHome);
 $("resumeButton").addEventListener("click",resumeRoom);
