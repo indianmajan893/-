@@ -65,9 +65,10 @@ def parse_article(url,html):
                 training=date(pub.year,int(dm.group(1)),int(dm.group(2)))
             except ValueError:
                 continue
-            if training>pub.replace(day=min(pub.day,28)).replace(day=28):
-                # Measurement can be posted one day after the article's page date.
-                if (training-pub).days>3: continue
+            if (training-pub).days>1 or (training-pub).days < -7:
+                # JRA announces the measurement after the workout; keep only the same
+                # week and reject malformed OCR/table dates.
+                continue
             prev=None
             if pidx<len(cells):
                 pmatch=re.search(r"\b([2-8]\d{2})\b",cells[pidx])
