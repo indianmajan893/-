@@ -241,9 +241,8 @@
     if(predRes.error)throw predRes.error;
     if(resultRes.error)throw resultRes.error;
     const predictions=predRes.data||[],results=resultRes.data||[];
+    // Official result matching is strictly race_key + horse_number; never join provisional horse IDs or names.
     const actualByRaceNo=new Map(results.filter(x=>x.horse_number!=null).map(x=>[x.race_key+"|"+x.horse_number,x]));
-    const actualByHorseId=new Map(results.filter(x=>x.horse_id).map(x=>[x.race_key+"|"+x.horse_id,x]));
-    const actualByHorseName=new Map(results.map(x=>[x.race_key+"|"+String(x.raw_payload?.horse_name||"").trim(),x]).filter(([k])=>!k.endsWith("|")));
     const byRace=new Map();
     for(const p of predictions){
       const current=byRace.get(p.race_key);
@@ -253,7 +252,7 @@
     const picks=[];
     for(const [raceKey,list] of byRace){
       list.sort((a,b)=>Number(a.evaluation_rank)-Number(b.evaluation_rank));
-      const pick=list[0],actual=(pick.horse_id?actualByHorseId.get(raceKey+"|"+pick.horse_id):null)||(pick.horse_number!=null?actualByRaceNo.get(raceKey+"|"+pick.horse_number):null)||actualByHorseName.get(raceKey+"|"+String(pick.horse_name||"").trim());
+      const pick=list[0],actual=pick.horse_number!=null?actualByRaceNo.get(raceKey+"|"+pick.horse_number):null;
       if(actual&&actual.finish_status==="finished"&&actual.finish_position!=null)picks.push({raceKey,pick,actual});
     }
     const hits=picks.filter(x=>Number(x.actual.finish_position)<=3).length;
