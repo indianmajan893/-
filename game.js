@@ -25,7 +25,7 @@ let currentUser=null,currentCode=null,currentRoom=null,players=[],cards=[],lates
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
 let lastEventId=null;
-let chanceEnabledValue=false,chanceGlobalEnabledValue=false;
+let chanceEnabledValue=false,chanceGlobalEnabledValue=false;\nlet chanceProbabilitiesValue={大当たり:8,中当たり:41,小当たり:41,ハズレ:10};
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function notify(v){const e=$("toast");e.textContent=v;e.hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.hidden=true,2800);}
@@ -136,21 +136,49 @@ function renderChanceSettings(){
   const saved=savedChance(),key=JSON.stringify(saved);
   if(!chanceDirty&&key!==lastChanceKey){
     editingChance={...saved};lastChanceKey=key;
-    $("chanceEditor").innerHTML=CHANCE_CARDS.map(([n,d])=>`<label class="chance-option"><input type="checkbox" data-chance="${esc(n)}" ${editingChance[n]?"checked":""} ${canEdit?"":"disabled"}><span><strong>${esc(n)}</strong><small>${esc(d)}</small></span></label>`).join("");
+    $("chanceEditor").innerHTML=CHANCE_CARDS.map(([n,d])=>\`<label class="chance-option"><input type="checkbox" data-chance="\${esc(n)}" \${editingChance[n]?"checked":""} \${canEdit?"":"disabled"}><span><strong>\${esc(n)}</strong><small>\${esc(d)}</small></span></label>\`).join("");
     $("chanceEditor").querySelectorAll("input").forEach(i=>i.addEventListener("change",()=>{editingChance[i.dataset.chance]=i.checked;chanceDirty=true;updateChanceCount();}));
   }else $("chanceEditor").querySelectorAll("input").forEach(i=>i.disabled=!canEdit);
-  $("chanceEnabled").checked=currentRoom.chance_enabled===true;
-  $("chanceGlobalEnabled").checked=currentRoom.chance_global_effects_enabled===true;
+  if(!chanceDirty){
+    chanceEnabledValue=currentRoom.chance_enabled===true;
+    chanceGlobalEnabledValue=currentRoom.chance_global_effects_enabled===true;
+    const p=currentRoom.chance_probabilities||{大当たり:8,中当たり:41,小当たり:41,ハズレ:10};
+    chanceProbabilitiesValue={大当たり:Number(p.大当たり??8),中当たり:Number(p.中当たり??41),小当たり:Number(p.小当たり??41),ハズレ:Number(p.ハズレ??10)};
+  }
+  $("chanceEnabled").checked=chanceEnabledValue;
+  $("chanceGlobalEnabled").checked=chanceGlobalEnabledValue;
   $("chanceEnabled").disabled=!canEdit;$("chanceGlobalEnabled").disabled=!canEdit;
-  $("saveChanceButton").hidden=!canEdit;$("saveChanceButton").disabled=!canEdit||!chanceDirty;
+  $("probBig").value=chanceProbabilitiesValue.大当たり;
+  $("probMedium").value=chanceProbabilitiesValue.中当たり;
+  $("probSmall").value=chanceProbabilitiesValue.小当たり;
+  $("probLose").value=chanceProbabilitiesValue.ハズレ;
+  ["probBig","probMedium","probSmall","probLose"].forEach(id=>$(id).disabled=!canEdit);
+  $("saveChanceButton").hidden=!canEdit;
   updateChanceCount();
 }
-function updateChanceCount(){const n=Object.values(editingChance).filter(Boolean).length;$("chanceCount").textContent=n+"/13種類";$("saveChanceButton").disabled=n<6||!chanceDirty||!isHost()||(isDealt()&&!isRevealed());$("chanceMinimum").textContent=n<6?"最低6種類をONにしてください":"最低6種類の条件を満たしています";}
+function updateChanceCount(){
+  const n=Object.values(editingChance).filter(Boolean).length;
+  const probs=Object.values(chanceProbabilitiesValue);
+  const valid=probs.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&probs.reduce((a,b)=>a+b,0)===100;
+  $("chanceCount").textContent=n+"/13種類";
+  $("saveChanceButton").disabled=n<6||!valid||!chanceDirty||!isHost()||(isDealt()&&!isRevealed());
+  $("chanceMinimum").textContent=n<6?"最低6種類をONにしてください":!valid?"抽選確率の合計を100%にしてください":"最低種類数・抽選確率の条件を満たしています";
+}
 async function saveChanceSettings(){
-  if(busy||!isHost())return;if(Object.values(editingChance).filter(Boolean).length<6){notify("チャンスカードは最低6種類必要です");return;}
+  if(busy||!isHost())return;
+  if(Object.values(editingChance).filter(Boolean).length<6){notify("チャンスカードは最低6種類必要です");return;}
+  if(Object.values(chanceProbabilitiesValue).reduce((a,b)=>a+b,0)!==100){notify("抽選確率の合計を100%にしてください");return;}
   busy=true;
-  try{const {error}=await client.rpc("set_game_chance_settings",{p_code:currentCode,p_enabled:chanceEnabledValue,p_global_enabled:chanceGlobalEnabledValue,p_cards:editingChance,p_probabilities:{大当たり:8,中当たり:41,小当たり:41,ハズレ:10}});if(error)throw error;chanceDirty=false;lastChanceKey=JSON.stringify(editingChance);await refreshRoom();notify("チャンスカード設定を保存しました");}
-  catch(e){notify("チャンスカード設定エラー："+e.message);}finally{busy=false;render();}
+  try{
+    const {error}=await client.rpc("set_game_chance_settings",{
+      p_code:currentCode,p_enabled:chanceEnabledValue,p_global_enabled:chanceGlobalEnabledValue,
+      p_cards:editingChance,p_probabilities:chanceProbabilitiesValue
+    });
+    if(error)throw error;
+    chanceDirty=false;lastChanceKey=JSON.stringify(editingChance);
+    await refreshRoom();notify("チャンスカード設定を保存しました");
+  }catch(e){notify("チャンスカード設定エラー："+e.message);}
+  finally{busy=false;render();}
 }
 function renderWinnerSelect(){
   const s=$("winnerSelect"),prev=s.value;
