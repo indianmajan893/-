@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261209">
+  <link rel="stylesheet" href="./style.css?v=20261210">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./game.js?v=20261209" defer></script>
+  <script src="./game.js?v=20261210" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -109,10 +109,13 @@
         </div>
       </section>
 
-      <section class="panel">
-        <div class="section-heading"><div><span class="eyebrow">NG CARD GUIDE</span><h2>NGカード一覧</h2><p>カードの種類と設定枚数をいつでも確認できます。</p></div></div>
-        <div id="ngDisplay" class="ng-grid"></div>
-        <p id="ngNote" class="help-text">設定されたカードからランダムに配布します。</p>
+      <section class="panel ng-panel">
+        <div class="section-heading"><div><span class="eyebrow">NG CARD GUIDE</span><h2>NGカード</h2></div></div>
+        <details class="ng-guide">
+          <summary>NGカード一覧・設定枚数を確認</summary>
+          <div id="ngDisplay" class="ng-grid"></div>
+          <p id="ngNote" class="help-text">設定されたカードからランダムに配布します。</p>
+        </details>
         <div id="ngSettings" class="settings-card" hidden>
           <h3>ホスト設定</h3>
           <div id="ngEditor" class="ng-grid"></div>
