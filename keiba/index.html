@@ -36,7 +36,7 @@
     </section>
 <section class="panel data-panel" id="daily-track">
       <div class="panel-head"><div><p class="eyebrow">TRACK INTELLIGENCE BY DATE</p><h2>当日の馬場・脚質・血統傾向</h2></div><span class="tag">TOP 5 FOCUS</span></div>
-      <p class="subtle">選択日ですでに確定したレースを集計し、競馬場・芝ダート・距離別に枠・脚質・血統・コーナー位置を比較します。前寄りと後方を各2段階で集計し、3着以内率と4・5着率、最後方で上がり最速でも届かなかった件数を表示。標本不足時は傾向を断定しません。</p>
+      <p class="subtle">選択日ですでに確定したレースを集計し、競馬場・芝ダート・距離別に枠・脚質・血統・コーナー位置を比較します。前寄りと後方を各2段階で集計し、3着以内率と4・5着率を比較。後方の4・5着率が3着以内率を上回る場合に限り「4・5着止まり傾向」と表示し、最後方で上がり最速でも届かなかった件数も併記します。標本不足時は傾向を断定しません。</p>
       <div class="filter-row" id="daily-bias-controls"><label>開催日<input id="daily-bias-date" type="date"></label><label>競馬場<select id="daily-bias-venue-filter"><option value="">全競馬場</option></select></label><label>並び順<select id="daily-bias-sort"><option value="sample">サンプル数が多い順</option><option value="top3">前方位置の3着以内率順</option><option value="rear">後方位置の3着以内率順</option><option value="delta">前後の有利差順</option><option value="venue">競馬場・距離順</option></select></label></div>
       <div id="daily-bias-summary" class="source-grid"><div class="empty-state">当日確定レースのデータを確認しています。</div></div>
       <div class="section-title">当日の本命馬・3着以内成績</div><p class="subtle">各レースの発走前に保存された本命評価と、JRA公式の確定着順を照合します。後から予測を上書きせず、確定したレースだけを集計します。</p><div id="daily-main-pick-performance" class="source-grid"><div class="empty-state">本命馬の当日成績を確認しています。</div></div>
