@@ -17,3 +17,108 @@ footer{display:flex;justify-content:space-between;gap:12px;padding:22px 4px;colo
 @media(max-width:960px){.content-grid{grid-template-columns:1fr}.race-list{max-height:450px}.source-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.topbar{height:62px;padding:0 14px}.top-meta{font-size:9px;gap:6px}.shell{padding:18px 12px}.hero{align-items:flex-start;flex-direction:column;padding:25px 22px;border-radius:17px}.hero-chip{width:100%}.section-nav{overflow-x:auto;flex-wrap:nowrap}.section-nav a{white-space:nowrap}.stats-grid{grid-template-columns:1fr 1fr;gap:8px}.stat-card{padding:12px}.stat-card strong{font-size:24px}.panel{padding:14px;border-radius:13px}.panel-head{align-items:flex-start}.date-control{flex-direction:column;align-items:flex-end}.filter-row{flex-wrap:wrap}.filter-row select{min-width:40%}.source-grid,.data-count-grid{grid-template-columns:1fr 1fr}.import-actions{align-items:stretch;flex-direction:column}.import-actions .primary-btn{width:100%}footer{flex-direction:column}.race-item{grid-template-columns:40px minmax(0,1fr) auto;padding:9px}.race-no{height:36px}.horse-table,.bet-table{font-size:10px}}
 @media(max-width:390px){.source-grid,.data-count-grid{grid-template-columns:1fr}.top-meta .divider-v,.top-meta #last-updated{display:none}}
+
+/* Responsive KEIBA EDGE layout: desktop, tablet and touch-first mobile */
+html { -webkit-text-size-adjust: 100%; }
+body { min-width: 320px; overflow-x: hidden; }
+img, svg, video { max-width: 100%; }
+button, a, input, select { -webkit-tap-highlight-color: transparent; }
+button, .ghost-btn, .primary-btn { min-height: 40px; }
+.panel, .stat-card, .source-card, .race-item { min-width: 0; }
+#race-detail, #performance-history, #ticket-backtest-summary,
+#daily-track, #golden-route, #data-center, #sources { min-width: 0; }
+#race-detail, #performance-history, #ticket-backtest-summary { overflow-x: auto; }
+.horse-table, .bet-table { min-width: 520px; }
+.section-nav a:focus-visible, button:focus-visible, a:focus-visible,
+input:focus-visible, select:focus-visible {
+  outline: 3px solid #b58a45;
+  outline-offset: 2px;
+}
+@media (min-width: 961px) {
+  .content-grid { grid-template-columns: minmax(350px, .82fr) minmax(0, 1.18fr); }
+  .detail-panel { position: sticky; top: 88px; }
+  .race-list { max-height: min(680px, calc(100vh - 210px)); }
+}
+@media (max-width: 960px) {
+  .shell { max-width: 100%; }
+  .content-grid { grid-template-columns: minmax(0, 1fr); }
+  .detail-panel { order: 2; }
+  .races-panel { order: 1; }
+  .race-list { max-height: 430px; }
+  .data-count-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  html { scroll-padding-top: 126px; }
+  .topbar {
+    height: 58px; padding: 0 13px; gap: 8px;
+    position: sticky; top: 0;
+  }
+  .brand { gap: 8px; font-size: 13px; letter-spacing: .08em; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 10px; font-size: 20px; }
+  .brand small { font-size: 7px; }
+  .top-meta { gap: 6px; font-size: 9px; white-space: nowrap; }
+  .shell { padding: 13px 10px 24px; }
+  .hero { padding: 23px 18px; gap: 17px; margin-bottom: 12px; }
+  .hero h1 { font-size: clamp(24px, 7vw, 34px); line-height: 1.4; }
+  .hero-copy { font-size: 12px; line-height: 1.75; }
+  .hero-chip { min-width: 0; padding: 11px 14px; }
+  .hero-chip strong { font-size: 15px; }
+  .section-nav {
+    position: sticky; top: 58px; z-index: 8;
+    display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    gap: 4px; padding: 6px; margin: 0 -1px 12px;
+    border-radius: 10px; scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+    background: #fffefaf2; backdrop-filter: blur(14px);
+  }
+  .section-nav a { flex: 0 0 auto; padding: 9px 11px; font-size: 11px; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .stat-card { padding: 11px 12px; border-radius: 12px; }
+  .stat-card span { font-size: 10px; }
+  .stat-card strong { font-size: clamp(21px, 6vw, 26px); overflow-wrap: anywhere; }
+  .stat-card small { font-size: 9px; line-height: 1.45; display: block; }
+  .panel { padding: 13px 12px; border-radius: 12px; }
+  .panel-head { align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .panel-head h2 { font-size: 17px; line-height: 1.45; }
+  .panel-head .tag { font-size: 8px; }
+  .date-control { flex-direction: row; align-items: center; gap: 6px; }
+  .date-control input { width: min(148px, 48vw); padding: 8px 7px; }
+  .filter-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; }
+  .filter-row select { min-width: 0; width: 100%; padding: 9px 7px; font-size: 10px; }
+  .filter-row .ghost-btn { padding: 8px 10px; }
+  .race-list { max-height: 390px; padding-right: 0; }
+  .race-item { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; padding: 9px 8px; }
+  .race-no { height: 36px; font-size: 12px; }
+  .race-name { font-size: 12px; }
+  .race-meta { font-size: 9px; }
+  .race-time { font-size: 11px; }
+  .detail-title { font-size: 19px; }
+  .source-grid, .data-count-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .source-card { padding: 10px; border-radius: 9px; }
+  .source-card strong { font-size: 11px; line-height: 1.5; }
+  .source-card p { font-size: 11px; overflow-wrap: anywhere; }
+  .source-state { font-size: 9px; line-height: 1.5; display: block; }
+  .data-count-grid .source-card p { font-size: 19px; }
+  .import-box { padding: 12px; }
+  .import-actions { display: flex; flex-direction: column; align-items: stretch; gap: 9px; }
+  .import-actions button { width: 100%; min-height: 44px; }
+  .url-field input { min-height: 43px; font-size: 12px; }
+  .primary-btn, .ghost-btn { min-height: 44px; }
+  .notice { font-size: 10px; line-height: 1.7; padding: 10px; }
+  .subtle { font-size: 10px; }
+  .section-title { margin-top: 16px; }
+  footer { flex-direction: column; gap: 5px; padding: 17px 3px; line-height: 1.6; }
+}
+@media (max-width: 390px) {
+  .top-meta #last-updated, .top-meta .divider-v { display: none; }
+  .brand { font-size: 12px; }
+  .hero { padding: 20px 15px; }
+  .filter-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .filter-row .ghost-btn { grid-column: 1 / -1; }
+  .source-grid, .data-count-grid { grid-template-columns: minmax(0, 1fr); }
+  .stat-card { padding: 10px; }
+  .panel-head h2 { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
