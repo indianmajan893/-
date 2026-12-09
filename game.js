@@ -26,7 +26,7 @@ let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAU
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
 let lastEventId=null;
 let chanceEnabledValue=false,chanceGlobalEnabledValue=false;
-let chanceProbabilitiesValue={大当たり:8,中当たり:41,小当たり:41,ハズレ:10};
+let chanceProbabilitiesValue={大当たり:10,中当たり:40,小当たり:40,ハズレ:10};
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function notify(v){const e=$("toast");e.textContent=v;e.hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.hidden=true,2800);}
@@ -172,7 +172,7 @@ function renderChanceSettings(){
   if(!chanceDirty){
     chanceEnabledValue=currentRoom.chance_enabled===true;
     chanceGlobalEnabledValue=currentRoom.chance_global_effects_enabled===true;
-    const p=currentRoom.chance_probabilities||{大当たり:8,中当たり:41,小当たり:41,ハズレ:10};
+    const p=currentRoom.chance_probabilities||{大当たり:10,中当たり:40,小当たり:40,ハズレ:10};
     chanceProbabilitiesValue={大当たり:Number(p.大当たり??8),中当たり:Number(p.中当たり??41),小当たり:Number(p.小当たり??41),ハズレ:Number(p.ハズレ??10)};
   }
   $("chanceEnabled").checked=chanceEnabledValue;
