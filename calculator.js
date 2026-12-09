@@ -27,11 +27,17 @@ const tileName = code => {
  return suits[3].names[rank-1];
 };
 function buildPalette(){
+ const three=$("players").value==="3";
  const list=[];
  for(const suit of suits){
-  suit.names.forEach((name,i)=>list.push({code:(i+1)+suit.suffix,name}));
+  suit.names.forEach((name,i)=>{
+   const rank=i+1;
+   if(three&&suit.suffix==="m"&&rank>=2&&rank<=8)return;
+   list.push({code:rank+suit.suffix,name});
+  });
  }
- list.push({code:"0m",name:"赤五萬"},{code:"0p",name:"赤五筒"},{code:"0s",name:"赤五索"});
+ if(!three)list.push({code:"0m",name:"赤五萬"});
+ list.push({code:"0p",name:"赤五筒"},{code:"0s",name:"赤五索"});
  $("tilePalette").innerHTML=list.map(t=>`<button type="button" class="tile-button" data-tile="${t.code}" aria-label="${t.name}">${t.name}</button>`).join("");
  $("tilePalette").querySelectorAll("[data-tile]").forEach(b=>b.addEventListener("click",()=>addTile(b.dataset.tile)));
 }
