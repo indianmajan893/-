@@ -237,11 +237,9 @@
       const extras=[cushion!==undefined?"クッション値 "+cushion:"クッション値 未取得",moisture!==undefined?"含水率 "+moisture:"含水率 未取得"];
       return '<article class="source-card"><strong>'+esc(n.venue_name)+' · '+(n.surface==="turf"?"芝":n.surface==="dirt"?"ダート":esc(n.surface))+'</strong><p>馬場状態：'+esc(goingText)+'<br>天候：'+esc(weatherText)+'</p><span class="source-state">結果確認 '+n.sample_races+'レース · '+(o.starter_count||"—")+'頭 · '+esc(n.confidence)+'</span><span class="source-state">'+extras.join(" · ")+'</span>'+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">JRA公式結果の出典</a>':'')+'</article>';
     }).join(""):'<div class="empty-state">選択日のJRA公式結果が未登録です。クッション値・含水率も公式観測データを別途取得する必要があります。</div>';
-    $("daily-bias-summary").innerHTML=`
-      <article class="source-card"><strong>確定レース</strong><p>${totalRaces}レース</p><span class="source-state">当日集計対象</span></article>
-      <article class="source-card"><strong>確定出走馬</strong><p>${totalRunners}頭</p><span class="source-state">結果データ登録済み</span></article>
-      <article class="source-card"><strong>分析対象</strong><p>${styles.length+gates.length}カテゴリ</p><span class="source-state">脚質・内外の傾向</span></article>
-       <article class="source-card"><strong>血統サンプル</strong><p>照合中</p><span class="source-state">JRA公式照合後に再集計</span></article>`;
+    $("daily-bias-summary").innerHTML='<article class="source-card"><strong>確定レース</strong><p>'+totalRaces+'レース</p><span class="source-state">当日集計対象</span></article><article class="source-card"><strong>確定出走馬</strong><p>'+totalRunners+'頭</p><span class="source-state">結果データ登録済み</span></article><article class="source-card"><strong>分析対象</strong><p>'+(styles.length+gates.length)+'カテゴリ</p><span class="source-state">脚質・内外の傾向</span></article><article class="source-card"><strong>血統サンプル</strong><p>照合中</p><span class="source-state">JRA公式照合後に再集計</span></article>';
+    renderBiasCards("daily-style-bias",styles,r=>r.venue_name+" · "+(r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface)+" "+(r.distance_m||"距離不明")+"m · "+(r.running_style||"脚質不明"));
+    renderBiasCards("daily-gate-bias",gates,r=>r.venue_name+" · "+(r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface)+" "+(r.distance_m||"距離不明")+"m · "+r.gate_band+"枠");
     renderBiasCards("daily-style-bias",styles,r=>`${r.venue_name} · ${r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface} ${r.distance_m||"距離不明"}m · ${r.running_style||"脚質不明"}`);
     renderBiasCards("daily-gate-bias",gates,r=>`${r.venue_name} · ${r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface} ${r.distance_m||"距離不明"}m · ${r.gate_band}枠`);
      $("daily-sire-bias").innerHTML='<div class="empty-state">血統傾向はJRA公式出馬表との照合が完了したデータだけで再集計します。未照合データは表示・分析に使用しません。</div>';
