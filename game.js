@@ -131,8 +131,8 @@ function snapshotRoomRules(room){
 async function persistRoomRulesSnapshot(room){
   if(!currentUser||!room)return;
   const rules=snapshotRoomRules(room),key=JSON.stringify(rules);
-  if(localStorage.getItem("indianMahjongLastRoomRules")===key)return;
-  localStorage.setItem("indianMahjongLastRoomRules",key);
+  if(localStorage.getItem("indianMahjongLastRoomRules")!==key)localStorage.setItem("indianMahjongLastRoomRules",key);
+  if(rulePresetWriteKey===key)return;
   localStorage.setItem("indianMahjongNgSettings",JSON.stringify(rules.ngSettings));
   localStorage.setItem("indianMahjongChanceSettings",JSON.stringify({mode:probabilityMode(rules.chanceProbabilities),enabled:rules.chanceEnabled,globalEnabled:rules.chanceGlobalEnabled,cards:rules.chanceCards,probabilities:rules.chanceProbabilities}));
   lastRoomRules=rules;
@@ -141,13 +141,13 @@ async function persistRoomRulesSnapshot(room){
     rulePresetWriteKey=key;
     const {error}=await client.from("player_rule_presets").upsert({user_id:currentUser.id,rules,updated_at:new Date().toISOString()},{onConflict:"user_id"});
     if(error)throw error;
-  }catch(e){console.warn("ルール保存エラー（端末内には保存済み）",e);rulePresetWriteKey="";}
+  }catch(e){console.warn("ルール保存エラー（端末内には保存済み）",e);}
 }
 async function loadPlayerRulePreset(){
   try{
     const {data,error}=await client.from("player_rule_presets").select("rules").eq("user_id",currentUser.id).maybeSingle();
     if(error)throw error;
-    if(data?.rules){lastRoomRules=data.rules;localStorage.setItem("indianMahjongLastRoomRules",JSON.stringify(data.rules));}
+    if(data?.rules){lastRoomRules=data.rules;const key=JSON.stringify(data.rules);localStorage.setItem("indianMahjongLastRoomRules",key);rulePresetWriteKey=key;}
   }catch(e){console.warn("共有ルール設定を読み込めません。端末内の保存内容を使用します。",e);lastRoomRules=readLastRoomRules();}
 }
 
