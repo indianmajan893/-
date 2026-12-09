@@ -78,8 +78,8 @@ def parse_article(url,html):
                 # week and reject malformed OCR/table dates.
                 continue
             prev=None
-            if pidx<len(cells):
-                pmatch=re.search(r"\b([2-8]\d{2})\b",cells[pidx])
+            if pi<len(cells):
+                pmatch=re.search(r"\b([2-8]\d{2})\b",cells[pi])
                 if pmatch: prev=int(pmatch.group(1))
             location=cells[li] if li<len(cells) else ""
             trainer=cells[ti] if ti<len(cells) else ""
