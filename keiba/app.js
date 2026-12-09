@@ -94,17 +94,22 @@
 
   async function importJraResults(){
     const btn=$("import-jra-btn");btn.disabled=true;btn.textContent="公式データを取得中…";
+    let totalRaces=0,totalRunners=0,totalLaps=0,totalPedigree=0;
     try{
       const raw=$("jra-result-url").value.trim(),parsed=new URL(raw),cname=parsed.searchParams.get("CNAME");
       if(!cname||!/^pw01sde\d{4}\d{4}\d{2}\d{2}\d{2}\d{8}\/[A-F0-9]{2}$/.test(cname))throw new Error("JRA公式のレース結果ページURLを入力してください。");
       const venue=cname.match(/^pw01sde\d{2}(\d{2})/)?.[1];if(!venue)throw new Error("競馬場コードを読み取れませんでした。");
-      $("import-status").textContent="JRA公式ページを取得し、同日の全レースを登録しています…";
-      const endpoint=SUPABASE_URL+"/functions/v1/jra-results-html-import?seed="+encodeURIComponent(cname)+"&venue="+venue;
-      const response=await fetch(endpoint,{headers:{apikey:SUPABASE_KEY}}),data=await response.json();
-      if(!response.ok)throw new Error(data.error||"取り込みに失敗しました。");
-      $("import-status").textContent=(data.status==="success"?"取り込み成功":"取り込み一部完了")+" · "+data.date+" · "+data.venue+" · "+data.races_imported+"レース / "+data.runners_imported+"頭 / ラップ"+data.lap_splits_imported+"区間";
+      for(const startRace of [1,7]){
+        $("import-status").textContent="JRA公式ページを取得中… "+(startRace===1?"前半6レース":"後半6レース");
+        const endpoint=SUPABASE_URL+"/functions/v1/jra-results-html-import?seed="+encodeURIComponent(cname)+"&venue="+venue+"&startRace="+startRace+"&limit=6";
+        const response=await fetch(endpoint,{headers:{apikey:SUPABASE_KEY}}),data=await response.json();
+        if(!response.ok)throw new Error(data.error||"取り込みに失敗しました。");
+        totalRaces+=Number(data.races_imported||0);totalRunners+=Number(data.runners_imported||0);totalLaps+=Number(data.lap_splits_imported||0);totalPedigree+=Number(data.pedigree_horses||0);
+        if(startRace===1){$("import-status").textContent="前半6レースを登録しました。後半を取得します…";await new Promise(resolve=>setTimeout(resolve,11000));}
+      }
+      $("import-status").textContent="取り込み完了 · "+totalRaces+"レース / "+totalRunners+"頭 / 血統"+totalPedigree+"頭 / ラップ"+totalLaps+"区間";
       await refresh();
-    }catch(e){console.error(e);$("import-status").textContent="取り込み失敗："+e.message;}
+    }catch(e){console.error(e);$("import-status").textContent=(totalRaces?"一部取り込み済み · "+totalRaces+"レース / ":"取り込み失敗 · ")+e.message;await loadDbTotals().catch(()=>{});}
     finally{btn.disabled=false;btn.textContent="この開催日の公式結果を取り込む";}
   }
 
