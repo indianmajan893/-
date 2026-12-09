@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151d">
+  <title>KEIBA EDGE | 競馬期待値分析</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">K</span><span>KEIBA <b>EDGE</b><small>JRA VALUE ANALYTICS</small></span></a>
+    <div class="top-meta"><span class="live-dot"></span><span id="system-status">接続確認中</span><span class="divider-v"></span><span id="last-updated">データ取得時刻 --</span></div>
+  </header>
+  <main class="shell">
+    <section class="hero">
+      <div><p class="eyebrow">RACE INTELLIGENCE PLATFORM</p><h1>期待値で、競馬を分析する。</h1><p class="hero-copy">全JRA開催・全券種を対象に、レース情報、馬の能力、展開、ラップ、馬場、オッズを統合する分析基盤。</p></div>
+      <div class="hero-chip"><span>ANALYSIS MODE</span><strong>全JRA / 8券種</strong><small>自動投票機能なし</small></div>
+    </section>
+    <section class="stats-grid">
+      <article class="stat-card"><span>本日のレース</span><strong id="stat-races">--</strong><small>登録済みレース</small></article>
+      <article class="stat-card"><span>分析可能レース</span><strong id="stat-analyzed">--</strong><small>出走馬・モデルデータあり</small></article>
+      <article class="stat-card"><span>期待値プラス候補</span><strong id="stat-value">--</strong><small>最新モデル算出分</small></article>
+      <article class="stat-card"><span>データソース</span><strong id="stat-sources">--</strong><small>利用条件確認済み / 登録数</small></article>
+    </section>
+    <section class="content-grid">
+      <div class="panel races-panel">
+        <div class="panel-head"><div><p class="eyebrow">RACE SCHEDULE</p><h2>開催レース</h2></div><label class="date-control">開催日<input id="race-date" type="date"></label></div>
+        <div class="filter-row"><select id="venue-filter"><option value="">すべての競馬場</option></select><select id="status-filter"><option value="">すべて</option><option value="open">発売中</option><option value="scheduled">発売前</option><option value="finished">確定</option></select><button id="refresh-btn" class="ghost-btn">更新</button></div>
+        <div id="race-list" class="race-list"><div class="empty-state">レース情報を読み込んでいます。</div></div>
+      </div>
+      <aside class="panel detail-panel">
+        <div class="panel-head"><div><p class="eyebrow">RACE DEEP DIVE</p><h2>レース詳細分析</h2></div><span class="tag">8 BET TYPES</span></div>
+        <div id="race-detail" class="detail-body"><div class="empty-state">左側のレースを選択してください。</div></div>
+      </aside>
+    </section>
+    <section class="panel data-panel">
+      <div class="panel-head"><div><p class="eyebrow">DATA PROVENANCE</p><h2>データソースと取得状況</h2></div><span class="subtle">出典・利用条件・更新状態を個別管理</span></div>
+      <div id="source-list" class="source-grid"><div class="empty-state">ソース情報を読み込んでいます。</div></div>
+    </section>
+    <footer><span>KEIBA EDGE / JRA Value Analytics</span><span>予測は不確実性を伴います。期待値は確定利益を保証しません。</span></footer>
+  </main>
+</body>
+</html>
