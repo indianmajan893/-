@@ -215,7 +215,7 @@ def parse_pdf(pdf_path, doc_name):
     return list(records.values()), len(pages), candidate_rows, skipped_rows
 
 def post_json(payload):
-    r = SESSION.post(IMPORT_URL, json=payload, headers={"apikey":SUPABASE_KEY,"Content-Type":"application/json"}, timeout=180)
+    r = SESSION.post(IMPORT_URL, json=payload, headers={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+os.environ["JRA_OIDC_TOKEN"],"Content-Type":"application/json"}, timeout=180)
     try:
         data = r.json()
     except Exception:
