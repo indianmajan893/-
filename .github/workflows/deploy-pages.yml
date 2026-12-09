@@ -49,8 +49,8 @@ jobs:
             jq -r '.msg // .message // .error_description // "Supabase Auth returned an unexpected error"' "$RUNNER_TEMP/auth-response.json"
             exit 1
           fi
-          USER_ID="$(jq -r '.id // empty' "$RUNNER_TEMP/auth-response.json")"
-          ACCESS_TOKEN="$(jq -r '.access_token // empty' "$RUNNER_TEMP/auth-response.json")"
+          USER_ID="$(jq -r '.id // .user.id // empty' "$RUNNER_TEMP/auth-response.json")"
+          ACCESS_TOKEN="$(jq -r '.access_token // .session.access_token // empty' "$RUNNER_TEMP/auth-response.json")"
           test -n "$USER_ID"
           test -n "$ACCESS_TOKEN"
           echo "user_id=$USER_ID" >> "$GITHUB_OUTPUT"
