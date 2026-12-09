@@ -104,7 +104,7 @@
   }
   async function loadDbTotals(){
     if(!db)return;
-    const [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates]=await Promise.all([
+    const [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officialRoster,historyDays,historyMonths,historyImported]=await Promise.all([
       db.from("races").select("race_key",{count:"exact",head:true}),
       db.from("entries").select("id",{count:"exact",head:true}),
       db.from("race_horse_results").select("id",{count:"exact",head:true}),
@@ -116,9 +116,13 @@
       db.from("source_sync_runs").select("*").eq("source_id","jra_public_html").order("started_at",{ascending:false}).limit(1),
       db.from("jra_horse_registry").select("registry_key",{count:"exact",head:true}).eq("registration_status","registered"),
       db.from("race_payouts").select("id",{count:"exact",head:true}),
-      db.from("entries").select("id",{count:"exact",head:true}).not("gate_number","is",null)
+      db.from("entries").select("id",{count:"exact",head:true}).not("gate_number","is",null),
+      db.from("jra_current_registry_snapshot").select("*").maybeSingle(),
+      db.from("jra_history_day_queue").select("id",{count:"exact",head:true}).in("status",["discovered","partial"]),
+      db.from("jra_history_month_queue").select("id",{count:"exact",head:true}).in("status",["pending","partial","failed"]),
+      db.from("jra_history_day_queue").select("id",{count:"exact",head:true}).eq("status","imported")
     ]);
-    for(const x of [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates])if(x.error)throw x.error;
+    for(const x of [r,e,h,l,hl,ped,pair,pair5,run,roster,payouts,gates,officialRoster,historyDays,historyMonths,historyImported])if(x.error)throw x.error;
     $("data-total-races").textContent=Number(r.count||0).toLocaleString("ja-JP");
     $("data-total-entries").textContent=Number(e.count||0).toLocaleString("ja-JP");
     $("data-total-results").textContent=Number(h.count||0).toLocaleString("ja-JP");
@@ -129,6 +133,12 @@
     $("data-total-pairs-stable").textContent=Number(pair5.count||0).toLocaleString("ja-JP");
     // This is a dated JRA starter snapshot, not a complete live registration census.
     $("data-current-roster").textContent=Number(roster.count||0).toLocaleString("ja-JP");
+    const registry=officialRoster.data||{};
+    $("data-official-roster").textContent=Number(registry.registered_horses||0)>0?Number(registry.registered_horses).toLocaleString("ja-JP"):"未取得";
+    $("data-official-roster-note").textContent=registry.snapshot_date?"公式名簿スナップショット "+registry.snapshot_date+" · OCR取り込み済み "+Number(registry.registered_horses||0)+"頭":"最新公式名簿のOCR取り込み待ち。未取得は0頭を意味しません";
+    $("data-history-days").textContent=Number(historyDays.count||0).toLocaleString("ja-JP");
+    $("data-history-months").textContent=Number(historyMonths.count||0).toLocaleString("ja-JP");
+    $("data-history-imported").textContent=Number(historyImported.count||0).toLocaleString("ja-JP");
     $("data-total-payouts").textContent=Number(payouts.count||0).toLocaleString("ja-JP");
     $("data-total-gates").textContent=Number(gates.count||0).toLocaleString("ja-JP");
     const latest=(run.data||[])[0];
