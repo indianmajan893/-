@@ -22,7 +22,7 @@ SESSION.headers.update({"User-Agent": UA, "Accept-Language": "ja-JP,ja;q=0.9"})
 
 # Ratios measured from the official JRA registry PDF table layout.
 COL_BOUNDS = [0.0, 0.340, 0.415, 0.447, 0.482, 0.514, 0.571, 0.656, 0.739, 0.877, 1.0]
-PDF_RE = re.compile(r"registration_(?:miho|ritto)(?:2|3-[1-3])\.pdf$")
+PDF_RE = re.compile(r"registration_(?:miho|ritto)(?:1|2|3-[1-3])\.pdf$")
 
 def normalize_text(s):
     return re.sub(r"\s+", " ", str(s or "").replace("\u3000", " ")).strip()
@@ -57,8 +57,8 @@ def get_pdf_links(html):
             url = requests.compat.urljoin(JRA_INDEX, href)
             found[filename] = url
     required = {
-        f"registration_{stable}2.pdf"
-        for stable in ("miho", "ritto")
+        f"registration_{stable}{age}.pdf"
+        for stable in ("miho", "ritto") for age in ("1", "2")
     }
     required |= {
         f"registration_{stable}3-{part}.pdf"
@@ -136,9 +136,9 @@ def parse_row(cols, confidence, page, doc_name):
 
     sex_text = normalize_text(sex_cell)
     sex_match = re.search(r"(牡|牝|騸|せん|セン|騙)", sex_text)
-    age_match = re.search(r"(?:牡|牝|騸|せん|セン|騙)\s*([2-9]|1[0-5])", sex_text)
+    age_match = re.search(r"(?:牡|牝|騸|せん|セン|騙)\s*([1-9]|1[0-5])", sex_text)
     if not age_match:
-        age_match = re.search(r"\b([2-9]|1[0-5])\b", sex_text)
+        age_match = re.search(r"\b([1-9]|1[0-5])\b", sex_text)
     sex = None
     if sex_match:
         sex = "騸" if sex_match.group(1) in ("騸", "せん", "セン", "騙") else sex_match.group(1)
@@ -233,7 +233,7 @@ def main():
     page.encoding = page.apparent_encoding or "cp932"
     snapshot = get_snapshot_date(page.text)
     links = get_pdf_links(page.text)
-    print(f"JRA registry snapshot: {snapshot}; age-2+ PDFs: {len(links)}")
+    print(f"JRA registry snapshot: {snapshot}; age-1+ PDFs: {len(links)}")
 
     # If a complete official snapshot is already present, avoid reprocessing the same PDFs.
     view = SESSION.get(SUPABASE_URL+"/rest/v1/jra_current_registry_snapshot?select=snapshot_date,registered_horses",
