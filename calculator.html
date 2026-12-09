@@ -7,17 +7,18 @@
 <title>麻雀点数計算</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=20261210">
-<link rel="stylesheet" href="./calculator.css?v=20261210">
-<script type="module" src="./calculator.js?v=20261210"></script>
+<link rel="stylesheet" href="./style.css?v=20261221">
+<link rel="stylesheet" href="./calculator.css?v=20261221">
+<script type="module" src="./calculator.js?v=20261221"></script>
 </head>
 <body class="calc-body">
 <header class="app-header"><div class="header-inner"><div><span class="eyebrow">RIICHI MAHJONG SCORER</span><h1>🀄 麻雀 点数計算</h1></div><a class="small-button calc-back" href="./index.html">アプリに戻る</a></div></header>
 <main class="container calc-container">
 <section class="panel">
  <div class="section-heading"><div><span class="eyebrow">GAME SETTINGS</span><h2>対局ルール</h2></div></div>
+ <p class="help-text calc-default-note">三人麻雀が標準設定です。四人麻雀に切り替えると、四麻の牌・席・支払い計算に変更されます。</p>
  <div class="calc-settings-grid">
-  <label>人数<select id="players"><option value="4">四人麻雀</option><option value="3">三人麻雀</option></select></label>
+  <label>人数<select id="players"><option value="3" selected>三人麻雀</option><option value="4">四人麻雀</option></select></label>
   <label>自分の席<select id="seat"><option value="east">東（親）</option><option value="south">南</option><option value="west">西</option><option value="north">北</option></select></label>
   <label>場風<select id="round"><option value="east">東場</option><option value="south">南場</option><option value="west">西場</option><option value="north">北場</option></select></label>
   <label>和了方法<select id="winType"><option value="tsumo">ツモ</option><option value="ron">ロン</option></select></label>
