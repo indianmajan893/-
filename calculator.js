@@ -226,6 +226,7 @@ function updatePlayerOptions(){
  $("fromWrap").hidden=$("winType").value==="tsumo";
  $("kitaWrap").hidden=!three;
  $("meldFromWrap").hidden=$("meldType").value==="ankan";
+ buildPalette();
  renderTiles();
 }
 function setup(){
