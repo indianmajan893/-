@@ -86,14 +86,15 @@ function basePoints(han,fu,limit){
  if(han>=5)return 2000;
  return Math.min(2000,fu*Math.pow(2,han+2));
 }
-function calcPayments(base,seat,isTsumo,players,from,honba){
+function calcPayments(base,seat,isTsumo,players,from,honba,han,fu,limit){
  const payments=[];
  if(!isTsumo){
   payments.push({seat:from,amount:ceil100(base*(seat==="east"?6:4))+300*honba});
   return payments;
  }
  if(players===3){
-  const tier = base>=8000 ? (base>=16000 ? (base>=24000 ? (base>=32000 ? (base>=48000 ? 5 : 4) : 3) : 2) : 1) : 0;
+  const mangan = !!limit || han>=5 || (han===4&&fu>=40) || (han===3&&fu>=70);
+  const tier = limit ? (han>=13?5:1) : han>=13?5 : han>=11?4 : han>=8?3 : han>=6?2 : mangan?1 : 0;
   const sanmaChildPayments = [
    null,
    [5000,3000],
@@ -167,7 +168,7 @@ function calculateHand(){
   const extraKita=kita;
   const han=score.han+extraKita;
   const base=score.limit?score.basicPoints:basePoints(han,score.fu,score.limit);
-  const payments=calcPayments(base,seat,isTsumo,players,from,Number($("honba").value||0));
+  const payments=calcPayments(base,seat,isTsumo,players,from,Number($("honba").value||0),han,score.fu,score.limit);
   const sticks=Number($("sticks").value||0)*1000;
   const total=payments.reduce((a,p)=>a+p.amount,0)+sticks;
   renderResult({score,han,base,payments,total,players,seat,isTsumo,sticks,kita:extraKita});
