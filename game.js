@@ -170,11 +170,18 @@ async function refreshRoom(){
   if(!currentCode||refreshing)return;refreshing=true;
   try{
     const {data,error}=await client.rpc("get_game_state",{p_code:currentCode});if(error)throw error;
-    if(!data?.room)throw new Error("ルーム情報がありません");
+    if(!data?.room)throw new Error("ルームが見つかりません");
     currentRoom=data.room;players=data.players||[];cards=data.cards||[];latestResult=data.latest_result||null;events=data.events||[];
     if(!players.some(p=>p.user_id===currentUser.id)){leaveLocal("ルームから退出しています");return;}
     render();announceEvents();
-  }catch(e){console.error(e);message("通信エラー："+e.message);$("connectionStatus").textContent="再接続中…";}
+  }catch(e){
+    console.error(e);
+    if(/ルームが見つかりません|ルーム参加者ではありません/.test(e.message||"")){
+      leaveLocal(/参加者ではありません/.test(e.message)?"ルームから退出しています":"ホストがルームを解散しました");
+      return;
+    }
+    message("通信エラー："+e.message);$("connectionStatus").textContent="再接続中…";
+  }
   finally{refreshing=false;}
 }
 function announceEvents(){
@@ -363,6 +370,8 @@ function render(){
   $("connectionStatus").textContent="オンライン";
   renderNgSettings();renderChanceSettings();renderPlayers();renderResultForm();renderLatestResult();
   const host=isHost(),full=players.length===Number(currentRoom.capacity),finished=currentRoom.half_finished;
+  $("dissolveButton").hidden=!host;
+  $("dissolveButton").disabled=busy;
   const canDeal=host&&full&&!finished&&!isDealt();
   $("hostDealPanel").hidden=!host||(!canDeal&&!finished);
   $("dealButton").hidden=!canDeal;$("dealButton").disabled=busy;
@@ -379,6 +388,18 @@ function render(){
   else message("対局中です。ご自身のNGカードは表示されません。");
 }
 async function copyCode(){try{await navigator.clipboard.writeText(currentCode);notify("ルーム番号をコピーしました");}catch{notify("ルーム番号："+currentCode);}}
+async function dissolveRoom(){
+  if(busy||!currentCode||!isHost())return;
+  if(!confirm("このルームを解散しますか？\\n参加者全員がルームから退出し、前回のルームへの再接続情報も無効になります。\\nこの操作は取り消せません。"))return;
+  const code=currentCode;busy=true;$("dissolveButton").disabled=true;
+  try{
+    const {error}=await client.rpc("dissolve_game_room",{p_code:code});
+    if(error)throw error;
+    leaveLocal("ルームを解散しました");
+  }catch(e){
+    console.error(e);notify("ルーム解散エラー："+e.message);
+  }finally{busy=false;$("dissolveButton").disabled=false;}
+}
 async function leaveRoom(){
   if(!currentCode)return;if(!confirm("ルームから退出しますか？"))return;
   const code=currentCode;
@@ -389,7 +410,7 @@ async function leaveRoom(){
 function leaveLocal(msg){
   if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;sessionStorage.removeItem("indianMahjongRoom");
   currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];
-  $("gamePanel").hidden=true;$("loginPanel").hidden=false;notify(msg);
+  $("gamePanel").hidden=true;$("loginPanel").hidden=false;$("resumePanel").hidden=true;notify(msg);
 }
 $("homeLink").addEventListener("click",returnToHome);
 $("resumeButton").addEventListener("click",resumeRoom);
@@ -409,4 +430,5 @@ $("submitResultButton").addEventListener("click",submitResult);
 $("nextRoundButton").addEventListener("click",nextRound);
 $("finishHalfButton").addEventListener("click",finishHalf);
 $("leaveButton").addEventListener("click",returnToHome);
+$("dissolveButton").addEventListener("click",dissolveRoom);
 initialize();
