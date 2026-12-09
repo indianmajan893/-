@@ -354,7 +354,9 @@ function leaveLocal(msg){
   currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];
   $("gamePanel").hidden=true;$("loginPanel").hidden=false;notify(msg);
 }
-$("homeLink").addEventListener("click",returnToHome);\n$("resumeButton").addEventListener("click",resumeRoom);\n$("createButton").addEventListener("click",createRoom);
+$("homeLink").addEventListener("click",returnToHome);
+$("resumeButton").addEventListener("click",resumeRoom);
+$("createButton").addEventListener("click",createRoom);
 $("joinButton").addEventListener("click",joinRoom);
 $("copyButton").addEventListener("click",copyCode);
 $("saveSettingsButton").addEventListener("click",saveCardSettings);
