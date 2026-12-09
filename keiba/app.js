@@ -52,6 +52,7 @@
     ]);
     for(const x of [entriesRes,horseResultRes,oddsRes,recsRes,lapRes,horseLapRes,resultRes,ledgerRes,paceRes,routeRes,pedigreeRes])if(x.error)throw x.error;
     const entries=entriesRes.data||[],horseResults=horseResultRes.data||[],horseLapSections=horseLapRes.data||[],entryByNo=new Map(entries.map(e=>[e.horse_number,e])),odds=oddsRes.data||[],recs=recsRes.data||[],laps=lapRes.data||[],ledger=ledgerRes.data||[],paces=paceRes.data||[],routes=routeRes.data||[],pedigrees=pedigreeRes.data||[];
+    const result=resultRes.data||null;
     $("race-detail").innerHTML=`
       <h3 class="detail-title">${esc(race.race_name||race.venue_name+" "+race.race_no+"R")}</h3>
       <div class="detail-meta">${esc(race.race_date)} · ${esc(race.venue_name)} · ${fmtTime(race.start_at)} · ${esc(race.surface||"")} ${race.distance_m??"—"}m · ${esc(race.going||"馬場未発表")}</div>
