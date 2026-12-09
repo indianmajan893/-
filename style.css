@@ -845,3 +845,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .chance-card-option:has(input:checked) .chance-card-visual{border-color:#ffdf79;box-shadow:0 0 0 2px rgba(255,213,103,.2),0 0 18px rgba(224,174,67,.18)}
 .chance-card-option:has(input:disabled){opacity:.75}
 @media(max-width:480px){.chance-card-visual{min-height:172px}.chance-card-icon{font-size:34px}.chance-card-name{font-size:16px!important}.chance-card-effect{font-size:15px}}
+
+
+/* ルール引き継ぎ */
+.home-rule-fields{border:0;padding:0;margin:0;min-width:0}
+.home-rule-fields.rules-locked{opacity:.82}
+.rule-choice-panel{display:grid;gap:9px;padding:14px;margin:0 0 16px;border:1px solid var(--border);border-radius:10px;background:rgba(0,0,0,.12)}
+.rule-choice-panel>strong{color:var(--gold);margin-bottom:2px}
+.rule-choice{display:flex;align-items:flex-start;gap:10px;padding:11px;border:1px solid var(--border);border-radius:8px;cursor:pointer}
+.rule-choice input{margin-top:4px;accent-color:var(--gold)}
+.rule-choice span,.rule-choice b,.rule-choice small{display:block}
+.rule-choice b{font-size:13px}
+.rule-choice small{font-size:11px;color:var(--muted);line-height:1.4;margin-top:3px}
+.home-ng-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.home-ng-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px;background:rgba(0,0,0,.12);border-radius:7px;font-size:12px}
+.home-ng-item select{width:68px;min-height:36px;padding:4px}
+@media(max-width:420px){.home-ng-editor{grid-template-columns:1fr}}
+.home-rule-fields>details{margin-top:12px}
+.home-rule-fields:disabled{opacity:.78}
+.home-rule-fields:disabled input,.home-rule-fields:disabled select{cursor:not-allowed}
+fieldset.home-rule-fields{border:0}
+
+
+/* チャンスカードの寸法を全種類で統一 */
+.chance-grid{grid-auto-rows:1fr;align-items:stretch}
+.chance-card-option{display:block;width:100%;height:100%;min-width:0;min-height:0;position:relative}
+.chance-card-visual{width:100%;height:210px;min-height:210px;max-height:210px;overflow:hidden;box-sizing:border-box;display:grid;grid-template-rows:16px 48px 28px 30px 1fr;align-content:stretch;justify-items:center;gap:4px;padding:10px 9px}
+.chance-card-rarity{width:100%;height:16px;line-height:16px}
+.chance-card-icon{height:48px;line-height:48px;font-size:38px}
+.chance-card-name{width:100%;height:28px;line-height:28px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chance-card-effect{width:100%;height:30px;line-height:30px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chance-card-visual small{width:100%;height:100%;max-height:34px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35;align-self:center}
+.chance-card-option>input{top:8px;left:8px;margin:0}
+@media(max-width:480px){.chance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.chance-card-visual{height:194px;min-height:194px;max-height:194px;grid-template-rows:14px 42px 26px 26px 1fr;padding:8px 6px}.chance-card-icon{height:42px;line-height:42px;font-size:32px}.chance-card-name{height:26px;line-height:26px;font-size:15px!important}.chance-card-effect{height:26px;line-height:26px;font-size:13px}.chance-card-visual small{font-size:10px}}
