@@ -24,7 +24,7 @@ def parse_date(text,url):
     if m:
         try:return date(int(m.group(1)),int(m.group(2)),int(m.group(3)))
         except ValueError:pass
-    m=re.search(r"/news/(20\d{2})(\d{2})/(\d{2})\d{4}\.html$",url)
+    m=re.search(r"/news/(20\d{2})(\d{2})/(\d{2})\d{2}\.html$",url)
     if m:
         try:return date(int(m.group(1)),int(m.group(2)),int(m.group(3)))
         except ValueError:pass
@@ -70,9 +70,14 @@ def main():
             html=get(url);soup=BeautifulSoup(html,"html.parser");text=norm(soup.get_text(" ",strip=True))
             event_date=parse_date(text,url)
             if not event_date:print(f"Date not parsed: {url}");continue
-            # The official current roster is dated 2026-11-30 until a newer JRA PDF is published.
-            if event_date<=date(2026,11,30):continue
-            birth=re.search(r"(?:生年月日|生まれ)[^\d]*(20\d{2})年",text)
+            # Compare notice dates with the latest fully finalized official registry snapshot.
+            snapshot_resp=S.get(SUPABASE_URL+"/rest/v1/jra_horse_registry?select=registration_snapshot_date&raw_payload-%3E%3Estatus_scope=eq.current_official_registry&order=registration_snapshot_date.desc&limit=1",headers={"apikey":SUPABASE_KEY},timeout=25)
+            snapshot=date(2026,11,30)
+            if snapshot_resp.ok and snapshot_resp.json():
+                snapshot=date.fromisoformat(snapshot_resp.json()[0]["registration_snapshot_date"])
+            if event_date<=snapshot:continue
+            birth=re.search(r"生年月日\s*(20\d{2})年",text)
+            if not birth: birth=re.search(r"(20\d{2})年\s*\d{1,2}月\s*\d{1,2}日生まれ",text)
             birth_year=int(birth.group(1)) if birth else lookup_birth_year(name)
             if not birth_year:
                 print(f"Birth year not verified; leaving event pending: {name} {event_date}")
