@@ -129,7 +129,7 @@ def page_row_columns(gray, rules, x0, x1):
             lines = sorted(group.values(), key=lambda parts: min(x[2] for x in parts))
             cols.append("\n".join(" ".join(x[1] for x in sorted(parts, key=lambda z:z[0])) for parts in lines))
         confidence = int(round(sum(confidences)/len(confidences))) if confidences else 0
-        rows.append((cols, confidence))
+        rows.append((cols, confidence, y0, y1))
     return rows
 
 def parse_row(cols, confidence, page, doc_name):
@@ -208,11 +208,21 @@ def parse_pdf(pdf_path, doc_name):
             continue
         rules, x0, x1 = horizontal_rules(img)
         page_rows = page_row_columns(img, rules, x0, x1)
-        for cols, confidence in page_rows:
+        for cols, confidence, y0, y1 in page_rows:
             has_registration = bool(re.search(r"20\d{2}\s*[-ー－]\s*\d{4,6}", cols[0]))
             if has_registration:
                 candidate_rows += 1
             row = parse_row(cols, confidence, page_no, doc_name)
+            if has_registration and row is None:
+                # Recover Japanese horse-name glyphs in the wide first column.
+                left = x0
+                right = min(x1, x0 + int((x1-x0)*COL_BOUNDS[1]))
+                crop = img[max(0,y0+3):min(img.shape[0],y1-3),left:right]
+                if crop.size:
+                    crop = cv2.resize(crop,None,fx=2.0,fy=2.0,interpolation=cv2.INTER_CUBIC)
+                    fallback = pytesseract.image_to_string(crop,lang="jpn+eng",config="--oem 1 --psm 6")
+                    cols[0] = fallback
+                    row = parse_row(cols,confidence,page_no,doc_name)
             if row:
                 old = records.get(row["registration_number"])
                 if old is None or row["confidence"] > old["confidence"]:
