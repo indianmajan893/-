@@ -72,3 +72,5 @@ jobs:
 # Retry archived day after horse master FK repair.
 
 # Retry the archived non-finisher validation after raising the safe daily cap to 200 batches.
+
+# Requeue prior imported days to capture official horse-profile CNAME links.
