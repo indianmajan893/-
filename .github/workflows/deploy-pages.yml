@@ -38,9 +38,27 @@ jobs:
             await page.waitForFunction(() => document.querySelectorAll('#race-list .race-item').length === 36, null, {timeout:45000});
             const count = await page.locator('#race-list .race-item').count();
             if (count !== 36) throw new Error('Expected 36 races, got ' + count);
+
+            // Both date controls must be meeting-date selects, not free-form calendars.
+            for (const id of ['#race-date', '#daily-bias-date']) {
+              const tag = await page.locator(id).evaluate(el => el.tagName);
+              if (tag !== 'SELECT') throw new Error(id + ' must be a JRA meeting-day selector, got ' + tag);
+            }
+            const availableDates = await page.locator('#race-date option').evaluateAll(options => options.map(o => o.value).filter(Boolean));
+            if (!availableDates.includes('2026-12-06')) throw new Error('Known JRA meeting date 2026-12-06 missing from selector');
+            if (availableDates.includes('2026-12-07')) throw new Error('Non-meeting weekday 2026-12-07 is selectable');
+
+            // Sunday 2026-12-06 must include Saturday only where the saved JRA going condition matches.
+            await page.locator('#daily-bias-date').selectOption('2026-12-06');
+            await page.waitForFunction(() => document.querySelector('#daily-bias-summary')?.innerText.includes('2026-12-06'), null, {timeout:45000});
+            const dailySummary = await page.locator('#daily-bias-summary').innerText();
+            if (!dailySummary.includes('条件一致分を統合')) throw new Error('Expected matched Saturday conditions to be merged on 2026-12-06');
+            await page.locator('#daily-bias-highlights').waitFor({state:'visible'});
+            await page.locator('#daily-bias-matches').waitFor({state:'visible'});
+
             await page.locator('#race-list .race-item').first().click();
             await page.getByText('確定払戻金（全8券種・JRA公式）').waitFor({state:'visible',timeout:45000});
-            console.log('BROWSER_SMOKE_OK races=' + count + ' payouts_section=visible');
+            console.log('BROWSER_SMOKE_OK races=' + count + ' jra_date_selectors=ok weekend_merge=ok payouts_section=visible');
             await browser.close();
           })().catch(e => { console.error(e); process.exit(1); });
           EOF
