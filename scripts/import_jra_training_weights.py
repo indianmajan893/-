@@ -44,22 +44,30 @@ def parse_article(url,html):
             if any("馬名" in c for c in cells) and any("体重" in c for c in cells):
                 header=cells
                 break
-        if not header: continue
         # JRA table order: frame, horse number, horse name, post-training weight,
         # measurement date, measurement location, trainer, stable, previous-race weight.
-        hidx=next((i for i,c in enumerate(header) if "馬名" in c),2)
-        widx=next((i for i,c in enumerate(header) if "体重" in c and ("調教" in c or "後" in c)),3)
-        didx=next((i for i,c in enumerate(header) if "計量日" in c or "測定日" in c),4)
-        lidx=next((i for i,c in enumerate(header) if "場所" in c or "計量場所" in c),5)
-        tidx=next((i for i,c in enumerate(header) if "調教師" in c),6)
-        sidx=next((i for i,c in enumerate(header) if "所属" in c),7)
-        pidx=next((i for i,c in enumerate(header) if "前走" in c),8)
+        if header:
+            hidx=next((i for i,c in enumerate(header) if "馬名" in c),2)
+            widx=next((i for i,c in enumerate(header) if "体重" in c and ("調教" in c or "後" in c)),3)
+            didx=next((i for i,c in enumerate(header) if "計量日" in c or "測定日" in c),4)
+            lidx=next((i for i,c in enumerate(header) if "場所" in c or "計量場所" in c),5)
+            tidx=next((i for i,c in enumerate(header) if "調教師" in c),6)
+            sidx=next((i for i,c in enumerate(header) if "所属" in c),7)
+            pidx=next((i for i,c in enumerate(header) if "前走" in c),8)
+        else:
+            # Some JRA pages render the table without explicit header cells.
+            # Support both the 9-column and 8-column variants.
+            hidx,widx,didx,lidx,tidx,sidx,pidx=(2,3,4,5,6,7,8)
         for tr in trs:
             cells=[norm(c.get_text(" ",strip=True)) for c in tr.find_all(["td","th"])]
-            if len(cells)<=max(hidx,widx,didx,lidx,tidx,sidx): continue
-            name=cells[hidx]
-            weight_match=re.search(r"\b([2-8]\d{2})\b",cells[widx])
-            dm=re.search(r"(\d{1,2})月\s*(\d{1,2})日",cells[didx])
+            if not header and len(cells)==8:
+                hi,wi,di,li,ti,si,pi=(1,2,3,4,5,6,7)
+            else:
+                hi,wi,di,li,ti,si,pi=(hidx,widx,didx,lidx,tidx,sidx,pidx)
+            if len(cells)<=max(hi,wi,di,li,ti,si): continue
+            name=cells[hi]
+            weight_match=re.search(r"\b([2-8]\d{2})\b",cells[wi])
+            dm=re.search(r"(\d{1,2})月\s*(\d{1,2})日",cells[di])
             if not name or len(name)<2 or not weight_match or not dm: continue
             try:
                 training=date(pub.year,int(dm.group(1)),int(dm.group(2)))
@@ -73,9 +81,9 @@ def parse_article(url,html):
             if pidx<len(cells):
                 pmatch=re.search(r"\b([2-8]\d{2})\b",cells[pidx])
                 if pmatch: prev=int(pmatch.group(1))
-            location=cells[lidx] if lidx<len(cells) else ""
-            trainer=cells[tidx] if tidx<len(cells) else ""
-            stable=cells[sidx] if sidx<len(cells) else ""
+            location=cells[li] if li<len(cells) else ""
+            trainer=cells[ti] if ti<len(cells) else ""
+            stable=cells[si] if si<len(cells) else ""
             stable_area="美浦" if "美浦" in stable else ("栗東" if "栗東" in stable else None)
             records.append({
                 "horse_name":name,"race_name":race_name,"training_date":training.isoformat(),
