@@ -47,7 +47,7 @@ jobs:
             index=$((index + 1))
             IFS='|' read -r race_date venue seed <<< "$batch"
             echo "===== Reimport ${index}/${total}: ${race_date} venue ${venue} ====="
-            response="$(curl --silent --show-error --write-out '\n%{http_code}' --get "$IMPORT_URL" \
+            response="$(curl --silent --show-error --retry 2 --retry-delay 20 --retry-all-errors --max-time 300 --write-out '\n%{http_code}' --get "$IMPORT_URL" \
               --data-urlencode "seed=$seed" \
               --data-urlencode "venue=$venue" \
               --data-urlencode "startRace=1" \
@@ -55,18 +55,6 @@ jobs:
             body="$(printf '%s' "$response" | sed '$d')"
             http_code="$(printf '%s' "$response" | tail -n 1)"
             echo "$body"
-            if [ "$http_code" = "429" ]; then
-              echo "Rate guard returned 429; wait 20 seconds and retry this venue-day once."
-              sleep 20
-              response="$(curl --silent --show-error --write-out '\n%{http_code}' --get "$IMPORT_URL" \
-                --data-urlencode "seed=$seed" \
-                --data-urlencode "venue=$venue" \
-                --data-urlencode "startRace=1" \
-                --data-urlencode "limit=12")"
-              body="$(printf '%s' "$response" | sed '$d')"
-              http_code="$(printf '%s' "$response" | tail -n 1)"
-              echo "$body"
-            fi
             test "$http_code" = "200"
             printf '%s' "$body" | jq -e '.status == "success" or .status == "partial"'
             if [ "$index" -lt "$total" ]; then sleep 12; fi
