@@ -36,13 +36,13 @@ jobs:
         env:
           SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-history-discover
         run: |
-          response="$(curl --fail-with-body --silent --show-error \
+          response="$(curl --silent --show-error \
             --request POST \
             --header 'Content-Type: application/json' \
             --data '{}' \
             "$SUPABASE_FUNCTION_URL")"
           echo "$response"
-          echo "$response" | jq -e '.status == "started" or .status == "queue_empty"'
+          echo "$response" | jq -e '.status == "started" or .status == "queue_empty" or ((.error // "") | test("Daily .* limit reached|Wait 15 seconds"))'
 
   import-race-day:
     if: github.event.schedule == '*/30 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'discover')
