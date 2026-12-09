@@ -43,3 +43,5 @@ jobs:
 # Retry with JRA accessD CNAME extraction from result-page actions.
 
 # Prefer the official final-odds link directly from accessS result pages.
+
+# Reparse full trifecta matrix and normalize type codes.
