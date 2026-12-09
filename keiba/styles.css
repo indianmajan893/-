@@ -128,3 +128,15 @@ input:focus-visible, select:focus-visible {
 .odds-type-tab { border:1px solid rgba(193,157,89,.35); background:rgba(16,43,34,.7); color:var(--text,#f2eadb); border-radius:8px; padding:8px 12px; font:inherit; font-size:12px; cursor:pointer; }
 .odds-type-tab:hover, .odds-type-tab.active { border-color:var(--gold,#c9a45f); background:rgba(183,143,66,.18); color:var(--gold-light,#e8c77f); }
 .odds-show-all { margin:10px 0; border:1px solid rgba(193,157,89,.35); border-radius:8px; background:transparent; color:var(--gold-light,#e8c77f); padding:9px 13px; cursor:pointer; }
+
+
+/* Compact daily-bias details and expandable evidence tables */
+.bias-detail{grid-column:1/-1;min-width:0;border:1px solid #e1e8df;border-radius:10px;padding:11px 13px;background:#fff}
+.bias-detail summary{cursor:pointer;color:#2a4034;font-size:11px;font-weight:850;list-style-position:inside}
+.bias-detail[open] summary{margin-bottom:10px}
+.bias-detail>div{max-width:100%;overflow-x:auto}
+#daily-bias-highlights ol{margin:8px 0 0;padding-left:19px}
+#daily-bias-highlights li{margin:0 0 9px;color:#53665a;font-size:11px;line-height:1.6}
+#daily-bias-matches .source-card{grid-column:span 1}
+#daily-bias-matches details{margin-top:7px;font-size:10px;color:#5e7065}
+#daily-bias-matches summary{cursor:pointer;font-weight:750;color:#496052}
