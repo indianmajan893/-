@@ -66,3 +66,5 @@ jobs:
 # Retry using smaller batches to stay within Edge Function compute limits.
 
 # Include official non-finisher rows and resolve the race-day entry list.
+
+# Validate the non-finisher parser against the 2025-12-06 official result day.
