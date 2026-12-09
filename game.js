@@ -24,7 +24,8 @@ const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
 let currentUser=null,currentCode=null,currentRoom=null,players=[],cards=[],latestResult=null,events=[];
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
-let lastEventId=null;\nlet chanceEnabledValue=false,chanceGlobalEnabledValue=false;
+let lastEventId=null;
+let chanceEnabledValue=false,chanceGlobalEnabledValue=false;
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function notify(v){const e=$("toast");e.textContent=v;e.hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.hidden=true,2800);}
@@ -275,7 +276,9 @@ $("createButton").addEventListener("click",createRoom);
 $("joinButton").addEventListener("click",joinRoom);
 $("copyButton").addEventListener("click",copyCode);
 $("saveSettingsButton").addEventListener("click",saveCardSettings);
-$("saveChanceButton").addEventListener("click",saveChanceSettings);\n$("chanceEnabled").addEventListener("change",()=>{chanceEnabledValue=$("chanceEnabled").checked;chanceDirty=true;updateChanceCount();});\n$("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue=$("chanceGlobalEnabled").checked;chanceDirty=true;updateChanceCount();});
+$("saveChanceButton").addEventListener("click",saveChanceSettings);
+$("chanceEnabled").addEventListener("change",()=>{chanceEnabledValue=$("chanceEnabled").checked;chanceDirty=true;updateChanceCount();});
+$("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue=$("chanceGlobalEnabled").checked;chanceDirty=true;updateChanceCount();});
 $("dealButton").addEventListener("click",dealCards);
 $("exchangeButton").addEventListener("click",exchangeCard);
 $("resultType").addEventListener("change",renderResultForm);
