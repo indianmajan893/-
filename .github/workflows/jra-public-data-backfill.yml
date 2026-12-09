@@ -77,7 +77,7 @@ jobs:
           echo "$response"
           echo "$response" | jq -e '.status == "started" or .status == "queue_empty" or ((.error // "") | test("Daily .* limit reached|Wait 15 seconds"))'
 
-  # The database claim RPC imports discovered race days oldest-first to build chronological horse histories.
+  # The claim RPC prioritizes JST today/yesterday (earlier day first), then imports older backlog chronologically.
   import-race-day:
     needs: discover-month
     if: always() && (github.event.schedule == '0,20,40 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'discover'))
