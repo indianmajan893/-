@@ -69,7 +69,7 @@ function initializeHomeChanceSettings(){
   $("homeChanceSettings").addEventListener("input",saveHomeChanceConfig);
   saveHomeChanceConfig();
 }
-\nasync function initialize(){
+async function initialize(){
   try{
     $("connectionStatus").textContent="接続中…";
     let r=await client.auth.getSession();if(r.error)throw r.error;
