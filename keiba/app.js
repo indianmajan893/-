@@ -61,11 +61,35 @@
     $("last-updated").textContent="詳細取得 "+new Date().toLocaleTimeString("ja-JP");
   }
   async function loadSources(){
-    const {data,error}=await db.from("source_registry").select("*").order("provider_name");
-    if(error)throw error;
-    const items=data||[];
+    const [sources,catalog,runs] = await Promise.all([
+      db.from("source_registry").select("*").order("provider_name"),
+      db.from("source_catalog_entries").select("title,canonical_url,document_type,category,last_seen_at").eq("source_id","jra_public").order("last_seen_at",{ascending:false}).limit(12),
+      db.from("source_sync_runs").select("*").eq("source_id","jra_public").order("started_at",{ascending:false}).limit(1)
+    ]);
+    for(const x of [sources,catalog,runs])if(x.error)throw x.error;
+    const items=sources.data||[];
     $("stat-sources").textContent=items.filter(s=>s.license_status==="approved").length+"/"+items.length;
     $("source-list").innerHTML=items.map(s=>`<article class="source-card"><strong>${esc(s.provider_name)}</strong><p>${esc(s.notes||"取得条件確認中")}</p><span class="source-state ${s.license_status==="approved"?"approved":""}">${esc({approved:"利用条件確認済み",review_required:"利用条件の確認が必要",restricted:"制限あり",blocked:"利用不可"}[s.license_status]||s.license_status)} · ${s.enabled?"取得有効":"未接続"}</span></article>`).join("");
+    const docs=catalog.data||[];
+    $("catalog-list").innerHTML=docs.length?docs.map(x=>`<article class="source-card"><strong>${esc(x.title||"JRA公開資料")}</strong><p>${esc(x.category||"official")} · ${esc(x.document_type)}</p><a href="${esc(x.canonical_url)}" target="_blank" rel="noopener noreferrer" style="color:#e4b85e;font-size:10px">JRA公式ページを開く ↗</a></article>`).join(""):'<div class="empty-state">まだ公式リンクは同期されていません。</div>';
+    const latest=(runs.data||[])[0];
+    $("sync-status").textContent=latest?`最終同期: ${new Date(latest.started_at).toLocaleString("ja-JP")} · ${latest.status} · ${latest.pages_scanned}ページ / ${latest.links_discovered}リンク`:"同期履歴なし";
+  }
+  async function syncJraCatalog(){
+    const btn=$("sync-jra-btn");btn.disabled=true;btn.textContent="同期中…";
+    try{
+      let {data:{session}}=await db.auth.getSession();
+      if(!session){
+        const {data,error}=await db.auth.signInAnonymously();
+        if(error)throw new Error("匿名ログインが無効です。Supabase AuthのAnonymous Sign-Insを有効にしてください。 "+error.message);
+        session=data.session;
+      }
+      const {data,error}=await db.functions.invoke("jra-public-catalog-sync",{body:{}});
+      if(error)throw error;
+      $("sync-status").textContent=`同期結果: ${data.status} · ${data.pages_scanned}ページ / ${data.links_discovered}リンク`;
+      await loadSources();
+    }catch(e){console.error(e);$("sync-status").textContent="同期失敗: "+e.message;}
+    finally{btn.disabled=false;btn.textContent="JRA公式リンクを同期";}
   }
   async function refresh(){
     try{await loadRaceList();await loadSources();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
@@ -77,6 +101,7 @@
     $("status-filter").addEventListener("change",renderRaces);
     $("race-date").addEventListener("change",refresh);
     $("refresh-btn").addEventListener("click",refresh);
+    $("sync-jra-btn").addEventListener("click",syncJraCatalog);
     if(!window.supabase){setStatus("Supabase SDK読込失敗");return;}
     db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
     await refresh();
