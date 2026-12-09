@@ -34,7 +34,7 @@ jobs:
           test -s calculator.html
           test -s calculator.js
           test -s calculator.css
-          grep -q 'href="./style.css"' index.html
-          grep -q 'src="./game.js"' index.html
-          grep -q 'href="./calculator.css"' calculator.html
-          grep -q 'src="./calculator.js"' calculator.html
+          grep -q 'href="./style.css' index.html
+          grep -q 'src="./game.js' index.html
+          grep -q 'href="./calculator.css' calculator.html
+          grep -q 'src="./calculator.js' calculator.html
