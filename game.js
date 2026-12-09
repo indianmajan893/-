@@ -370,5 +370,5 @@ $("resultPanel").addEventListener("change",e=>{if(e.target.matches('input[name="
 $("submitResultButton").addEventListener("click",submitResult);
 $("nextRoundButton").addEventListener("click",nextRound);
 $("finishHalfButton").addEventListener("click",finishHalf);
-$("leaveButton").addEventListener("click",leaveRoom);
+$("leaveButton").addEventListener("click",returnToHome);
 initialize();
