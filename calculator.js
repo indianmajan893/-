@@ -117,7 +117,8 @@ function calculateHand(){
   const isTsumo=$("winType").value==="tsumo",from=$("from").value;
   if(players===3&&["north"].includes(seat))throw new Error("三麻に北家はありません。");
   if(players===3&&from==="north"&&!isTsumo)throw new Error("三麻に北家はありません。");
-  if(players===3&&state.hand.concat(state.win||[]).some(t=>t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8))throw new Error("三麻では二萬〜八萬を使用できません。");
+  if(players===3&&[...state.hand,state.win,...state.melds.flatMap(m=>m.tiles)].filter(Boolean).some(t=>t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8))throw new Error("三麻では二萬〜八萬を使用できません。");
+  if(!isTsumo&&from===seat)throw new Error("ロンした相手は自分以外の席を選択してください。");
   const expected=13-state.melds.length*3;
   if(state.hand.length!==expected)throw new Error(`手牌が${expected}枚必要です（現在${state.hand.length}枚）。`);
   if(!state.win)throw new Error("和了牌を選択してください。");
