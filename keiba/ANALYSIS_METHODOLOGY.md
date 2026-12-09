@@ -561,3 +561,10 @@
 - Derive birth year from official racing age as `race_year - age`. Never use `race_year - age + 1`.
 - The first HTML importer used the incorrect +1 offset. On 2026-12-09 all 3,059 affected horse master IDs were re-keyed to the corrected birth year and all known foreign-key references were updated. A database audit confirmed zero ID/birth-year mismatches.
 - A current JRA registration roster must be sourced from the latest JRA registry PDFs (2-year-olds and 3-years-and-older, Miho and Ritto) and reconciled against the official registration/deletion lists. The 465 horses observed in the 2026-12-06 race results are not a complete current registry.
+
+
+### First EV-threshold experiment (not accepted)
+- With the current 72-race / two-date odds subset, the form-score EV threshold +15% produced a 130.6% *odds-proxy* ROI across 535 tickets. However, the date split was 59.8% on 2026-12-05 and 200.1% on 2026-12-06; this is unstable and dominated by one date.
+- These figures use final odds × 100 yen as a payout proxy, not normalized official payouts, and the odds have no verified pre-race capture timestamp. They must not be reported as realized ROI.
+- A form-score adjustment sweep against normalized market probabilities gave Brier 0.063136 at alpha 0.0, 0.063209 at 0.25, 0.063325 at 0.5, 0.063707 at 1.0, 0.064324 at 1.5, 0.065209 at 2.0, and 0.067827 at 3.0. Thus the current form feature score worsens calibration and is rejected.
+- No positive-ROI claim or live bet recommendation is allowed until normalized JRA payouts, timestamped pre-race odds, broader date coverage, and independent chronological holdouts are available.
