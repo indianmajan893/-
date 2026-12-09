@@ -94,8 +94,8 @@
     const btn=$("import-jra-btn");btn.disabled=true;btn.textContent="公式データを取得中…";
     try{
       const raw=$("jra-result-url").value.trim(),parsed=new URL(raw),cname=parsed.searchParams.get("CNAME");
-      if(!cname||!/^pw01sde\\d{4}\\d{4}\\d{2}\\d{2}\\d{2}\\d{8}\\/[A-F0-9]{2}$/.test(cname))throw new Error("JRA公式のレース結果ページURLを入力してください。");
-      const venue=cname.match(/^pw01sde\\d{2}(\\d{2})/)?.[1];if(!venue)throw new Error("競馬場コードを読み取れませんでした。");
+      if(!cname||!/^pw01sde\d{4}\d{4}\d{2}\d{2}\d{2}\d{8}\/[A-F0-9]{2}$/.test(cname))throw new Error("JRA公式のレース結果ページURLを入力してください。");
+      const venue=cname.match(/^pw01sde\d{2}(\d{2})/)?.[1];if(!venue)throw new Error("競馬場コードを読み取れませんでした。");
       $("import-status").textContent="JRA公式ページを取得し、同日の全レースを登録しています…";
       const endpoint=SUPABASE_URL+"/functions/v1/jra-results-html-import?seed="+encodeURIComponent(cname)+"&venue="+venue;
       const response=await fetch(endpoint,{headers:{apikey:SUPABASE_KEY}}),data=await response.json();
