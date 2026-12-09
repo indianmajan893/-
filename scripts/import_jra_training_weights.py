@@ -97,6 +97,34 @@ def parse_article(url,html,link_title=""):
                 "trainer_name":trainer,"race_date":None,
                 "raw_payload":{"table_cells":cells,"article_title":title,"index_link_title":link_title,"published_date":pub.isoformat()}
             })
+    # Fallback for JRA pages whose responsive markup does not expose a normal table.
+    if not records:
+        tokens=[norm(t) for t in soup.get_text(" | ",strip=True).split("|")]
+        for i in range(max(0,len(tokens)-8)):
+            frame,number,name,weight,day,location,trainer,stable,previous=tokens[i:i+9]
+            if not frame.isdigit() or not number.isdigit() or len(name)<2:
+                continue
+            wm=re.fullmatch(r"(\d{3})(?:kg)?",weight.replace(" ",""))
+            dm=re.search(r"(\d{1,2})月\s*(\d{1,2})日",day)
+            if not wm or not dm or not (("美浦" in location or "栗東" in location or "東京" in location) and ("美浦" in stable or "栗東" in stable)):
+                continue
+            try:
+                training=date(pub.year,int(dm.group(1)),int(dm.group(2)))
+            except ValueError:
+                continue
+            if (training-pub).days>1 or (training-pub).days < -7:
+                continue
+            pm=re.search(r"(\d{3})",previous)
+            records.append({
+                "horse_name":name,"race_name":race_name,"training_date":training.isoformat(),
+                "measured_weight_kg":int(wm.group(1)),
+                "previous_race_weight_kg":int(pm.group(1)) if pm else None,
+                "measurement_location":location,"stable_area":"美浦" if "美浦" in stable else "栗東",
+                "trainer_name":trainer,"race_date":None,
+                "raw_payload":{"fallback_tokens":tokens[i:i+9],"article_title":title,"index_link_title":link_title,"published_date":pub.isoformat()}
+            })
+    if not records:
+        print(f"DEBUG no table rows: {url}; tables={len(soup.find_all('table'))}; tr={len(soup.find_all('tr'))}; text={text[:800]}")
     # Deduplicate horse names within the same official article.
     unique={r["horse_name"]:r for r in records}
     return {"source_url":url,"source_published_at":pub.isoformat(),"records":list(unique.values())} if unique else None
