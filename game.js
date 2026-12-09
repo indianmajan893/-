@@ -162,12 +162,13 @@ function updateChanceCount(){
   const probs=Object.values(chanceProbabilitiesValue);
   const valid=probs.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&probs.reduce((a,b)=>a+b,0)===100;
   $("chanceCount").textContent=n+"/13種類";
-  $("saveChanceButton").disabled=n<6||!valid||!chanceDirty||!isHost()||(isDealt()&&!isRevealed());
-  $("chanceMinimum").textContent=n<6?"最低6種類をONにしてください":!valid?"抽選確率の合計を100%にしてください":"最低種類数・抽選確率の条件を満たしています";
+  const enough=!chanceEnabledValue||n>=6;
+  $("saveChanceButton").disabled=!enough||!valid||!chanceDirty||!isHost()||(isDealt()&&!isRevealed());
+  $("chanceMinimum").textContent=!enough?"チャンスカードONの場合は最低6種類必要です":!valid?"抽選確率の合計を100%にしてください":"設定条件を満たしています";
 }
 async function saveChanceSettings(){
   if(busy||!isHost())return;
-  if(Object.values(editingChance).filter(Boolean).length<6){notify("チャンスカードは最低6種類必要です");return;}
+  if(chanceEnabledValue&&Object.values(editingChance).filter(Boolean).length<6){notify("チャンスカードONの場合は最低6種類必要です");return;}
   if(Object.values(chanceProbabilitiesValue).reduce((a,b)=>a+b,0)!==100){notify("抽選確率の合計を100%にしてください");return;}
   busy=true;
   try{
