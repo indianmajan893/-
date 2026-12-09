@@ -122,3 +122,43 @@
   .chosen-tile { width: 40px; min-width: 40px; min-height: 56px; }
 }
 
+
+/* 牌選択パレット：萬子・筒子・索子・字牌を各1段に分ける */
+.tile-palette{display:flex;flex-direction:column;gap:13px}
+.tile-suit-row{min-width:0;padding:10px;border:1px solid rgba(211,178,111,.28);border-radius:11px;background:linear-gradient(110deg,rgba(22,25,27,.96),rgba(39,34,31,.92));box-shadow:inset 0 1px rgba(255,255,255,.04)}
+.tile-suit-heading{display:flex;align-items:baseline;gap:9px;margin-bottom:8px;padding-left:2px}
+.tile-suit-heading strong{color:#e7c77e;font-size:13px;letter-spacing:.12em}
+.tile-suit-heading span{color:#8f8980;font-size:9px;letter-spacing:.18em}
+.tile-suit-tiles{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.tile-suit-row.suit-row-z .tile-suit-tiles{grid-template-columns:repeat(7,minmax(0,1fr))}
+.tile-button{min-width:0;width:100%;min-height:76px;overflow:hidden;border:1px solid #d6cdbb;border-bottom:4px solid #a99d87;border-radius:7px;background:linear-gradient(145deg,#fffef8 0%,#f2ead9 70%,#e5dac5 100%);box-shadow:0 4px 7px rgba(0,0,0,.32),inset 1px 1px rgba(255,255,255,.95);color:#20211f}
+.tile-number{font-family:serif;font-size:29px;font-weight:900;line-height:1;color:#9e2927;text-shadow:0 1px #fff}
+.man-mark{font-family:serif;font-size:21px;color:#263b33}
+.tile-pips{width:100%;height:43px;display:grid;grid-template-columns:repeat(3,8px);grid-auto-rows:8px;align-content:center;justify-content:center;gap:3px}
+.tile-pips i{display:block;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff 0 8%,#c64a36 18%,#8d2828 72%);box-shadow:0 1px 1px #6d2922}
+.tile-bamboos{width:100%;height:43px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 4px;padding:3px 1px}
+.tile-bamboos i{position:relative;display:block;width:6px;height:17px;border:1px solid #1e674c;border-radius:3px;background:linear-gradient(90deg,#9ac58b,#28734e 55%,#174d39);box-shadow:0 1px 1px #aaa}
+.tile-bamboos i:after{content:"";position:absolute;left:-2px;right:-2px;top:5px;border-top:1px solid rgba(235,246,210,.8)}
+.tile-bamboos .bamboo-1{background:linear-gradient(90deg,#e2c76f,#9c7728 55%,#72541f);border-color:#92712c}
+.tile-honor{display:flex;align-items:center;justify-content:center;min-height:43px;font-family:serif;font-size:30px;font-weight:900;color:#a52c2b;text-shadow:0 1px #fff}
+.tile-honor.wind{color:#252a30}
+.tile-honor.white-dragon{color:#fff;border:1px solid #b7b2a7;border-radius:4px;background:#fdfbf4}
+.tile-honor.green-dragon{color:#16804c}
+.tile-honor.red-dragon{color:#c12d2d}
+.tile-suit-label{font-size:9px;line-height:1;color:#655d50;font-weight:800}
+.red-tile{background:linear-gradient(145deg,#fff4ee,#f3d1c4);border-color:#d68b78;border-bottom-color:#a94d40}
+.red-tile .tile-number{color:#cf3029}
+.chosen-tile{min-height:62px}
+@media(max-width:560px){
+ .tile-suit-row{padding:7px}
+ .tile-suit-tiles{gap:4px}
+ .tile-button{min-height:65px;padding:3px 1px}
+ .tile-number{font-size:23px}
+ .man-mark{font-size:17px}
+ .tile-pips{grid-template-columns:repeat(3,6px);grid-auto-rows:6px;gap:3px;height:36px}
+ .tile-pips i{width:6px;height:6px}
+ .tile-bamboos{height:36px;gap:2px 3px}
+ .tile-bamboos i{width:5px;height:14px}
+ .tile-honor{min-height:36px;font-size:25px}
+ .tile-suit-label{font-size:8px}
+}
