@@ -1,0 +1,39 @@
+name: JRA official final odds backfill
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+    inputs:
+      max_races:
+        description: "Number of completed races to import"
+        required: true
+        default: "1"
+        type: string
+  push:
+    paths:
+      - ".github/workflows/jra-final-odds-import.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jra-final-odds-backfill
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Import JRA official final odds
+        env:
+          MAX_RACES: ${{ github.event.inputs.max_races || '1' }}
+        run: |
+          response="$(curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header 'Content-Type: application/json' \
+            --data '{}' \
+            "https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-final-odds-import?max_races=$MAX_RACES")"
+          echo "$response"
+          echo "$response" | jq -e '.status == "started"'
