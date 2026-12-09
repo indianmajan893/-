@@ -21,11 +21,15 @@ const yakuNames = {
 };
 const tileFace = code => {
  const rank=Number(code[0]),s=code[1];
- if(s==="z") return `<span class="tile-honor">${suits[3].names[rank-1]}</span>`;
- const number=rank===0?"五": ["","一","二","三","四","五","六","七","八","九"][rank];
- const suitLabel=({m:"萬",p:"筒",s:"索"})[s];
- const marker=({m:"萬",p:"●",s:"竹"})[s];
- return `<span class="tile-number">${number}</span><span class="tile-suit-mark">${marker}</span><span class="tile-suit-label">${suitLabel}</span>`;
+ if(s==="z"){
+  const honor=suits[3].names[rank-1];
+  const cls=rank<=4?"wind":rank===5?"white-dragon":rank===6?"green-dragon":"red-dragon";
+  return `<span class="tile-honor ${cls}">${honor}</span><span class="tile-suit-label">字牌</span>`;
+ }
+ const n=rank===0?5:rank;
+ if(s==="m") return `<span class="tile-number">${["","一","二","三","四","五","六","七","八","九"][n]}</span><span class="tile-suit-mark man-mark">萬</span>`;
+ if(s==="p") return `<span class="tile-pips pip-count-${n}">${Array.from({length:n},()=>"<i></i>").join("")}</span><span class="tile-suit-label">筒子</span>`;
+ return `<span class="tile-bamboos bamboo-count-${n}">${Array.from({length:n},(_,i)=>`<i class="bamboo-${i%3}"></i>`).join("")}</span><span class="tile-suit-label">索子</span>`;
 };
 const tileName = code => {
  const rank=Number(code[0]),s=code[1];
@@ -36,17 +40,26 @@ const tileName = code => {
 };
 function buildPalette(){
  const three=$("players").value==="3";
- const list=[];
- for(const suit of suits){
+ const groups=[
+  {suffix:"m",title:"萬子",sub:"MANZU"},
+  {suffix:"p",title:"筒子",sub:"PINZU"},
+  {suffix:"s",title:"索子",sub:"SOUZU"},
+  {suffix:"z",title:"字牌",sub:"HONORS"}
+ ];
+ $("tilePalette").innerHTML=groups.map(group=>{
+  const suit=suits.find(x=>x.suffix===group.suffix);
+  const tiles=[];
   suit.names.forEach((name,i)=>{
    const rank=i+1;
-   if(three&&suit.suffix==="m"&&rank>=2&&rank<=8)return;
-   list.push({code:rank+suit.suffix,name});
+   if(three&&group.suffix==="m"&&rank>=2&&rank<=8)return;
+   tiles.push({code:rank+group.suffix,name});
+   if(rank===5&&group.suffix!=="m"||rank===5&& !three)tiles.push({code:"0"+group.suffix,name:"赤五"+({m:"萬",p:"筒",s:"索"})[group.suffix]});
   });
- }
- if(!three)list.push({code:"0m",name:"赤五萬"});
- list.push({code:"0p",name:"赤五筒"},{code:"0s",name:"赤五索"});
- $("tilePalette").innerHTML=list.map(t=>`<button type="button" class="tile-button ${t.code[1]==="z"?"honor-tile":""} ${t.code[0]==="0"?"red-tile":""}" data-tile="${t.code}" aria-label="${t.name}" title="${t.name}">${tileFace(t.code)}</button>`).join("");
+  return `<div class="tile-suit-row suit-row-${group.suffix}">
+   <div class="tile-suit-heading"><strong>${group.title}</strong><span>${group.sub}</span></div>
+   <div class="tile-suit-tiles">${tiles.map(t=>`<button type="button" class="tile-button ${group.suffix==="z"?"honor-tile":""} ${t.code[0]==="0"?"red-tile":""}" data-tile="${t.code}" aria-label="${t.name}" title="${t.name}">${tileFace(t.code)}</button>`).join("")}</div>
+  </div>`;
+ }).join("");
  $("tilePalette").querySelectorAll("[data-tile]").forEach(b=>b.addEventListener("click",()=>addTile(b.dataset.tile)));
 }
 function addTile(tile){
