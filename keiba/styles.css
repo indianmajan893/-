@@ -140,3 +140,9 @@ input:focus-visible, select:focus-visible {
 #daily-bias-matches .source-card{grid-column:span 1}
 #daily-bias-matches details{margin-top:7px;font-size:10px;color:#5e7065}
 #daily-bias-matches summary{cursor:pointer;font-weight:750;color:#496052}
+
+
+/* JRA meeting-day selectors: no non-race dates are selectable */
+.date-control select{width:min(290px,52vw);font-size:11px;padding:8px 10px}
+#daily-bias-controls label:first-child select{min-width:190px}
+@media(max-width:640px){.date-control{width:100%;align-items:center;justify-content:space-between}.date-control select{width:min(68vw,290px)}#daily-bias-controls label:first-child{width:100%}#daily-bias-controls label:first-child select{width:100%;min-width:0}}
