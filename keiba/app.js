@@ -19,10 +19,12 @@
     $("stat-races").textContent=races.length;
   }
   async function loadRaceList(){
-    if(!db) return;
+    if(!db) throw new Error("Supabaseクライアントが初期化されていません");
     const day=$("race-date").value;
-    let q=db.from("races").select("*").eq("race_date",day).order("start_at",{ascending:true});
-    const {data,error}=await q;
+    $("race-list").innerHTML='<div class="empty-state">レース情報を読み込んでいます。</div>';
+    const request=db.from("races").select("*").eq("race_date",day).order("start_at",{ascending:true});
+    const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("レース一覧の取得が15秒でタイムアウトしました。Supabase接続・通信設定を確認してください。")),15000));
+    const {data,error}=await Promise.race([request,timeout]);
     if(error) throw error;
     races=data||[];
     const venues=[...new Set(races.map(r=>r.venue_name))].sort();
@@ -32,7 +34,7 @@
     renderRaces();
     $("stat-analyzed").textContent=races.filter(r=>r.status==="finished").length;
     $("stat-value").textContent="未算出";
-    if(!races.length){$("race-detail").innerHTML='<div class="empty-state">対象日のレースデータは未取得です。<br>JRA公式・契約データの接続完了後に表示されます。</div>';selectedRace=null;}
+    if(!races.length){$("race-detail").innerHTML='<div class="empty-state">対象日のレースデータは未取得です。</div>';selectedRace=null;}
   }
   async function loadRace(key){
     const race=races.find(r=>r.race_key===key); if(!race)return; selectedRace=race; renderRaces();
@@ -393,7 +395,7 @@
   }
   async function refresh(){
     try{await loadRaceList();await loadDbTotals();await loadSources();await loadDailyBias();await loadGoldenRouteDay();await loadBetPerformance();await loadBacktest();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
-    catch(e){console.error(e);setStatus("データ取得エラー");$("race-list").innerHTML='<div class="empty-state">データベース接続または読み込みに失敗しました。設定とRLSを確認してください。</div>';}
+    catch(e){console.error("KEIBA EDGE refresh failed:",e);setStatus("データ取得エラー");$("race-list").innerHTML='<div class="empty-state">レース一覧を取得できませんでした。<br>'+esc(e?.message||String(e))+'</div>';}
   }
   window.addEventListener("DOMContentLoaded",async()=>{
     $("race-date").value=jstDate();
