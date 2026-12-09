@@ -91,18 +91,24 @@
     const day=$("race-date").value||jstDate();
     const venue=$("venue-filter").value;
     const filter=q=>{let x=q.eq("race_date",day);if(venue)x=x.eq("venue_name",venue);return x;};
-    const [styleRes,gateRes,sireRes,raceRes]=await Promise.all([
+    const [styleRes,gateRes,sireRes,raceRes,trackRes]=await Promise.all([
       filter(db.from("daily_running_style_bias").select("*").order("top3_rate",{ascending:false})),
       filter(db.from("daily_gate_bias").select("*").order("top3_rate",{ascending:false})),
       filter(db.from("daily_sire_bias").select("*").gte("runners",3).order("top3_rate",{ascending:false}).limit(12)),
-      filter(db.from("races").select("race_key",{count:"exact"}).eq("status","finished"))
+      filter(db.from("races").select("race_key",{count:"exact"}).eq("status","finished")),
+      filter(db.from("daily_track_notes").select("*").order("calculated_at",{ascending:false}).limit(20))
     ]);
-    for(const x of [styleRes,gateRes,sireRes,raceRes])if(x.error)throw x.error;
+    for(const x of [styleRes,gateRes,sireRes,raceRes,trackRes])if(x.error)throw x.error;
     const raceKeys=(raceRes.data||[]).map(x=>x.race_key);
     const resultRes=raceKeys.length?await db.from("race_horse_results").select("id",{count:"exact",head:true}).in("race_key",raceKeys).eq("finish_status","finished"):{count:0,error:null};
     if(resultRes.error)throw resultRes.error;
-    const styles=styleRes.data||[],gates=gateRes.data||[],sires=sireRes.data||[];
+    const styles=styleRes.data||[],gates=gateRes.data||[],sires=sireRes.data||[],trackNotes=trackRes.data||[];
     const totalRaces=raceRes.count||0,totalRunners=resultRes.count||0;
+    $("daily-track-notes").innerHTML=trackNotes.length?trackNotes.map(n=>{
+      const o=n.observation||{};
+      const vals=Object.entries(o).map(([k,v])=>`${esc(k)}: ${esc(typeof v==="object"?JSON.stringify(v):v)}`).join(" · ");
+      return `<article class="source-card"><strong>${esc(n.venue_name)} · ${n.surface==="turf"?"芝":n.surface==="dirt"?"ダート":esc(n.surface)} ${n.distance_m?esc(n.distance_m)+"m":""}</strong><p>${vals||"観測値未登録"}</p><span class="source-state">${esc(n.observation_type)} · ${esc(n.confidence)} · ${n.sample_races}レース · ${new Date(n.calculated_at).toLocaleString("ja-JP")}</span></article>`;
+    }).join(""):'<div class="empty-state">JRA公式の馬場数値はまだ取り込まれていません。数値がない状態で馬場傾向を推測表示しない設計です。</div>';
     $("daily-bias-summary").innerHTML=`
       <article class="source-card"><strong>確定レース</strong><p>${totalRaces}レース</p><span class="source-state">当日集計対象</span></article>
       <article class="source-card"><strong>確定出走馬</strong><p>${totalRunners}頭</p><span class="source-state">結果データ登録済み</span></article>
