@@ -180,6 +180,8 @@ def parse_pdf(pdf_path, doc_name):
     subprocess.run(["pdftoppm", "-r", "220", "-png", str(pdf_path), prefix], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     pages = sorted(pdf_path.parent.glob(pdf_path.stem + "-page-*.png"), key=lambda p:int(re.search(r"-(\d+)\.png$",p.name).group(1)))
     records = {}
+    candidate_rows = 0
+    skipped_rows = 0
     for page_no, page_path in enumerate(pages, start=1):
         img = cv2.imread(str(page_path), cv2.IMREAD_GRAYSCALE)
         if img is None:
@@ -194,12 +196,17 @@ def parse_pdf(pdf_path, doc_name):
                 continue
             crop = cv2.resize(crop, None, fx=1.25, fy=1.25, interpolation=cv2.INTER_CUBIC)
             cols, confidence = row_columns(crop, crop.shape[1])
+            has_registration = bool(re.search(r"20\\d{2}\\s*[-ー－]\\s*\\d{4,6}", cols[0]))
+            if has_registration:
+                candidate_rows += 1
             row = parse_row(cols, confidence, page_no, doc_name)
             if row:
                 old = records.get(row["registration_number"])
                 if old is None or row["confidence"] > old["confidence"]:
                     records[row["registration_number"]] = row
-    return list(records.values()), len(pages)
+            elif has_registration:
+                skipped_rows += 1
+    return list(records.values()), len(pages), candidate_rows, skipped_rows
 
 def post_json(payload):
     r = SESSION.post(IMPORT_URL, json=payload, headers={"apikey":SUPABASE_KEY,"Content-Type":"application/json"}, timeout=180)
@@ -239,13 +246,13 @@ def main():
             response.raise_for_status()
             pdf_path=root/doc_name
             pdf_path.write_bytes(response.content)
-            records,page_count=parse_pdf(pdf_path,doc_name)
-            print(f"{doc_name}: {len(records)} rows / {page_count} pages")
+            records,page_count,candidate_rows,skipped_rows=parse_pdf(pdf_path,doc_name)
+            print(f"{doc_name}: {len(records)} rows / {candidate_rows} candidate rows / {skipped_rows} skipped / {page_count} pages")
             if len(records)<50:
                 raise RuntimeError(f"Too few OCR rows from {doc_name}; refusing partial registry import.")
             payload={
                 "snapshot_date":snapshot,"source_url":url,"doc_name":doc_name,
-                "page_count":page_count,"records":records
+                "page_count":page_count,"candidate_rows":candidate_rows,"rows_skipped_by_parser":skipped_rows,"records":records
             }
             result=post_json(payload)
             print(json.dumps(result,ensure_ascii=False))
