@@ -81,7 +81,8 @@ function initializeHomeChanceSettings(){
     const savedCapacity=localStorage.getItem("indianMahjongCapacity");if(savedCapacity)$("capacity").value=savedCapacity;
     const savedMode=localStorage.getItem("indianMahjongMode");if(savedMode)$("gameMode").value=savedMode;
     const savedExchange=localStorage.getItem("indianMahjongExchange");if(savedExchange!==null)$("exchangeEnabled").checked=savedExchange==="true";
-    initializeHomeChanceSettings();\n    const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode)showResumeOption(savedCode);
+    initializeHomeChanceSettings();
+    const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode)showResumeOption(savedCode);
   }catch(e){console.error(e);$("connectionStatus").textContent="接続エラー";message("ログインエラー："+e.message);}
 }
 function showResumeOption(code){
