@@ -1,0 +1,36 @@
+name: JRA official horse profile pedigree import
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/jra-horse-profile-pedigree-import.yml"
+concurrency:
+  group: jra-horse-profile-pedigree
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Import official JRA horse-profile pedigree
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$SUPABASE_URL/functions/v1/jra-horse-profile-pedigree-import" \
+            --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "Content-Type: application/json" \
+            --data '{"max_profiles":10}')"
+          body="$(printf '%s' "$response" | sed '$d')"
+          http_code="$(printf '%s' "$response" | tail -n 1)"
+          echo "$body"
+          if [ "$http_code" = "429" ]; then
+            echo "JRA profile import deferred by the safety rate limit."
+            exit 0
+          fi
+          test "$http_code" = "200"
+          echo "$body" | jq -e '.status == "started"'
