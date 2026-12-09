@@ -272,7 +272,7 @@
       filter(db.from("daily_running_style_bias").select("*").order("top3_rate",{ascending:false})),
       filter(db.from("daily_gate_bias").select("*").order("top3_rate",{ascending:false})),
       Promise.resolve({data:[],error:null}),
-      filter(db.from("daily_top5_corner_bias").select("*").order("corner_no").order("top5_observations",{ascending:false})),
+      filter(db.from("daily_top5_corner_bias").select("*").order("corner_no").order("top5_rate_percent",{ascending:false})),
       filter(db.from("races").select("race_key",{count:"exact"}).eq("status","finished")),
       filter(db.from("daily_track_notes").select("*").eq("race_date",day).order("calculated_at",{ascending:false}).limit(20))
     ]);
@@ -295,7 +295,7 @@
     renderBiasCards("daily-style-bias",styles,r=>r.venue_name+" · "+(r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface)+" "+(r.distance_m||"距離不明")+"m · "+(r.running_style||"脚質不明"));
     renderBiasCards("daily-gate-bias",gates,r=>r.venue_name+" · "+(r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface)+" "+(r.distance_m||"距離不明")+"m · "+r.gate_band+"枠");
      $("daily-sire-bias").innerHTML='<div class="empty-state">血統傾向はJRA公式出馬表との照合が完了したデータだけで再集計します。未照合データは表示・分析に使用しません。</div>';
-    $("daily-corner-bias").innerHTML=cornerRows.length?cornerRows.map(x=>'<article class="source-card"><strong>'+esc(x.venue_name)+' · '+(x.surface==="turf"?"芝":x.surface==="dirt"?"ダート":esc(x.surface))+' '+esc(x.distance_m||"—")+'m · '+esc(x.corner_no)+'コーナー</strong><p>'+esc(x.position_band)+'位置の上位5着馬が '+esc(x.top5_observations)+'件</p><span class="source-state">平均通過順位 '+esc(x.avg_passing_position)+'位 · 対象 '+esc(x.sample_races)+'レース · 1着 '+esc(x.winners)+'頭</span></article>').join(""):'<div class="empty-state">5着以内馬のコーナー通過順位が揃った確定レースはまだありません。結果が増えるたびに集計します。</div>';
+    $("daily-corner-bias").innerHTML=cornerRows.length?cornerRows.map(x=>'<article class="source-card"><strong>'+esc(x.venue_name)+' · '+(x.surface==="turf"?"芝":x.surface==="dirt"?"ダート":esc(x.surface))+' '+esc(x.distance_m||"—")+'m · '+esc(x.corner_no)+'コーナー</strong><p>'+esc(x.position_band)+'位置の上位5着馬が '+esc(x.top5_count)+' / '+esc(x.total_starters)+'頭 ('+esc(x.top5_rate_percent)+'%)</p><span class="source-state">上位5着馬の平均通過順位 '+esc(x.avg_passing_position_top5)+'位 · 対象 '+esc(x.sample_races)+'レース · 1着 '+esc(x.winners)+'頭</span></article>').join(""):'<div class="empty-state">5着以内馬のコーナー通過順位が揃った確定レースはまだありません。結果が増えるたびに集計します。</div>';
 
   }
 
