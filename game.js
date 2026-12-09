@@ -129,7 +129,7 @@ function announceEvents(){
 }
 
 function renderNgSettings(){
-  const host=isHost(),canEdit=host&&(!isDealt()||isRevealed());
+  const host=isHost(),canEdit=host&&!isDealt();
   $("ngSettings").hidden=!host;
   if(!host){renderNgDisplay(savedCards());return;}
   const saved=savedCards(),key=JSON.stringify(saved);
@@ -147,21 +147,21 @@ function updateSettingsTotal(){
   const total=countCards(editingSettings),minimum=Number(currentRoom?.capacity||4),valid=total>=minimum;
   $("totalCount").textContent=total+"枚";$("totalCount").style.color=valid?"#e9c878":"#ff8880";
   $("minimumCount").textContent="最低"+minimum+"枚必要です。"+(valid?"":"あと"+(minimum-total)+"枚必要です。");
-  $("saveSettingsButton").disabled=!valid||!settingsDirty||!isHost()||(isDealt()&&!isRevealed());
+  $("saveSettingsButton").disabled=!valid||!settingsDirty||!isHost()||isDealt();
 }
 function renderNgDisplay(settings){
   $("ngDisplay").innerHTML=CARD_NAMES.map(n=>`<div class="ng-item">${esc(n)}<small class="ng-count">${Number(settings[n]||0)}枚</small></div>`).join("");
   $("ngNote").textContent="設定合計："+countCards(settings)+"枚。配布時は各プレイヤーに重複なしで1枚ずつ配ります。";
 }
 async function saveCardSettings(){
-  if(busy||!isHost())return;if(isDealt()&&!isRevealed()){notify("対局中は変更できません");return;}
+  if(busy||!isHost())return;ifisDealt(){notify("対局中は変更できません");return;}
   if(countCards(editingSettings)<Number(currentRoom.capacity)){notify("NGカード枚数が不足しています");return;}
   busy=true;$("saveSettingsButton").disabled=true;
   try{const {error}=await client.rpc("set_game_card_settings",{p_code:currentCode,p_settings:editingSettings});if(error)throw error;settingsDirty=false;lastSettingsKey=JSON.stringify(editingSettings);localStorage.setItem("indianMahjongNgSettings",JSON.stringify(editingSettings));await refreshRoom();notify("NGカード設定を保存しました");}
   catch(e){notify("設定保存エラー："+e.message);}finally{busy=false;render();}
 }
 function renderChanceSettings(){
-  const host=isHost(),canEdit=host&&(!isDealt()||isRevealed());
+  const host=isHost(),canEdit=host&&!isDealt();
   $("chanceSettings").hidden=false;
   const saved=savedChance(),key=JSON.stringify(saved);
   if(!chanceDirty&&key!==lastChanceKey){
@@ -192,7 +192,7 @@ function updateChanceCount(){
   const valid=probs.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&probs.reduce((a,b)=>a+b,0)===100;
   $("chanceCount").textContent=n+"/13種類";
   const enough=!chanceEnabledValue||n>=6;
-  $("saveChanceButton").disabled=!enough||!valid||!chanceDirty||!isHost()||(isDealt()&&!isRevealed());
+  $("saveChanceButton").disabled=!enough||!valid||!chanceDirty||!isHost()||isDealt();
   $("chanceMinimum").textContent=!enough?"チャンスカードONの場合は最低6種類必要です":!valid?"抽選確率の合計を100%にしてください":"設定条件を満たしています";
 }
 async function saveChanceSettings(){
