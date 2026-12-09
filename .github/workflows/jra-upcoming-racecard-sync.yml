@@ -1,5 +1,8 @@
 name: JRA upcoming racecard sync
 on:
+  push:
+    paths:
+      - ".github/workflows/jra-upcoming-racecard-sync.yml"
   schedule:
     - cron: "*/20 * * * *"
   workflow_dispatch:
@@ -26,7 +29,7 @@ jobs:
           response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$SUPABASE_FUNCTION_URL" \
             --header "Content-Type: application/json" \
             --header "Authorization: Bearer $token" \
-            --data '{"max_cards":2}')"
+            --data '{"test_url":"https://www.jra.go.jp/"}')"
           body="$(printf '%s' "$response" | sed '$d')"
           http_code="$(printf '%s' "$response" | tail -n 1)"
           echo "$body"
