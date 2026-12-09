@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261219">
+  <link rel="stylesheet" href="./style.css?v=20261220">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./game.js?v=20261219" defer></script>
+  <script src="./game.js?v=20261220" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -58,6 +58,28 @@
           <span class="toggle-switch" aria-hidden="true"></span>
         </label>
       </div>
+      <details id="homeChanceSettings" class="settings-card home-chance-settings">
+        <summary><strong>チャンスカード設定</strong><small>ルーム作成前に設定できます。作成したルームに引き継がれます。</small></summary>
+        <label class="toggle-row chance-toggle" for="homeChanceEnabled">
+          <span><strong>チャンスカード機能</strong><small>全体のON/OFF</small></span>
+          <input id="homeChanceEnabled" type="checkbox">
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+        <label class="toggle-row chance-toggle" for="homeChanceGlobalEnabled">
+          <span><strong>全体効果</strong><small>引いた本人を含め、全員に適用する効果を許可</small></span>
+          <input id="homeChanceGlobalEnabled" type="checkbox">
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+        <div id="homeChanceEditor" class="chance-grid"></div>
+        <h3 class="subheading chance-prob-heading">抽選確率（合計100%）</h3>
+        <div class="chance-prob-grid">
+          <label>大当たり <input id="homeProbBig" type="number" min="0" max="100" value="10"></label>
+          <label>中当たり <input id="homeProbMedium" type="number" min="0" max="100" value="40"></label>
+          <label>小当たり <input id="homeProbSmall" type="number" min="0" max="100" value="40"></label>
+          <label>ハズレ <input id="homeProbLose" type="number" min="0" max="100" value="10"></label>
+        </div>
+        <p id="homeChanceMessage" class="help-text" aria-live="polite">初期設定：大当たり10%・中当たり40%・小当たり40%・ハズレ10%。</p>
+      </details>
       <button id="createButton" class="primary-button" type="button">ルームを作成</button>
       <div class="separator">または</div>
       <h3 class="subheading">ルームに参加</h3>
