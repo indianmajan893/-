@@ -135,7 +135,7 @@
     $("data-current-roster").textContent=Number(roster.count||0).toLocaleString("ja-JP");
     const registry=officialRoster.data||{};
     $("data-official-roster").textContent=Number(registry.registered_horses||0)>0?Number(registry.registered_horses).toLocaleString("ja-JP"):"未取得";
-    $("data-official-roster-note").textContent=registry.snapshot_date?"公式名簿スナップショット "+registry.snapshot_date+" · OCR取り込み済み "+Number(registry.registered_horses||0)+"頭":"最新公式名簿のOCR取り込み待ち。未取得は0頭を意味しません";
+    $("data-official-roster-note").textContent=Number(registry.registered_horses||0)>0?("JRA公式名簿 "+registry.snapshot_date+" · 要確認 "+Number(registry.needs_review_horses||0)+"頭"):("JRA公式名簿PDFは未取得。出走実績スナップショット "+Number(registry.dated_starter_snapshot_horses||0)+"頭のみ");
     $("data-history-days").textContent=Number(historyDays.count||0).toLocaleString("ja-JP");
     $("data-history-months").textContent=Number(historyMonths.count||0).toLocaleString("ja-JP");
     $("data-history-imported").textContent=Number(historyImported.count||0).toLocaleString("ja-JP");
