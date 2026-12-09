@@ -10,6 +10,7 @@ permissions:
   contents: read
   id-token: write
 # Send a live import request; test_url is reserved for explicit parser diagnostics.
+# Duplicate horse masters are reused only when the official CNAME, name, birth year, and canonical profile key all agree.
 concurrency:
   group: jra-upcoming-racecard-sync
   cancel-in-progress: false
