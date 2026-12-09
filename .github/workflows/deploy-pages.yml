@@ -39,13 +39,18 @@ jobs:
           set -euo pipefail
           SUPABASE_URL="$(sed -n 's/^const SUPABASE_URL = "\(.*\)";/\1/p' game.js)"
           SUPABASE_KEY="$(sed -n 's/^const SUPABASE_KEY = "\(.*\)";/\1/p' game.js)"
-          RESPONSE="$(curl --retry 2 --retry-delay 2 --fail --silent --show-error \
+          HTTP_STATUS="$(curl --retry 2 --retry-delay 2 --silent --show-error \
+            -o "$RUNNER_TEMP/auth-response.json" -w '%{http_code}' \
             -X POST "$SUPABASE_URL/auth/v1/signup" \
             -H "apikey: $SUPABASE_KEY" \
             -H "Content-Type: application/json" \
             --data '{"data":{"display_name":"github-pages-smoke-test"}}')"
-          USER_ID="$(printf '%s' "$RESPONSE" | jq -r '.id // empty')"
-          ACCESS_TOKEN="$(printf '%s' "$RESPONSE" | jq -r '.access_token // empty')"
+          if [[ "$HTTP_STATUS" != 2* ]]; then
+            jq -r '.msg // .message // .error_description // "Supabase Auth returned an unexpected error"' "$RUNNER_TEMP/auth-response.json"
+            exit 1
+          fi
+          USER_ID="$(jq -r '.id // empty' "$RUNNER_TEMP/auth-response.json")"
+          ACCESS_TOKEN="$(jq -r '.access_token // empty' "$RUNNER_TEMP/auth-response.json")"
           test -n "$USER_ID"
           test -n "$ACCESS_TOKEN"
           echo "user_id=$USER_ID" >> "$GITHUB_OUTPUT"
