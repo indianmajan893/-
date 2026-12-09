@@ -41,3 +41,5 @@ jobs:
 # Retry after registering the JRA odds source.
 
 # Retry with JRA accessD CNAME extraction from result-page actions.
+
+# Prefer the official final-odds link directly from accessS result pages.
