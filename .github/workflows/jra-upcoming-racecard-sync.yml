@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Discover and import JRA official racecards (official special registration and racecard sync, small batches, calendar table-to-meeting association probe)
+      - name: Discover and import JRA official racecards (official special registration and racecard sync, small batches, JRA registrations, featured horses, and training videos in small batches)
         env:
           SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-upcoming-racecard-sync
         run: |
@@ -26,7 +26,7 @@ jobs:
           response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$SUPABASE_FUNCTION_URL" \
             --header "Content-Type: application/json" \
             --header "Authorization: Bearer $token" \
-            --data '{"test_url":"https://www.jra.go.jp/keiba/calendar2026/2026/12/1212.html"}')"
+            --data '{"max_cards":2}')"
           body="$(printf '%s' "$response" | sed '$d')"
           http_code="$(printf '%s' "$response" | tail -n 1)"
           echo "$body"
