@@ -41,6 +41,8 @@ jobs:
           test -s /tmp/styles.css
           echo "Public HTML, JS and CSS verified."
       - name: Browser smoke test
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           set -e
           npm install --no-save playwright
