@@ -1,14 +1,14 @@
 name: JRA live top-three evaluation
 # Evaluator v0.3: same-day verified results before each target race are included without future leakage.
 # Refresh provisional snapshots after the prioritized official pedigree import batch.
-# Provisional snapshots refresh every three minutes until the T-15 final lock; the shorter cadence guarantees a run inside the T-20 to T-15 finalization window.
+# Provisional snapshots refresh every five minutes. The final lock window starts at T-24 and ends at T-15 so the scheduled cadence has a reliable opportunity to finish before the required T-15 cutoff.
 # Rank only runners with verified individual or condition-relevant pedigree evidence; otherwise hold.
 # Scan up to 100 races so both weekend cards fit inside the seven-day horizon.
 # Pedigree aggregates require a verified official JRA profile CNAME, even when the internal horse key was created provisionally.
 # Evaluator v0.3.7 resolves identity through horses.profile in 100-ID chunks to stay under request limits and now uses verified partial individual history at reduced weight when the full JRA career record is not yet marked complete.
 on:
   schedule:
-    - cron: "*/3 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
   push:
     paths:
