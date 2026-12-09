@@ -62,3 +62,5 @@ jobs:
           echo "$response" | jq -e '.status == "started" or .status == "queue_empty"'
 
 # Re-import existing race days to replace unverified pedigree fields with exact JRA rows.
+
+# Retry using smaller batches to stay within Edge Function compute limits.
