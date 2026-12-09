@@ -233,10 +233,10 @@
       if(mode==="venue")return String(a.venue_name).localeCompare(String(b.venue_name),"ja")||Number(a.distance_m)-Number(b.distance_m);
       return br-ar||Number(b.runners||0)-Number(a.runners||0);
     });
-    el.innerHTML='<div style="overflow:auto;grid-column:1/-1"><table class="bet-table"><thead><tr><th>競馬場・条件</th><th>脚質 / 枠</th><th>対象頭数</th><th>3着以内</th><th>3着以内率</th><th>当日基準比</th><th>標本</th></tr></thead><tbody>'+sorted.map(r=>{
+    el.innerHTML='<details class="bias-detail"><summary>詳細データを見る（'+sorted.length+'区分）</summary><div style="overflow:auto;grid-column:1/-1"><table class="bet-table"><thead><tr><th>競馬場・条件</th><th>脚質 / 枠</th><th>対象頭数</th><th>3着以内</th><th>3着以内率</th><th>当日基準比</th><th>標本</th></tr></thead><tbody>'+sorted.map(r=>{
       const n=Number(r.runners||0),rate=Number(r.top3_rate)*100,base=Number(r.baseline_top3_rate)*100,delta=rate-base;
       return '<tr><td>'+esc(r.venue_name)+' · '+(r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":esc(r.surface))+' '+esc(r.distance_m||"—")+'m</td><td>'+esc(labelFn(r))+'</td><td>'+n+'頭</td><td>'+esc(r.top3)+'頭</td><td>'+rate.toFixed(1)+'%</td><td>'+(Number.isFinite(delta)?(delta>=0?"+":"")+delta.toFixed(1)+"pt":"—")+'</td><td>'+ (n<8?"参考":n<20?"暫定":"比較可能")+'</td></tr>';
-    }).join("")+'</tbody></table></div>';
+    }).join("")+'</tbody></table></div></details>';
   }
   function renderCornerPositionOutcomes(rows){
     const el=$("daily-corner-bias"),mode=biasSortMode();
@@ -289,28 +289,106 @@
       const fourthText=x.rear.fourthRate===null?"4・5着率なし":"後方20〜40%＋最後方の4・5着率 "+x.rear.fourthRate.toFixed(1)+"%（"+x.rear.fourth+"/"+x.rear.starters+"頭）";
       const fastestText=x.last.fastest?"最後方20%で上がり最速 "+x.last.fastest+"頭中、馬券外 "+x.last.fastestMiss+"頭（"+(x.fastestMissRate??0).toFixed(1)+"%）":"最後方20%の上がり最速データなし";
       const rearConclusion=!x.enough?"前後の有利不利は保留（3レース・各15頭以上が目安）":x.rearStalls?"後方は3着以内より4・5着止まりが多い。後方一気は割引材料。":x.delta!==null&&x.delta>=15?"前寄りが優勢。後方勢は中団〜後寄りのどこまで押し上げられるかを確認。":x.delta!==null&&x.delta<=-15?"後方からも届く傾向。差し・追込を評価できる。":"前後差は小さく、脚質だけでは決めにくい。";
-      return '<article class="source-card" style="grid-column:1/-1"><strong>'+esc(first.venue_name)+' · '+surface+' '+esc(first.distance_m)+'m · '+esc(first.corner_no)+'コーナー'+(Number(first.corner_no)===maxCornerByCourse.get([first.venue_name,first.surface,first.distance_m].join("|"))?'（最終コーナー）':'')+'</strong><p>'+esc(x.verdict)+'</p><span class="source-state">'+x.samples+'レース・'+x.total+'頭 · 前寄り3着内 '+(x.front.top3Rate===null?'—':x.front.top3Rate.toFixed(1)+'%')+' · 後方3着内 '+(x.rear.top3Rate===null?'—':x.rear.top3Rate.toFixed(1)+'%')+'</span><p>'+esc(rearConclusion)+'</p><span class="source-state">'+esc(rearText)+' · '+esc(fourthText)+'</span><span class="source-state">'+esc(fastestText)+' · 位置別の最高到達率：'+esc(bestText)+'</span><div style="overflow:auto"><table class="bet-table"><thead><tr><th>通過位置</th><th>平均通過順位</th><th>頭数</th><th>3着以内</th><th>4・5着</th><th>6着以下</th><th>3着以内率</th><th>4・5着率</th><th>上がり最速→馬券外</th><th>平均着順</th></tr></thead><tbody>'+x.g.sort((a,b)=>Number(a.relative_position_band)-Number(b.relative_position_band)).map(r=>{
+      return '<article class="source-card" style="grid-column:1/-1"><strong>'+esc(first.venue_name)+' · '+surface+' '+esc(first.distance_m)+'m · '+esc(first.corner_no)+'コーナー'+(Number(first.corner_no)===maxCornerByCourse.get([first.venue_name,first.surface,first.distance_m].join("|"))?'（最終コーナー）':'')+'</strong><p>'+esc(x.verdict)+'</p><span class="source-state">'+x.samples+'レース・'+x.total+'頭 · 前寄り3着内 '+(x.front.top3Rate===null?'—':x.front.top3Rate.toFixed(1)+'%')+' · 後方3着内 '+(x.rear.top3Rate===null?'—':x.rear.top3Rate.toFixed(1)+'%')+'</span><p>'+esc(rearConclusion)+'</p><span class="source-state">'+esc(rearText)+' · '+esc(fourthText)+'</span><span class="source-state">'+esc(fastestText)+' · 位置別の最高到達率：'+esc(bestText)+'</span><details class="bias-detail"><summary>通過位置ごとの詳細を見る</summary><div style="overflow:auto"><table class="bet-table"><thead><tr><th>通過位置</th><th>平均通過順位</th><th>頭数</th><th>3着以内</th><th>4・5着</th><th>6着以下</th><th>3着以内率</th><th>4・5着率</th><th>上がり最速→馬券外</th><th>平均着順</th></tr></thead><tbody>'+x.g.sort((a,b)=>Number(a.relative_position_band)-Number(b.relative_position_band)).map(r=>{
         const fast=Number(r.fastest_final3f_count||0),miss=Number(r.fastest_final3f_missed_top3||0);
         return '<tr><td>'+esc(r.position_band_label)+'</td><td>'+esc(r.avg_passing_position)+'</td><td>'+Number(r.starters||0)+'</td><td>'+Number(r.top3_count||0)+'</td><td>'+Number(r.fourth_fifth_count||0)+'</td><td>'+Number(r.sixth_or_lower_count||0)+'</td><td>'+Number(r.top3_rate_percent).toFixed(1)+'%</td><td>'+Number(r.fourth_fifth_rate_percent).toFixed(1)+'%</td><td>'+(fast?miss+'/'+fast:'—')+'</td><td>'+esc(r.avg_finish_position)+'</td></tr>';
-      }).join("")+'</tbody></table></div></article>';
+      }).join("")+'</tbody></table></div></details></article>';
+    }).join("");
+  }
+  function dailyTrackGoing(note){
+    const value=String(note?.going||"").trim();
+    return value&&value!=="複数"&&value!=="未取得"?value:null;
+  }
+  function dailyTrackIndicator(note,keys){
+    const o=note?.observation||{};
+    for(const key of keys){const value=o[key];if(value!==undefined&&value!==null&&value!=="")return String(value);}
+    return null;
+  }
+  function sameDailyTrackCondition(sunday,saturday){
+    const sg=dailyTrackGoing(sunday),tg=dailyTrackGoing(saturday);
+    if(!sg||!tg||sg!==tg)return false;
+    const indicators=[["cushion_value","cushion_value_mean"],["moisture_4c_inside","moisture_4c"]];
+    for(const keys of indicators){
+      const a=dailyTrackIndicator(sunday,keys),b=dailyTrackIndicator(saturday,keys);
+      if(a!==b)return false;
+    }
+    return true;
+  }
+  function renderDailyBiasHighlights(signals){
+    const el=$("daily-bias-highlights");
+    if(!el)return;
+    const eligible=signals.filter(s=>s.sampleRaces>=3&&s.runners>=15&&Number.isFinite(s.delta));
+    const hot=eligible.filter(s=>s.delta>0).sort((a,b)=>b.delta-a.delta).slice(0,4);
+    const cold=eligible.filter(s=>s.delta<0).sort((a,b)=>a.delta-b.delta).slice(0,4);
+    const item=s=>'<li><strong>'+esc(s.venue_name)+' · '+(s.surface==="turf"?"芝":s.surface==="dirt"?"ダート":esc(s.surface))+' '+esc(s.distance_m)+'m</strong><br>'+esc(s.category)+'：'+esc(s.condition)+'<br><span class="source-state">'+s.top3Rate.toFixed(1)+'%（'+s.top3+'/'+s.runners+'頭） · 当日基準比 '+(s.delta>=0?"+":"")+s.delta.toFixed(1)+'pt · '+s.sampleRaces+'レース</span></li>';
+    const list=(rows,empty)=>rows.length?'<ol>'+rows.map(item).join("")+'</ol>':'<p class="subtle">'+empty+'</p>';
+    el.innerHTML='<article class="source-card"><strong>熱い条件</strong><p class="subtle">当日の同競馬場・芝ダート・距離の基準率を上回った条件。3レース・15頭以上のみ。</p>'+list(hot,"基準率を上回る条件は、標本条件を満たしていません。")+'</article><article class="source-card"><strong>寒い条件</strong><p class="subtle">当日の同条件基準率を下回った条件。実績・人気だけで安全とは判断しません。</p>'+list(cold,"基準率を下回る条件は、標本条件を満たしていません。")+'</article>';
+  }
+  function renderDailyBiasMatches(entries,raceByKey,signals){
+    const el=$("daily-bias-matches");
+    if(!el)return;
+    const matchSignals=signals.filter(s=>s.sampleRaces>=3&&s.runners>=15&&Number.isFinite(s.delta));
+    const matched=[];
+    for(const e of entries){
+      const race=raceByKey.get(e.race_key);
+      if(!race||e.status==="withdrawn"||e.entry_stage==="withdrawn")continue;
+      const hits=[];
+      for(const s of matchSignals){
+        if(s.venue_name!==race.venue_name||s.surface!==race.surface||Number(s.distance_m)!==Number(race.distance_m))continue;
+        let value=null;
+        if(s.matchType==="sire"&&e.pedigree_verified)value=e.sire_name;
+        else if(s.matchType==="damsire"&&e.pedigree_verified)value=e.damsire_name;
+        else if(s.matchType==="style")value=e.running_style;
+        else if(s.matchType==="gate"&&e.gate_number!=null)value=Number(e.gate_number)<=3?"内":Number(e.gate_number)<=6?"中":"外";
+        if(value&&String(value)===String(s.matchValue))hits.push(s);
+      }
+      const positive=hits.filter(s=>s.delta>0),negative=hits.filter(s=>s.delta<0);
+      if(positive.length||negative.length)matched.push({entry:e,race,positive,negative});
+    }
+    if(!entries.length){
+      el.innerHTML='<div class="empty-state">選択日の出走馬データがありません。出馬表の公開・取り込み後に照合します。</div>';
+      return;
+    }
+    if(!matched.length){
+      const gateUnknown=entries.filter(e=>e.gate_number==null).length,styleUnknown=entries.filter(e=>!e.running_style).length;
+      el.innerHTML='<div class="empty-state">現時点で標本条件を満たす当日傾向との一致馬は確認できません。枠順未確定 '+gateUnknown+'頭・脚質未取得 '+styleUnknown+'頭。未照合の血統や推測した脚質は一致判定に使っていません。</div>';
+      return;
+    }
+    el.innerHTML='<div class="subtle">選択日の出走馬と、同じ競馬場・芝ダート・距離の当日傾向を照合。父・母父はJRA公式照合済み、枠・脚質は実データがある場合のみ判定。</div>'+matched.map(x=>{
+      const e=x.entry;
+      const detail=[...x.positive.map(s=>"熱："+s.category+" "+s.condition+"（"+s.top3Rate.toFixed(1)+"%、基準比+"+s.delta.toFixed(1)+"pt、"+s.runners+"頭/"+s.sampleRaces+"レース）"),...x.negative.map(s=>"寒："+s.category+" "+s.condition+"（"+s.top3Rate.toFixed(1)+"%、基準比"+s.delta.toFixed(1)+"pt、"+s.runners+"頭/"+s.sampleRaces+"レース）")];
+      return '<article class="source-card"><strong>'+esc(x.race.venue_name)+' '+esc(x.race.race_no)+'R · '+esc(e.horse_number??"馬番未確定")+'. '+esc(e.horse_name)+'</strong><p>'+(x.positive.length?'<span class="source-state">条件合致馬</span> ':'')+(x.negative.length?'<span class="source-state">寒い条件にも該当</span>':'')+'</p><details><summary>一致した条件と標本を見る</summary><ul>'+detail.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul></details></article>';
     }).join("");
   }
   async function loadDailyBias(){
     if(!db)return;
     const day=$("daily-bias-date")?.value||$("race-date").value||jstDate();
     const selectedVenue=$("daily-bias-venue-filter")?.value||"";
-    const filter=q=>q.eq("race_date",day);
+    const dateObj=new Date(day+"T00:00:00Z");
+    const isSunday=dateObj.getUTCDay()===0;
+    const saturdayDate=new Date(dateObj);saturdayDate.setUTCDate(saturdayDate.getUTCDate()-1);
+    const saturday=saturdayDate.toISOString().slice(0,10);
+    const targetDates=isSunday?[day,saturday]:[day];
     const [styleRes,gateRes,cornerRes,pedigreeRes,raceRes,trackRes]=await Promise.all([
-      filter(db.from("daily_running_style_bias").select("*")),
-      filter(db.from("daily_gate_bias").select("*")),
-      filter(db.from("daily_corner_position_outcomes").select("*").order("venue_name").order("surface").order("distance_m").order("corner_no").order("relative_position_band").range(0,4999)),
-      filter(db.from("daily_pedigree_bias").select("*").order("runners",{ascending:false}).range(0,1999)),
-      filter(db.from("races").select("race_key,venue_name,race_no,status")),
-      filter(db.from("daily_track_notes").select("*").order("calculated_at",{ascending:false}).limit(100))
+      db.from("daily_running_style_bias").select("*").in("race_date",targetDates),
+      db.from("daily_gate_bias").select("*").in("race_date",targetDates),
+      db.from("daily_corner_position_outcomes").select("*").in("race_date",targetDates).order("venue_name").order("surface").order("distance_m").order("corner_no").order("relative_position_band").range(0,4999),
+      db.from("daily_pedigree_bias").select("*").in("race_date",targetDates).order("runners",{ascending:false}).range(0,1999),
+      db.from("races").select("race_key,race_date,venue_name,race_no,status,surface,distance_m").in("race_date",targetDates),
+      db.from("daily_track_notes").select("*").in("race_date",targetDates).order("calculated_at",{ascending:false}).limit(200)
     ]);
     for(const x of [styleRes,gateRes,cornerRes,pedigreeRes,raceRes,trackRes])if(x.error)throw x.error;
-    const allRaces=raceRes.data||[];
-    const venueNames=[...new Set(allRaces.map(x=>x.venue_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ja"));
+    const allRaces=raceRes.data||[],notes=trackRes.data||[];
+    const noteByDateCourse=new Map(notes.map(n=>[[n.race_date,n.venue_name,n.surface].join("|"),n]));
+    const saturdayIncluded=new Set();
+    if(isSunday){
+      for(const n of notes.filter(x=>x.race_date===day)){
+        const prior=noteByDateCourse.get([saturday,n.venue_name,n.surface].join("|"));
+        if(prior&&sameDailyTrackCondition(n,prior))saturdayIncluded.add([n.venue_name,n.surface].join("|"));
+      }
+    }
+    const dateAllowed=(venue,surface,date)=>date===day||(date===saturday&&saturdayIncluded.has([venue,surface].join("|")));
+    const venueNames=[...new Set(allRaces.filter(x=>x.race_date===day).map(x=>x.venue_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ja"));
     const venueSelect=$("daily-bias-venue-filter");
     if(venueSelect){
       const old=venueSelect.value;
@@ -320,18 +398,63 @@
       else if(selectedVenue)venueSelect.value="";
     }
     const venue=venueSelect?.value||"";
-    const inVenue=x=>!venue||x.venue_name===venue;
-    const styles=(styleRes.data||[]).filter(inVenue),gates=(gateRes.data||[]).filter(inVenue);
-    const cornerRows=(cornerRes.data||[]).filter(inVenue),pedigreeRows=(pedigreeRes.data||[]).filter(inVenue),trackNotes=(trackRes.data||[]).filter(inVenue);
-    const scopedRaces=allRaces.filter(inVenue);
+    const inScopeRace=r=>dateAllowed(r.venue_name,r.surface,r.race_date)&&(!venue||r.venue_name===venue);
+    const scopedRaces=allRaces.filter(inScopeRace);
     const scopedKeys=scopedRaces.map(x=>x.race_key);
-    const resultRes=scopedKeys.length?await db.from("race_horse_results").select("race_key,horse_number,finish_position,finish_status").in("race_key",scopedKeys).eq("finish_status","finished").not("finish_position","is",null):{data:[],error:null};
-    if(resultRes.error)throw resultRes.error;
-    const resultRows=resultRes.data||[];
+    const [resultRes,entryRes]=await Promise.all([
+      scopedKeys.length?db.from("race_horse_results").select("race_key,horse_number,finish_position,finish_status,gate_number,running_style,final_3f_ms,corner_positions,sire_name,damsire_name,raw_payload").in("race_key",scopedKeys).eq("finish_status","finished").not("finish_position","is",null):Promise.resolve({data:[],error:null}),
+      (()=>{const keys=allRaces.filter(r=>r.race_date===day&&r.status!=="finished"&&r.status!=="cancelled"&&(!venue||r.venue_name===venue)).map(r=>r.race_key);return keys.length?db.from("entries").select("race_key,horse_number,gate_number,horse_name,running_style,sire_name,damsire_name,pedigree_verified,status,entry_stage").in("race_key",keys):Promise.resolve({data:[],error:null});})()
+    ]);
+    if(resultRes.error)throw resultRes.error;if(entryRes.error)throw entryRes.error;
+    const resultRows=resultRes.data||[],entries=entryRes.data||[];
     const completedRaceKeys=new Set(resultRows.map(x=>x.race_key));
     const totalRaces=completedRaceKeys.size,totalRunners=resultRows.length;
     const totalTop3=resultRows.filter(x=>Number(x.finish_position)<=3).length;
-    const dateLabel=$("daily-bias-date")?.value||day;
+    const styles=(styleRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
+    const gates=(gateRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
+    const cornerRows=(cornerRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
+    const pedigreeRows=(pedigreeRes.data||[]).filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
+    const trackNotes=notes.filter(x=>dateAllowed(x.venue_name,x.surface,x.race_date)&&(!venue||x.venue_name===venue));
+    const raceByKey=new Map(allRaces.filter(r=>r.race_date===day).map(r=>[r.race_key,r]));
+    const entryByRaceHorse=new Map(entries.map(e=>[e.race_key+"|"+e.horse_number,e]));
+    const styleRaceKeys=new Map(),gateRaceKeys=new Map();
+    const addRace=(map,key,raceKey)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(raceKey);};
+    const raceMetaByKey=new Map(allRaces.map(r=>[r.race_key,r]));
+    for(const h of resultRows){
+      const race=raceMetaByKey.get(h.race_key);if(!race)continue;
+      const entry=entryByRaceHorse.get(h.race_key+"|"+h.horse_number);
+      const style=h.running_style||entry?.running_style;
+      if(style)addRace(styleRaceKeys,[race.race_date,race.venue_name,race.surface,race.distance_m,style].join("|"),h.race_key);
+      if(h.gate_number!=null){
+        const band=Number(h.gate_number)<=3?"内":Number(h.gate_number)<=6?"中":"外";
+        addRace(gateRaceKeys,[race.race_date,race.venue_name,race.surface,race.distance_m,band].join("|"),h.race_key);
+      }
+    }
+    const signals=[];
+    const addSignal=(type,category,condition,matchType,matchValue,row,races)=>{
+      const runners=Number(row.runners??row.starters??0),top3=Number(row.top3??row.top3_count??0);
+      const top3Rate=type==="pedigree"?Number(row.top3_rate_percent):Number(row.top3_rate)*100;
+      const baseline=type==="pedigree"?Number(row.baseline_top3_rate_percent):Number(row.baseline_top3_rate)*100;
+      const sampleRaces=Number(row.sample_races??races??0);
+      if(!Number.isFinite(top3Rate)||!Number.isFinite(baseline))return;
+      signals.push({type,category,condition,matchType,matchValue,venue_name:row.venue_name,surface:row.surface,distance_m:row.distance_m,runners,top3,top3Rate,baseline,delta:top3Rate-baseline,sampleRaces});
+    };
+    for(const r of styles)addSignal("style","脚質",r.running_style,"style",r.running_style,r,styleRaceKeys.get([r.race_date,r.venue_name,r.surface,r.distance_m,r.running_style].join("|"))?.size||0);
+    for(const r of gates)addSignal("gate","枠",r.gate_band,"gate",r.gate_band,r,gateRaceKeys.get([r.race_date,r.venue_name,r.surface,r.distance_m,r.gate_band].join("|"))?.size||0);
+    for(const r of pedigreeRows)addSignal("pedigree",r.pedigree_role,r.pedigree_name,r.pedigree_role==="父"?"sire":"damsire",r.pedigree_name,r,r.sample_races);
+    const cornerGroups=new Map();
+    for(const r of cornerRows){const key=[r.race_date,r.venue_name,r.surface,r.distance_m,r.corner_no].join("|");if(!cornerGroups.has(key))cornerGroups.set(key,[]);cornerGroups.get(key).push(r);}
+    for(const group of cornerGroups.values()){
+      const first=group[0],total=group.reduce((n,r)=>n+Number(r.starters||0),0),totalTop3=group.reduce((n,r)=>n+Number(r.top3_count||0),0);
+      const baseline=total?totalTop3/total*100:null;
+      for(const [label,bands] of [["前方（前20〜40%）",[1,2]],["後方（後20〜40%）",[4,5]]]){
+        const rows=group.filter(r=>bands.includes(Number(r.relative_position_band)));
+        const runners=rows.reduce((n,r)=>n+Number(r.starters||0),0),top3=rows.reduce((n,r)=>n+Number(r.top3_count||0),0);
+        const sampleRaces=Math.max(0,...rows.map(r=>Number(r.sample_races||0)));
+        if(runners&&baseline!==null)addSignal("position","コーナー位置",label,"position",label,{...first,runners,top3,top3_rate:runners?top3/runners:0,baseline_top3_rate:baseline/100},sampleRaces);
+      }
+    }
+    const dateLabel=day+(saturdayIncluded.size?"（馬場条件一致の競馬場・芝ダートは土曜分も統合）":"");
     $("daily-track-notes").innerHTML=trackNotes.length?trackNotes.map(n=>{
       const o=n.observation||{},conditions=Array.isArray(o.race_conditions)?o.race_conditions:[];
       const goings=[...new Set(conditions.map(x=>x.going).filter(Boolean))],weathers=[...new Set(conditions.map(x=>x.weather).filter(Boolean))];
@@ -339,9 +462,12 @@
       const cushion=o.cushion_value??o.cushion_value_mean,moisture=o.moisture_4c_inside??o.moisture_4c;
       const extras=[cushion!==undefined?"クッション値 "+cushion:"クッション値 未取得",moisture!==undefined?"含水率 "+moisture:"含水率 未取得"];
       const src=Array.isArray(o.source_urls)?o.source_urls[0]:null;
-      return '<article class="source-card"><strong>'+esc(n.venue_name)+' · '+(n.surface==="turf"?"芝":n.surface==="dirt"?"ダート":esc(n.surface))+'</strong><p>馬場状態：'+esc(goingText)+'<br>天候：'+esc(weatherText)+'</p><span class="source-state">結果確認 '+n.sample_races+'レース · '+esc(n.confidence)+'</span><span class="source-state">'+extras.join(" · ")+'</span>'+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">JRA公式結果の出典</a>':"")+'</article>';
+      return '<article class="source-card"><strong>'+esc(n.race_date)+' · '+esc(n.venue_name)+' · '+(n.surface==="turf"?"芝":n.surface==="dirt"?"ダート":esc(n.surface))+'</strong><p>馬場状態：'+esc(goingText)+'<br>天候：'+esc(weatherText)+'</p><span class="source-state">結果確認 '+n.sample_races+'レース · '+esc(n.confidence)+'</span><span class="source-state">'+extras.join(" · ")+'</span>'+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">JRA公式結果の出典</a>':"")+'</article>';
     }).join(""):'<div class="empty-state">選択日のJRA公式馬場情報がまだありません。</div>';
-    $("daily-bias-summary").innerHTML='<article class="source-card"><strong>対象日</strong><p>'+esc(dateLabel)+'</p><span class="source-state">選択した開催日</span></article><article class="source-card"><strong>確定レース</strong><p>'+totalRaces+'レース</p><span class="source-state">実際の確定着順から抽出</span></article><article class="source-card"><strong>確定出走馬</strong><p>'+totalRunners+'頭</p><span class="source-state">3着以内 '+totalTop3+'頭を含む</span></article><article class="source-card"><strong>脚質・枠集計</strong><p>'+(styles.length+gates.length)+'区分</p><span class="source-state">競馬場・芝ダート・距離別</span></article><article class="source-card"><strong>コーナー位置集計</strong><p>'+cornerRows.length+'区分</p><span class="source-state">5段階・3着以内／4・5着／6着以下</span></article><article class="source-card"><strong>血統集計</strong><p>'+pedigreeRows.length+'区分</p><span class="source-state">JRA公式照合済みの父・母父のみ</span></article>';
+    const weekendText=saturdayIncluded.size?[...saturdayIncluded].map(x=>x.replace("|"," ")).join("・")+" の土曜分を統合":isSunday?"土曜分は馬場状態の一致を確認できず統合していません":"日曜日を選択すると、馬場状態が一致した土曜分を自動統合します";
+    $("daily-bias-summary").innerHTML='<article class="source-card"><strong>対象日</strong><p>'+esc(dateLabel)+'</p><span class="source-state">選択した開催日</span></article><article class="source-card"><strong>確定レース</strong><p>'+totalRaces+'レース</p><span class="source-state">実際の確定着順から抽出</span></article><article class="source-card"><strong>確定出走馬</strong><p>'+totalRunners+'頭</p><span class="source-state">3着以内 '+totalTop3+'頭を含む</span></article><article class="source-card"><strong>脚質・枠集計</strong><p>'+(styles.length+gates.length)+'区分</p><span class="source-state">競馬場・芝ダート・距離別</span></article><article class="source-card"><strong>コーナー位置集計</strong><p>'+cornerRows.length+'区分</p><span class="source-state">5段階・3着以内／4・5着／6着以下</span></article><article class="source-card"><strong>血統集計</strong><p>'+pedigreeRows.length+'区分</p><span class="source-state">JRA公式照合済みの父・母父のみ</span></article><article class="source-card"><strong>土曜データ</strong><p>'+esc(saturdayIncluded.size?"条件一致分を統合":"統合なし")+'</p><span class="source-state">'+esc(weekendText)+'</span></article>';
+    renderDailyBiasHighlights(signals);
+    renderDailyBiasMatches(entries,raceByKey,signals);
     renderBiasCards("daily-style-bias",styles,r=>(r.running_style||"脚質不明"));
     renderBiasCards("daily-gate-bias",gates,r=>(r.gate_band||"枠不明"));
     if(pedigreeRows.length){
@@ -351,14 +477,13 @@
         if(mode==="venue")return String(a.venue_name).localeCompare(String(b.venue_name),"ja")||Number(a.distance_m)-Number(b.distance_m);
         return Number(b.top3_rate_percent)-Number(a.top3_rate_percent)||Number(b.runners)-Number(a.runners);
       });
-      $("daily-sire-bias").innerHTML='<div class="subtle">JRA公式プロフィールで血統照合済みの結果だけを使用。父・母父を分けて表示。少数標本の率は参考値です。</div><div style="overflow:auto;grid-column:1/-1"><table class="bet-table"><thead><tr><th>競馬場・条件</th><th>父 / 母父</th><th>馬名</th><th>頭数</th><th>3着以内</th><th>4・5着</th><th>3着以内率</th><th>当日基準比</th><th>標本</th></tr></thead><tbody>'+sortedPedigree.map(r=>{
+      $("daily-sire-bias").innerHTML='<div class="subtle">JRA公式プロフィールで血統照合済みの結果だけを使用。父・母父を分けて表示。少数標本の率は参考値です。</div><details class="bias-detail"><summary>血統別の詳細データを見る（'+sortedPedigree.length+'区分）</summary><div style="overflow:auto;grid-column:1/-1"><table class="bet-table"><thead><tr><th>競馬場・条件</th><th>父 / 母父</th><th>馬名</th><th>頭数</th><th>3着以内</th><th>4・5着</th><th>3着以内率</th><th>当日基準比</th><th>標本</th></tr></thead><tbody>'+sortedPedigree.map(r=>{
         const delta=Number(r.top3_rate_percent)-Number(r.baseline_top3_rate_percent),n=Number(r.runners||0);
         return '<tr><td>'+esc(r.venue_name)+' · '+(r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":esc(r.surface))+' '+esc(r.distance_m)+'m</td><td>'+esc(r.pedigree_role)+'</td><td>'+esc(r.pedigree_name)+'</td><td>'+n+'</td><td>'+esc(r.top3)+'</td><td>'+esc(r.fourth_fifth)+'</td><td>'+Number(r.top3_rate_percent).toFixed(1)+'%</td><td>'+(delta>=0?"+":"")+delta.toFixed(1)+"pt"+'</td><td>'+esc(r.sample_races)+'レース'+(n<8?' · 参考値':'')+'</td></tr>';
-      }).join("")+'</tbody></table></div>';
+      }).join("")+'</tbody></table></div></details>';
     }else $("daily-sire-bias").innerHTML='<div class="empty-state">この日の本人確認済み血統データがまだありません。血統未照合の結果は集計に使いません。</div>';
     renderCornerPositionOutcomes(cornerRows);
   }
-
   async function loadDailyMainPickPerformance(){
     if(!db)return;
     const day=$("race-date").value||jstDate(),venue=$("venue-filter").value;
