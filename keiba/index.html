@@ -39,13 +39,13 @@
       <div class="filter-row" id="daily-bias-controls"><label>開催日<input id="daily-bias-date" type="text" inputmode="none" placeholder="JRA開催日を選択"></label><label>競馬場<select id="daily-bias-venue-filter"><option value="">全競馬場</option></select></label><label>並び順<select id="daily-bias-sort"><option value="sample">サンプル数が多い順</option><option value="top3">前方位置の3着以内率順</option><option value="rear">後方位置の3着以内率順</option><option value="delta">前後の有利差順</option><option value="venue">競馬場・距離順</option></select></label></div>
       <div id="daily-bias-summary" class="source-grid"><div class="empty-state">当日確定レースのデータを確認しています。</div></div>
        <div class="section-title">当日の熱い条件・寒い条件</div><p class="subtle">同じ競馬場・芝ダート・距離の当日基準率と比較。3レース・15頭以上を満たした条件だけを表示し、当日の相対差であって馬場だけの因果関係とは断定しません。寒い条件は当日全出走馬の実績比較であり、実績馬限定の失敗率とは区別します。</p><div id="daily-bias-highlights" class="source-grid"><div class="empty-state">当日傾向を集計しています。</div></div>
-       <div class="section-title">当日傾向との条件合致馬</div><p class="subtle">同じ競馬場・芝ダート・距離で、JRA公式照合済みの父・母父、確定した枠、取得済み脚質だけを照合します。未取得項目から一致を推測しません。</p><div id="daily-bias-matches" class="source-grid"><div class="empty-state">出走馬と当日傾向を照合しています。</div></div>
+       <div class="section-title">当日傾向との条件合致馬</div><p class="subtle">同じ競馬場・芝ダート・距離の実測傾向と、JRA公式照合済みの血統、過去5走から確認できる脚質・コーナー位置、確定した枠を照合します。未取得項目から一致を推測しません。</p><div id="daily-bias-matches" class="source-grid"><div class="empty-state">出走馬と当日傾向を照合しています。</div></div>
       
       <div class="section-title">公式馬場状態・天候／クッション値・含水率</div><div id="daily-track-notes" class="source-grid"><div class="empty-state">JRA公式の含水率・クッション値・馬場状態を確認しています。</div></div>
       <div class="section-title">最終コーナー位置から分類した脚質目安（当日・競馬場別）</div><p class="subtle">JRA公式の脚質分類ではありません。JRA公式の最終コーナー通過順位を頭数で補正して「逃げ・先行／好位／中団／後方」に分類した集計です。コーナー位置別の到達率も併せて確認してください。</p><div id="daily-style-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
       <div class="section-title">枠・馬番の内外傾向</div><div id="daily-gate-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
       <div class="section-title">父・母父別の当日成績（JRA公式照合済み）</div><div id="daily-sire-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
-      <div class="section-title">コーナー位置別の到達率（3着以内／4・5着／6着以下）</div><p class="subtle">JRA公式のコーナー通過順位から、各コーナーの通過位置を出走頭数に対する5段階に正規化し、3着以内・4〜5着・6着以下を比較します。上がり最速でも3着以内に届かなかった頭数も分けて表示します。これは前後の位置取りの分析であり、内ラチ沿い・外側の走行レーンを示すものではありません。位置取りの結果にはペースや展開も影響するため、馬場だけの因果関係とは断定しません。当日の確定レースが増えるたびに更新し、後続レースの仮評価・本評価にだけ小さく反映します。発走済みレースの過去評価は書き換えません。</p><div id="daily-corner-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
+      <div class="section-title">コーナー位置別の到達率（3着以内／4・5着／6着以下）</div><p class="subtle">JRA公式のコーナー通過順位から、各コーナーの通過位置を出走頭数に対する5段階に正規化し、3着以内・4〜5着・6着以下を比較します。上がり最速でも3着以内に届かなかった頭数も分けて表示します。これは前後の位置取りの分析であり、内ラチ沿い・外側の走行レーンを示すものではありません。位置取りの結果にはペースや展開も影響するため、馬場だけの因果関係とは断定しません。当日の確定レースが増えるたびに更新し、後続レースの条件一致判定に利用します。発走済みレースの過去評価は書き換えません。</p><div id="daily-corner-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
     </section>
 
     <section class="content-grid" id="races">
