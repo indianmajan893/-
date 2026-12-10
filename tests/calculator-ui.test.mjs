@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../calculator.html", import.meta.url), "utf8");
+const js = await readFile(new URL("../calculator.js", import.meta.url), "utf8");
+const css = await readFile(new URL("../calculator.css", import.meta.url), "utf8");
+const moduleText = await readFile(new URL("../mahjong-analysis.js", import.meta.url), "utf8");
+
+const settings = html.match(/<div class="calc-settings-grid">([\s\S]*?)<\/div>/)?.[1] ?? "";
+assert.ok(settings.includes('id="players"'), "3-player / 4-player selector must exist");
+assert.ok(settings.includes('id="seat"'), "self wind selector must exist");
+for (const [value, label] of [["east","東家"],["south","南家"],["west","西家"],["north","北家"]]) {
+  assert.match(settings, new RegExp('value="' + value + '">' + label));
+}
+assert.match(settings, /id="selfRole"/);
+assert.match(settings, /value="parent">親/);
+assert.match(settings, /value="child">子/);
+assert.ok(!settings.includes("卓上位置"), "settings must not ask for physical table positions");
+assert.ok(!html.includes('id="dealerPosition"'), "obsolete dealer position input must be removed");
+
+const honba = settings.match(/<select id="honba">([\s\S]*?)<\/select>/)?.[1] ?? "";
+const honbaValues = [...honba.matchAll(/<option value="(\d+)"/g)].map(x => Number(x[1]));
+assert.deepEqual(honbaValues, Array.from({length:100}, (_,i)=>i), "honba choices must cover 0 to 99");
+assert.match(settings, /id="roundWrap"/, "round wind should remain a normal select");
+assert.match(css, /#roundWrap select[\s\S]*?color:#000!important/);
+assert.match(css, /#honba[\s\S]*?color:#000!important/);
+
+for (const mode of ["tenpai","value","balanced"]) {
+  assert.ok(html.includes('data-discard-strategy="' + mode + '"'), mode + " strategy control missing");
+}
+assert.ok(js.includes("compareDiscardCandidates(a,b,state.strategy)"), "selected strategy must affect ranking");
+assert.ok(moduleText.includes('if (strategy === "tenpai")'));
+assert.ok(moduleText.includes('if (strategy === "value")'));
+assert.ok(moduleText.includes('const rank = c => -c.sh * 100'), "balanced strategy must use its own composite score");
+
+assert.ok(js.includes('redDora:countAkaDora(scoreTiles)'), "red dora in melds must be included in projected value");
+assert.ok(js.includes("countIndicatorDora(scoreTiles,dora,players)"), "visible dora must be included");
+assert.ok(js.includes('state.melds.every(m=>m.type==="ankan")?countIndicatorDora(scoreTiles,ura,players):0'),
+  "ura dora should only be estimated for a closed hand");
+assert.ok(js.includes('./assets/tiles/\u0024{group}.svg#tile-\u0024{tileId}'), "each tile code must resolve to an individual tile symbol");
+assert.ok(!js.includes("if(pairs>=2)hints.push"), "old blanket Toitoi heuristic must be absent");
+
+console.log("Calculator UI integration tests passed.");
