@@ -287,3 +287,19 @@
 .discard-hints em{font-style:normal;color:#f0d38c;font-size:12px;font-weight:800}
 
 .discard-strategy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 12px}.discard-strategy button{min-height:42px;border:1px solid rgba(211,178,111,.4);border-radius:8px;background:#202725;color:#e7dfcf;font-weight:800;cursor:pointer}.discard-strategy button.active{background:linear-gradient(135deg,#8b692e,#c49a4e);border-color:#e5c477;color:#171719;box-shadow:0 0 0 2px rgba(214,173,85,.18)}.discard-strategy button:focus-visible{outline:2px solid #f3d68c;outline-offset:2px}@media(max-width:420px){.discard-strategy{gap:4px}.discard-strategy button{font-size:12px;padding:5px 2px}}
+
+/* Supplied mahjong artwork: shared sprite tiles for palette, hand and analysis */
+.tile-art{display:inline-block;flex:0 0 auto;width:34px;height:47px;background-image:url("./assets/mahjong-tiles.svg");background-size:1000% 400%;background-repeat:no-repeat;background-position:0 0;border-radius:3px;vertical-align:middle}
+.tile-art-fallback{background:#f7f0df;color:#8b2828;text-align:center;line-height:47px;font-weight:800}
+.tile-button{display:flex;align-items:center;justify-content:center}
+.tile-button .tile-art{width:100%;height:auto;aspect-ratio:22 / 30.25;max-height:46px}
+.chosen-tile{display:inline-flex;align-items:center;justify-content:center;padding:3px}
+.chosen-tile .tile-art{width:34px;height:47px}
+.discard-tile .tile-art{width:38px;height:53px}
+.discard-wait .tile-art{width:27px;height:37px}
+@media(max-width:560px){
+ .tile-art{width:30px;height:42px}
+ .chosen-tile .tile-art{width:30px;height:42px}
+ .discard-tile .tile-art{width:34px;height:47px}
+ .discard-wait .tile-art{width:24px;height:33px}
+}
