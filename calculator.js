@@ -2,6 +2,14 @@ import { calculate, createGameState, createMeld } from "https://esm.sh/riichi-sc
 
 const $ = (id) => document.getElementById(id);
 const state = { hand: [], win: null, target: "hand", melds: [] };
+const WIND_ORDER = ["east", "south", "west", "north"];
+const WIND_NAMES = { east:"東家", south:"南家", west:"西家", north:"北家" };
+function selectedSeatWind() {
+ const count = Number($("players").value);
+ const self = Number($("seat").value);
+ const dealer = Number($("dealerPosition").value);
+ return WIND_ORDER[(self - dealer + count) % count];
+}
 const suits = [
   { suffix:"m", names:["一萬","二萬","三萬","四萬","五萬","六萬","七萬","八萬","九萬"] },
   { suffix:"p", names:["一筒","二筒","三筒","四筒","五筒","六筒","七筒","八筒","九筒"] },
@@ -146,7 +154,7 @@ function windLabel(w){return ({east:"東家",south:"南家",west:"西家",north:
 function calculateHand(){
  clearError();
  try{
-  const players=Number($("players").value),seat=$("seat").value,round=$("round").value;
+  const players=Number($("players").value),seat=selectedSeatWind(),round=$("round").value;
   const isTsumo=$("winType").value==="tsumo",from=$("from").value;
   if(players===3&&["north"].includes(seat))throw new Error("三麻に北家はありません。");
   if(players===3&&from==="north"&&!isTsumo)throw new Error("三麻に北家はありません。");
@@ -215,14 +223,24 @@ function setTarget(target){
  $("targetHand").classList.toggle("active-target",target==="hand");
  $("targetWin").classList.toggle("active-target",target==="win");
 }
+function updateOpponentOptions(select, selfWind, three) {
+ const options = WIND_ORDER.slice(1, three ? 3 : 4).map((_, i) => {
+  const wind = WIND_ORDER[(WIND_ORDER.indexOf(selfWind) + i + 1) % (three ? 3 : 4)];
+  return { value: wind, label: WIND_NAMES[wind] };
+ });
+ const previous = select.value;
+ select.innerHTML = options.map(o => `<option value="${o.value}">${o.label}</option>`).join("");
+ if (options.some(o => o.value === previous)) select.value = previous;
+}
 function updatePlayerOptions(){
  const three=$("players").value==="3";
- const seat=$("seat"),from=$("from"),meldFrom=$("meldFrom");
- [...seat.options].forEach(o=>o.hidden=three&&o.value==="north");
- [...from.options].forEach(o=>o.hidden=three&&o.value==="north");
- [...meldFrom.options].forEach(o=>o.hidden=three&&o.value==="north");
- if(three&&seat.value==="north")seat.value="east";
- if(three&&from.value==="north")from.value="south";
+ const seat=$("seat"),dealerPosition=$("dealerPosition");
+ [...dealerPosition.options].forEach(o=>o.hidden=three&&o.value==="3");
+ if(three&&Number(seat.value)>2)seat.value="0";
+ if(three&&Number(dealerPosition.value)>2)dealerPosition.value="0";
+ const selfWind=selectedSeatWind();
+ updateOpponentOptions($("from"),selfWind,three);
+ updateOpponentOptions($("meldFrom"),selfWind,three);
  $("fromWrap").hidden=$("winType").value==="tsumo";
  $("kitaWrap").hidden=!three;
  $("meldFromWrap").hidden=$("meldType").value==="ankan";
@@ -237,6 +255,8 @@ function setup(){
  $("addMeld").addEventListener("click",addMeld);
  $("calculate").addEventListener("click",calculateHand);
  $("players").addEventListener("change",updatePlayerOptions);
+ $("seat").addEventListener("change",updatePlayerOptions);
+ $("dealerPosition").addEventListener("change",updatePlayerOptions);
  $("winType").addEventListener("change",updatePlayerOptions);
  $("meldType").addEventListener("change",updatePlayerOptions);
  $("doubleRiichi").addEventListener("change",()=>{if($("doubleRiichi").checked)$("riichi").checked=true;});
