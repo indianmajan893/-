@@ -46,7 +46,7 @@ jobs:
           test -s calculator.css
           test -s keiba/index.html
           test -s keiba/app.js
-          test -s keiba/jra-analysis-engine.js
+          test -s keiba/jra-analysis-engine.js\n          test -s keiba/jra-condition-match-engine.js
           test -s keiba/styles.css
           grep -q 'href="./style.css' index.html
           grep -q 'src="./game.js' index.html
