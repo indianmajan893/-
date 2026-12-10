@@ -164,3 +164,13 @@ input:focus-visible, select:focus-visible {
 .jra-evidence-panel .bet-table th,.jra-evidence-panel .bet-table td{white-space:normal;vertical-align:top}
 .jra-evidence-panel .subtle{line-height:1.65}
 @media(max-width:700px){.jra-evidence-panel{padding:11px;margin:14px 0}.jra-evidence-panel .source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+\n
+.condition-match-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.condition-rank{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:9px;background:#edf3eb;color:#24553d;font-size:19px;font-weight:900}
+.condition-rank.rank-4{background:#e8f3e9;color:#17613b}
+.condition-rank.rank-3{background:#eef2f8;color:#315b88}
+.condition-rank.rank-2{background:#f6f0e3;color:#86652e}
+.condition-rank.rank-1{background:#f4eeee;color:#87534d}
+#daily-bias-matches .condition-match-card{grid-column:span 1}
+#daily-bias-matches details ul{padding-left:18px}
+#daily-bias-matches details li{margin:5px 0;line-height:1.6}
