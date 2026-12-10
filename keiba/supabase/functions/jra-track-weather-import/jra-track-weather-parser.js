@@ -184,3 +184,93 @@ export function parseJraTrackPage(input) {
     statusSection:statusText,weeklyRows:weekly.rows,weeklyRange:weekly.range,weeklyCutoff:weekly.cutoff
   };
 }
+
+
+export function parseJraMeasurementDateTime(label,referenceDate) {
+  const s=normalizeJraText(label);
+  const m=s.match(/(\\d{1,2})月(\\d{1,2})日.*?(\\d{1,2})時(\\d{1,2})分/);
+  if(!m || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(referenceDate||"")))return null;
+  const refYear=Number(referenceDate.slice(0,4)),refMonth=Number(referenceDate.slice(5,7));
+  const month=Number(m[1]),day=Number(m[2]),hour=Number(m[3]),minute=Number(m[4]);
+  let year=refYear;
+  if(month-refMonth>=6)year--;
+  else if(refMonth-month>=6)year++;
+  const isoDate=dateIso({year,month,day});
+  const hh=String(hour).padStart(2,"0"),mm=String(minute).padStart(2,"0");
+  const timestamp=new Date(isoDate+"T"+hh+":"+mm+":00+09:00").toISOString();
+  return {date:isoDate,time:hh+":"+mm,timeLabel:s,timestamp};
+}
+
+function finiteMeasurement(value) {
+  if(value===null || value===undefined || value==="")return null;
+  const n=Number(String(value).replace(/,/g,""));
+  return Number.isFinite(n)?n:null;
+}
+
+export function parseJraMeasurementRecords(input) {
+  const courseCode=String(input?.courseCode||"").trim().toUpperCase();
+  const venue=String(input?.venue||"").trim();
+  const referenceDate=String(input?.meetingDate||"").trim();
+  if(!/^[A-Z]$/.test(courseCode))return {records:[],errors:["JRA official current-course code is missing or invalid; measurement group was not guessed."]};
+  if(!venue || !/^\\d{4}-\\d{2}-\\d{2}$/.test(referenceDate))
+    return {records:[],errors:["Official venue or meeting date is missing."]};
+  const records=[],errors=[];
+  for(const item of input?.cushionUnits||[]){
+    const parsedTime=parseJraMeasurementDateTime(item.timeLabel,referenceDate);
+    const value=finiteMeasurement(item.value);
+    if(!parsedTime || value===null){
+      errors.push("Skipped unparsed cushion row: "+normalizeJraText(item.timeLabel));
+      continue;
+    }
+    records.push({
+      recordType:"cushion_measurement",courseCode,venue,surface:"turf",
+      date:parsedTime.date,measurementAt:parsedTime.timestamp,
+      time:parsedTime.time,timeLabel:parsedTime.timeLabel,cushionValue:value,
+      sourceUrl:input.cushionSourceUrl||null
+    });
+  }
+  for(const item of input?.moistureUnits||[]){
+    const parsedTime=parseJraMeasurementDateTime(item.timeLabel,referenceDate);
+    if(!parsedTime){
+      errors.push("Skipped unparsed moisture row: "+normalizeJraText(item.timeLabel));
+      continue;
+    }
+    for(const surface of ["turf","dirt"]){
+      const raw=surface==="turf"?item.turf:item.dirt;
+      const finishLine=finiteMeasurement(raw?.finishLine);
+      const fourthCorner=finiteMeasurement(raw?.fourthCorner);
+      if(finishLine===null && fourthCorner===null){
+        errors.push("Skipped empty "+surface+" moisture row at "+parsedTime.timeLabel);
+        continue;
+      }
+      records.push({
+        recordType:"moisture_measurement",courseCode,venue,surface,
+        date:parsedTime.date,measurementAt:parsedTime.timestamp,
+        time:parsedTime.time,timeLabel:parsedTime.timeLabel,
+        moistureFinishLine:finishLine,moistureFourthCorner:fourthCorner,
+        finishLineCondition:raw?.finishLineCondition||null,
+        fourthCornerCondition:raw?.fourthCornerCondition||null,
+        note:normalizeJraText(item.note)||null,
+        sourceUrl:input.moistureSourceUrl||null
+      });
+    }
+  }
+  records.sort((a,b)=>a.measurementAt.localeCompare(b.measurementAt)||
+    a.recordType.localeCompare(b.recordType)||a.surface.localeCompare(b.surface));
+  return {records,errors};
+}
+
+export function parseJraTrackConditionTimestamp(statusText,meetingDate) {
+  const s=normalizeJraText(statusText);
+  const m=s.match(/馬場状態\\s*[（(](\\d{1,2})月(\\d{1,2})日[^）)]*(正午|午前|午後)(?:\\d{1,2}時)?現在/);
+  if(!m)return null;
+  const refYear=Number(String(meetingDate).slice(0,4)),refMonth=Number(String(meetingDate).slice(5,7));
+  if(!Number.isFinite(refYear)||!Number.isFinite(refMonth))return null;
+  const month=Number(m[1]),day=Number(m[2]);
+  let year=refYear;
+  if(month-refMonth>=6)year--;
+  else if(refMonth-month>=6)year++;
+  if(m[3]!=="正午")return {date:dateIso({year,month,day}),timestamp:null,exactTime:false};
+  const date=dateIso({year,month,day});
+  return {date,timestamp:new Date(date+"T12:00:00+09:00").toISOString(),exactTime:true};
+}
