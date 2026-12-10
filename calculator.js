@@ -1,4 +1,5 @@
 import { calculate, createGameState, createMeld } from "https://esm.sh/riichi-score@3.0.0";
+import { analyzeYakuTargets, compareDiscardCandidates, indexCode, shantenOf, tileIndex } from "./mahjong-analysis.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { hand: [], win: null, target: "hand", melds: [], strategy: "balanced" };
@@ -285,69 +286,9 @@ function updatePlayerOptions(source="settings"){
  renderTiles();
 }
 
-const tileIndex = code => {
- const rank=Number(code[0]),s=code[1];
- return (s==="m"?0:s==="p"?9:s==="s"?18:27)+(rank===0?4:rank-1);
-};
-const indexCode = i => i<27 ? `${i%9+1}${["m","p","s"][Math.floor(i/9)]}` : `${i-27+1}z`;
 const tileSortKey = code => tileIndex(code)+(code[0]==="0"?0.1:0);
-function shantenOf(tiles, openCount, players){
- const counts=Array(34).fill(0);
- for(const t of tiles)counts[tileIndex(t)]++;
- let best=8;
- const memo=new Set();
- function dfs(i,m,t,p){
-  while(i<34&&counts[i]===0)i++;
-  if(i>=34){
-   const usable=Math.min(t,Math.max(0,4-openCount-m));
-   best=Math.min(best,8-2*(openCount+m)-usable-p);
-   return;
-  }
-  const key=counts.join("")+"|"+i+"|"+m+"|"+t+"|"+p;
-  if(memo.has(key))return;
-  memo.add(key);
-  counts[i]--; dfs(i,m,t,p); counts[i]++;
-  if(counts[i]>=3){counts[i]-=3;dfs(i,m+1,t,p);counts[i]+=3;}
-  if(i<27&&i%9<=6&&counts[i+1]&&counts[i+2]){
-   counts[i]--;counts[i+1]--;counts[i+2]--;dfs(i,m+1,t,p);counts[i]++;counts[i+1]++;counts[i+2]++;
-  }
-  if(counts[i]>=2){
-   counts[i]-=2;dfs(i,m,t,p===0?1:p);counts[i]+=2;
-   if(t<4){counts[i]-=2;dfs(i,m,t+1,p);counts[i]+=2;}
-  }
-  if(t<4&&i<27){
-   if(i%9<=7&&counts[i+1]){counts[i]--;counts[i+1]--;dfs(i,m,t+1,p);counts[i]++;counts[i+1]++;}
-   if(i%9<=6&&counts[i+2]){counts[i]--;counts[i+2]--;dfs(i,m,t+1,p);counts[i]++;counts[i+2]++;}
-  }
- }
- dfs(0,0,0,0);
- if(openCount===0){
-  const pairs=counts.reduce((n,c)=>n+(c>=2?1:0),0);
-  const distinct=counts.reduce((n,c)=>n+(c>0?1:0),0);
-  best=Math.min(best,6-pairs+Math.max(0,7-distinct));
-  const terminals=[0,8,9,17,18,26,27,28,29,30,31,32,33];
-  const unique=terminals.filter(i=>counts[i]>0).length;
-  const hasPair=terminals.some(i=>counts[i]>=2);
-  best=Math.min(best,13-unique-(hasPair?1:0));
- }
- return best;
-}
 function yakuDirectionHints(tiles){
- const all=[...tiles,...state.melds.flatMap(m=>m.tiles)],suited=all.filter(t=>t[1]!=="z"),suitSet=[...new Set(suited.map(t=>t[1]))],hasHonor=all.some(t=>t[1]==="z");
- const allSimple=all.every(t=>t[1]!=="z"&&Number(t[0])>=2&&Number(t[0])<=8),allTerminalHonor=all.every(t=>t[1]==="z"||Number(t[0])===1||Number(t[0])===9);
- const counts=Array(34).fill(0);all.forEach(t=>counts[tileIndex(t)]++);const pairs=counts.filter(n=>n>=2).length,hints=[];
- const open=state.melds.some(m=>m.type!=="ankan");
- if(allSimple)hints.push({name:"断么九",desc:"2〜8の数牌だけに寄せる方向",han:1,fu:30});
- if(suitSet.length===1&&hasHonor)hints.push({name:"混一色",desc:"一種類の数牌＋字牌にまとめる方向",han:open?2:3,fu:30});
- if(suitSet.length===1&&!hasHonor)hints.push({name:"清一色",desc:"一種類の数牌だけにまとめる方向",han:open?5:6,fu:30});
- if(state.melds.length===0&&pairs>=3)hints.push({name:"七対子",desc:"対子を増やして7組を目指す方向",han:2,fu:25});
- if(pairs>=2)hints.push({name:"対々和",desc:"刻子を中心に組み立てる方向",han:2,fu:40});
- const winds=[$("round").value,selectedSeatWind()].map(v=>({east:1,south:2,west:3,north:4})[v]),yakuhai=[5,6,7,...winds].filter((v,i,a)=>a.indexOf(v)===i);
- yakuhai.forEach(rank=>{if(counts[26+rank]>=2)hints.push({name:({5:"白",6:"發",7:"中"})[rank]||"役牌",desc:"字牌の対子を刻子にする方向",han:1,fu:30});});
- if(allTerminalHonor)hints.push({name:"混老頭",desc:"么九牌と字牌に寄せ、対々和または七対子と複合",han:2,fu:40,extraHan:2});
- if(state.melds.length===0&&allTerminalHonor)hints.push({name:"国士無双",desc:"么九牌13種類を集める特殊形",han:13,fu:0,limit:"yakuman"});
- if(!hints.length)hints.push({name:"役はまだ絞れません",desc:"手牌の伸び方とテンパイ形で候補が変わります",han:0,fu:0});
- return [...new Map(hints.map(x=>[x.name,x])).values()];
+ return analyzeYakuTargets(tiles,state.melds,$("round").value,selectedSeatWind());
 }
 function estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks){
  if(!h.han)return null;
@@ -405,25 +346,22 @@ function analyzeDiscards(){
  const honba=Number($("honba").value||0),sticks=Number($("sticks").value||0)*1000,legal=Array.from({length:34},(_,i)=>i).filter(i=>!(players===3&&i>=1&&i<=7));
  const candidates=[...new Set(analysisTiles)].map(discard=>{
   const after=analysisTiles.slice();after.splice(after.indexOf(discard),1);
-  const sh=shantenOf(after,state.melds.length,players),ukeire=[];let outs=0;
-  for(const i of legal){const remain=4-visible[i];if(remain<=0)continue;const nextSh=shantenOf(after.concat(indexCode(i)),state.melds.length,players);if(nextSh<sh){ukeire.push({code:indexCode(i),remain,shanten:nextSh});outs+=remain;}}
+  const sh=shantenOf(after,state.melds.length),ukeire=[];let outs=0;
+  for(const i of legal){const remain=4-visible[i];if(remain<=0)continue;const nextSh=shantenOf(after.concat(indexCode(i)),state.melds.length);if(nextSh<sh){ukeire.push({code:indexCode(i),remain,shanten:nextSh});outs+=remain;}}
   const scored=sh===0?ukeire.map(w=>({...w,shapes:waitShapeTypes(after,w.code,state.melds.length),score:scoreDiscardWait(after,w.code,players,seat,from,isTsumo,dora,kita,honba,sticks)})):[];
   const bestScore=scored.reduce((best,w)=>w.score&&(!best||w.score.total>best.total)?w.score:best,null);
   return {discard,sh,outs,ukeire,scored,bestScore,hints:sh>0?yakuDirectionHints(after):[]};
  }).map(c=>{
   const estimates=c.hints.map(h=>estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks)).filter(Boolean);
   c.estimatedValue=Math.max(c.bestScore?.total||0,...estimates.map(e=>e.total));
+  const handValue=c.bestScore?Math.min(100,c.bestScore.total/400):0;
+  const routeValues=c.hints.map(h=>h.potential*(0.5+Math.min(6,h.han+(h.extraHan||0))*0.08));
+  c.goalValue=Math.max(handValue,...routeValues,0);
   return c;
- }).sort((a,b)=>{
-  const tie=tileSortKey(a.discard)-tileSortKey(b.discard);
-  if(state.strategy==="tenpai")return a.sh-b.sh||b.outs-a.outs||b.estimatedValue-a.estimatedValue||tie;
-  if(state.strategy==="value")return b.estimatedValue-a.estimatedValue||a.sh-b.sh||b.outs-a.outs||tie;
-  const rank=c=>-(c.sh*10000)+Math.log1p(c.outs)*250+Math.log1p(c.estimatedValue)*85;
-  return rank(b)-rank(a)||a.sh-b.sh||b.outs-a.outs||tie;
- });
- const bestSh=candidates[0]?.sh,bestOuts=candidates[0]?.outs,fmtPoints=n=>Number(n||0).toLocaleString()+"点";
+ }).sort((a,b)=>compareDiscardCandidates(a,b,state.strategy));
+const bestSh=candidates[0]?.sh,bestOuts=candidates[0]?.outs,fmtPoints=n=>Number(n||0).toLocaleString()+"点";
  const strategyNames={tenpai:"聴牌重視",value:"打点重視",balanced:"バランス型"};
- const strategyDescriptions={tenpai:"シャンテン数を最優先し、同じ距離なら受け入れ枚数が多い候補を上位にします。",value:"成立可能な役・翻数・点数の推定を優先します。遠い高打点候補も上位になる場合があります。",balanced:"シャンテン数・受け入れ枚数・完成時の打点目安を合わせて評価します。"};
+ const strategyDescriptions={tenpai:"最小シャンテン数を最優先し、同じシャンテンなら実際に残る受け入れ枚数で比較します。",value:"対子・刻子・順子・色のまとまりから、現実的に狙える役の構成適合度と翻数を優先します。",balanced:"シャンテン数を軸に、受け入れ枚数と狙える役の現実性・打点を合わせて評価します。"};
  const strategyTop=candidates[0];
  const renderScore=s=>{
   if(!s)return '<p class="discard-no-score">この和了方法・条件では役が成立しません。別の待ちやリーチの有無で変わります。</p>';
@@ -437,11 +375,12 @@ function analyzeDiscards(){
   if(c.sh===0){
    target='<div class="discard-yaku-target"><strong>目指せる役・点数（待ち牌別）</strong>'+c.scored.map(w=>'<div class="discard-wait-score"><div>'+tileFace(w.code)+'<span>残り'+w.remain+'枚</span><span>'+(w.shapes.join("・")||"待ち形判定中")+'</span></div>'+renderScore(w.score)+'</div>').join("")+'</div>';
   }else{
-   target='<div class="discard-yaku-target"><strong>目指せる役と完成時の点数目安</strong><div class="discard-hints">'+c.hints.map(h=>{const e=estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks);return '<span><b>'+esc(h.name)+'</b><small>'+esc(h.desc)+'</small>'+(e?'<em>'+ (h.limit?"役満":e.han+"翻 "+e.fu+"符")+' · '+fmtPoints(e.total)+'</em>':'')+'</span>';}).join("")+'</div><p class="discard-score-note">'+c.sh+'シャンテン時点の仮目標です。役の方向性を成立させるために必要な複合役を含む概算です。完成形の符・追加役・ドラ・待ち牌により実際の点数は変わります。</p></div>';
+   target='<div class="discard-yaku-target"><strong>目指せる役と完成時の点数目安</strong><div class="discard-hints">'+c.hints.slice(0,4).map(h=>{const e=estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks);return '<span><b>'+esc(h.name)+'</b><small>'+esc(h.desc)+'</small><small>構成適合度の目安 '+Math.round(h.potential)+'/100</small>'+(e?'<em>'+ (h.limit?"役満":e.han+"翻 "+e.fu+"符")+' · '+fmtPoints(e.total)+'</em>':'')+'</span>';}).join("")+'</div><p class="discard-score-note">'+c.sh+'シャンテン時点の仮目標です。役の方向性を成立させるために必要な複合役を含む概算です。完成形の符・追加役・ドラ・待ち牌により実際の点数は変わります。</p></div>';
   }
   return '<article class="discard-option '+(c.sh===bestSh&&c.outs===bestOuts?"discard-best":"")+'"><div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">'+tileFace(c.discard)+'</strong></div><div class="discard-stats"><strong>'+(c.sh===0?"テンパイ":c.sh+"シャンテン")+'</strong><span>受け入れ '+c.outs+'枚</span>'+(c.bestScore?'<em>最高 '+fmtPoints(c.bestScore.total)+'</em>':"")+'</div></div><div class="discard-waits"><span>'+(c.sh===0?"待ち牌":"受け入れ牌")+'</span><div>'+waits+'</div></div>'+target+'</article>';
  }).join("");
- result.innerHTML='<div class="discard-summary"><strong>'+strategyNames[state.strategy]+'</strong>の推奨：<strong>'+tileFace(strategyTop.discard)+'</strong>を切る · '+(strategyTop.sh===0?"テンパイ":strategyTop.sh+"シャンテン")+' · 受け入れ '+strategyTop.outs+'枚 · 打点目安 '+(strategyTop.estimatedValue?fmtPoints(strategyTop.estimatedValue):"未算出")+'</div><p class="discard-score-note">'+strategyDescriptions[state.strategy]+'</p><div class="discard-list">'+cards+'</div><p class="help-text">※テンパイ候補は和了牌ごとに役・翻・符・支払いを計算。1シャンテン以上の役・打点は現在の牌姿からの方向性推定で、確定した完成予測ではありません。裏ドラ・一発・海底など未確定要素は含みません。三麻は設定済みのツモ損なし支払いを使用します。</p>';
+   const topYaku=strategyTop.hints?.[0]?.name||strategyTop.bestScore?.yaku?.[0]?.name||"役の方向性は未確定";
+  result.innerHTML='<div class="discard-summary"><strong>'+strategyNames[state.strategy]+'</strong>の推奨：<strong>'+tileFace(strategyTop.discard)+'</strong>を切る · '+(strategyTop.sh===0?"テンパイ":strategyTop.sh+"シャンテン")+' · 受け入れ '+strategyTop.outs+'枚 · 目標役 '+esc(topYaku)+' · 打点目安 '+(strategyTop.estimatedValue?fmtPoints(strategyTop.estimatedValue):"未算出")+'</div><p class="discard-score-note">'+strategyDescriptions[state.strategy]+'</p><div class="discard-list">'+cards+'</div><p class="help-text">※テンパイ時は和了牌ごとに役・翻・符・支払いを計算します。シャンテン時の役候補・構成適合度は牌姿からの方向性評価であり、和了確率や確定した完成予測ではありません。実際の完成形・待ち・鳴き・ドラ・局条件で点数は変わります。裏ドラ・一発・海底など未確定要素は含みません。</p>';
 }
 function setup(){
  buildPalette();renderTiles();
