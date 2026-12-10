@@ -17,3 +17,9 @@ alter table public.track_weather_observations
 
 create unique index if not exists track_weather_observations_snapshot_key_uidx
   on public.track_weather_observations(snapshot_key);
+
+-- Preserve the JRA official A/B/C course group separately from racecard inner/outer course labels.
+alter table public.track_weather_observations
+  add column if not exists course_variant text not null default 'ALL';
+create index if not exists track_weather_observations_course_lookup_idx
+  on public.track_weather_observations (race_date, venue_name, surface, course_variant, observation_kind);
