@@ -56,7 +56,7 @@ jobs:
             "https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-track-weather-import?preview=1" \
             --output "$preview"
           jq -e '.status == "preview" and (.page_count > 0)' "$preview"
-          jq -c '.pages[] | {url,venue,meetingDate,parsed,dynamicSources}' "$preview"
+          jq -c '.pages[] | {url,venue,meetingDate,currentCourse,parsed,dynamicSources}' "$preview"
       - name: Run JRA analysis engine regression tests
         run: node --experimental-default-type=module --test keiba/tests/jra-analysis-engine.test.mjs keiba/tests/jra-condition-match-engine.test.mjs keiba/tests/jra-history-scope.test.mjs keiba/tests/jra-track-weather.test.mjs
       - name: Verify required app files
