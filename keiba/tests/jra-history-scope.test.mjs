@@ -7,6 +7,7 @@ const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
 const importer=await readFile(new URL("../supabase/functions/jra-horse-profile-pedigree-import/index.ts",import.meta.url),"utf8");
 const analysis=await readFile(new URL("../jra-analysis-engine.js",import.meta.url),"utf8");
 const conditionEngine=await readFile(new URL("../app.js",import.meta.url),"utf8");
+const requestSource=await readFile(new URL("../supabase/functions/jra-horse-history-request/index.ts",import.meta.url),"utf8");
 
 test("routine horse-form display retrieves no more than five verified prior starts per horse",()=>{
   assert.match(app,/\.eq\("horse_id",horseId\)\.lt\("race_date",race\.race_date\)[\s\S]*?\.limit\(5\)/);
@@ -54,4 +55,8 @@ test("daily-bias condition signals pass the baseline rate expected by the matche
 test("position tendency signals retain the corner index needed for horse-specific comparison",()=>{
   assert.match(app,/const cornerNo=type==="position"&&Array\.isArray\(h\.corner_positions\?\.positions\)\?h\.corner_positions\.positions\.length:null/);
   assert.match(app,/cornerNo:g\.cornerNo\?\?null/);
+});
+
+test("a failed full-history import can be retried after the cooldown; only pending is already queued",()=>{
+  assert.match(requestSource,/const stillQueued=String\(existing\.data\?\.parse_status\|\|""\)==="pending"&&oldPayload\.history_mode==="full"/);
 });
