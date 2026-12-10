@@ -146,3 +146,11 @@ input:focus-visible, select:focus-visible {
 .date-control select{width:min(290px,52vw);font-size:11px;padding:8px 10px}
 #daily-bias-controls label:first-child select{min-width:190px}
 @media(max-width:640px){.date-control{width:100%;align-items:center;justify-content:space-between}.date-control select{width:min(68vw,290px)}#daily-bias-controls label:first-child{width:100%}#daily-bias-controls label:first-child select{width:100%;min-width:0}}
+
+
+/* Date-only JRA meeting calendars: days without a registered JRA meeting stay disabled */
+.date-control input,.filter-row#daily-bias-controls label:first-child input{width:min(220px,52vw);font-size:12px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-weight:750;cursor:pointer}
+.date-control .flatpickr-input,.filter-row#daily-bias-controls .flatpickr-input{max-width:220px}
+.flatpickr-calendar{z-index:10000!important;font-family:inherit}
+.flatpickr-day.disabled,.flatpickr-day.disabled:hover{color:#c8cec9!important;background:#f3f5f3!important;cursor:not-allowed!important}
+@media(max-width:640px){.date-control input,.filter-row#daily-bias-controls label:first-child input{width:min(66vw,220px)}.filter-row#daily-bias-controls label:first-child{min-width:0}}
