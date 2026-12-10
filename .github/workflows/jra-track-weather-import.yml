@@ -1,0 +1,35 @@
+name: JRA official track weather observations
+on:
+  schedule:
+    - cron: "0,30 * * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/jra-track-weather-import.yml"
+      - "keiba/supabase/functions/jra-track-weather-import/index.ts"
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: jra-track-weather-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Import JRA official track measurements and weekly weather context
+        env:
+          SUPABASE_FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-track-weather-import
+        run: |
+          set -euo pipefail
+          token="$(curl --fail --silent --show-error -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=jra-keiba-track-weather" | jq -r '.value')"
+          response="$(curl --silent --show-error --write-out '\n%{http_code}' --request POST "$SUPABASE_FUNCTION_URL" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $token" \
+            --data '{}')"
+          body="$(printf '%s' "$response" | sed '$d')"
+          http_code="$(printf '%s' "$response" | tail -n 1)"
+          echo "$body"
+          test "$http_code" = "200" -o "$http_code" = "202"
+          echo "$body" | jq -e '.status == "started" or .status == "throttled"'
