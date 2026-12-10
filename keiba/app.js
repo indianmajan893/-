@@ -106,6 +106,17 @@
       if(failed){verifiedHistoryError=failed.error.message;console.warn("Verified JRA five-start history unavailable",failed.error);}
       else verifiedHistoryRows=historyResults.flatMap(x=>x.data||[]);
     }
+    let timeEvidenceRows=[],timeEvidenceError=null;
+    if(verifiedHorseIds.length&&race.start_at){
+      const timeResult=await db.rpc("jra_horse_time_evidence",{
+        p_horse_ids:verifiedHorseIds,
+        p_before_at:race.start_at
+      });
+      if(timeResult.error){
+        timeEvidenceError=timeResult.error.message;
+        console.warn("JRA official same-condition time evidence unavailable",timeResult.error);
+      }else timeEvidenceRows=timeResult.data||[];
+    }
     const trainingSinceDate=new Date(race.race_date+"T00:00:00Z");trainingSinceDate.setUTCDate(trainingSinceDate.getUTCDate()-45);
     const trainingSince=trainingSinceDate.toISOString().slice(0,10);
     const trainingRes=entryNames.length?await db.from("training_records").select("*").in("horse_name",entryNames).gte("training_date",trainingSince).lte("training_date",race.race_date).order("training_date",{ascending:false}).limit(500):{data:[],error:null};
@@ -151,6 +162,7 @@
       ${payouts.length?'<div class="subtle">100円あたりの公式払戻金です。複数的中組合せはすべて表示します。</div><div style="overflow:auto"><table class="bet-table"><thead><tr><th>券種</th><th>的中組合せ</th><th>払戻金</th><th>人気</th></tr></thead><tbody>'+payouts.map(x=>'<tr><td>'+esc(BET_LABELS[x.bet_type]||x.bet_type)+'</td><td>'+esc(x.selection)+'</td><td>¥'+Number(x.payout_yen).toLocaleString("ja-JP")+'</td><td>'+(x.popularity?esc(x.popularity)+'人気':'—')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state">公式払戻データ未登録です。未発売・該当なしとは判定せず、取得待ちとして扱います。</div>'}`;
     if(window.JRAAnalysisEngine)window.JRAAnalysisEngine.mount({
       race,entries,history:verifiedHistoryRows,error:verifiedHistoryError,
+      timeEvidence:timeEvidenceRows,timeEvidenceError,
       onLoadAllHistory:async horseId=>{
         const allRows=[];
         for(let offset=0;offset<10000;offset+=1000){
