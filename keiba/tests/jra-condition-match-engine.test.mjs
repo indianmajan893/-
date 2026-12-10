@@ -24,7 +24,7 @@ test("rank counts independent condition groups and returns the agreed stars",()=
   const result=engine.rank(entries,new Map([["R1",race]]),signals,history);
   assert.equal(result.length,1);
   assert.equal(result[0].count,3); // sire + damsire count once as bloodline
-  assert.equal(result[0].rank,"〇");
+  assert.equal(result[0].rank,"◎");
 });
 
 test("cold, under-sampled, and zero-match conditions never become recommendations",()=>{
