@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#174c3a">
-  <title>KEIBA EDGE | 競馬期待値分析</title>
+  <title>KEIBA EDGE | 当日傾向・条件一致分析</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/ja.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./jra-analysis-engine.js"></script>
+  <script defer src="./jra-condition-match-engine.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -20,44 +21,33 @@
   </header>
   <main class="shell">
     <section class="hero">
-      <div><p class="eyebrow">RACE INTELLIGENCE PLATFORM</p><h1>期待値で、競馬を分析する。</h1><p class="hero-copy">全JRA開催・全券種を対象に、レース情報、馬の能力、展開、ラップ、馬場、オッズを統合する分析基盤。</p></div>
-      <div class="hero-chip"><span>ANALYSIS MODE</span><strong>全JRA / 8券種</strong><small>自動投票機能なし</small></div>
+      <div><p class="eyebrow">RACE INTELLIGENCE PLATFORM</p><h1>当日の傾向を、正確に見抜く。</h1><p class="hero-copy">開催中の実測データを素早く集計し、血統・脚質・枠順・位置取りなどの条件に合う馬を抽出。最終判断はあなた自身が行うための分析ツール。</p></div>
+      <div class="hero-chip"><span>ANALYSIS MODE</span><strong>当日傾向 / 条件一致</strong><small>予想・自動投票は主目的にしない</small></div>
     </section>
-    <nav class="section-nav" aria-label="ページ内ナビゲーション"><a href="#races">レース分析</a><a href="#daily-track">当日傾向</a><a href="#golden-route">ゴールデンルート</a><a href="#performance">収支・回収率</a><a href="#data-center">データ管理</a></nav>
+    <nav class="section-nav" aria-label="ページ内ナビゲーション"><a href="#races">レース分析</a><a href="#daily-track">当日傾向</a><a href="#data-center">データ管理</a></nav>
     <section class="stats-grid">
       <article class="stat-card"><span>対象日のレース</span><strong id="stat-races">--</strong><small>登録済みレース</small></article>
       <article class="stat-card"><span>結果登録済み</span><strong id="stat-analyzed">--</strong><small>JRA公式結果を登録したレース数</small></article>
-      <article class="stat-card"><span>期待値候補</span><strong id="stat-value">--</strong><small>確率・期待値モデルは未算出</small></article>
+      <article class="stat-card"><span>条件一致馬</span><strong id="stat-value">--</strong><small>選択日の未発走レースから抽出</small></article>
       <article class="stat-card"><span>データソース</span><strong id="stat-sources">--</strong><small>登録済みの情報源</small></article>
     </section>
     
-    <section class="panel data-panel" id="performance">
-      <div class="panel-head"><div><p class="eyebrow">BET TRACK RECORD</p><h2>推奨買い目・収支・回収率</h2></div><span class="tag">LAST 30 DAYS</span></div>
-      <p class="subtle">発走前に固定した推奨だけを集計します。未確定レース、見送り、取消・返還を区別し、確定した払戻金で回収率を計算します。</p>
-      <div id="performance-summary" class="source-grid"><div class="empty-state">実績を読み込んでいます。</div></div>
-      <div class="section-title">券種別パフォーマンス</div><div id="performance-by-type" class="source-grid"><div class="empty-state">集計中</div></div>
-      <div class="section-title">日別実績</div><div id="performance-history"><div class="empty-state">集計中</div></div>
-    </section>
+
 <section class="panel data-panel" id="daily-track">
       <div class="panel-head"><div><p class="eyebrow">TRACK INTELLIGENCE BY DATE</p><h2>当日の馬場・脚質・血統傾向</h2></div><span class="tag">POSITION BIAS</span></div>
       <p class="subtle">選択日ですでに確定したレースを集計し、競馬場・芝ダート・距離別に枠・脚質・血統・コーナー位置を比較します。前寄りと後方を各2段階で集計し、3着以内率と4・5着率を比較。後方の4・5着率が3着以内率を上回る場合に限り「4・5着止まり傾向」と表示し、最後方で上がり最速でも届かなかった件数も併記します。標本不足時は傾向を断定しません。</p>
       <div class="filter-row" id="daily-bias-controls"><label>開催日<input id="daily-bias-date" type="text" inputmode="none" placeholder="JRA開催日を選択"></label><label>競馬場<select id="daily-bias-venue-filter"><option value="">全競馬場</option></select></label><label>並び順<select id="daily-bias-sort"><option value="sample">サンプル数が多い順</option><option value="top3">前方位置の3着以内率順</option><option value="rear">後方位置の3着以内率順</option><option value="delta">前後の有利差順</option><option value="venue">競馬場・距離順</option></select></label></div>
       <div id="daily-bias-summary" class="source-grid"><div class="empty-state">当日確定レースのデータを確認しています。</div></div>
        <div class="section-title">当日の熱い条件・寒い条件</div><p class="subtle">同じ競馬場・芝ダート・距離の当日基準率と比較。3レース・15頭以上を満たした条件だけを表示し、当日の相対差であって馬場だけの因果関係とは断定しません。寒い条件は当日全出走馬の実績比較であり、実績馬限定の失敗率とは区別します。</p><div id="daily-bias-highlights" class="source-grid"><div class="empty-state">当日傾向を集計しています。</div></div>
-       <div class="section-title">当日傾向との条件合致馬</div><p class="subtle">同じ競馬場・芝ダート・距離で、JRA公式照合済みの父・母父、確定した枠、取得済み脚質だけを照合します。未取得項目から一致を推測しません。</p><div id="daily-bias-matches" class="source-grid"><div class="empty-state">出走馬と当日傾向を照合しています。</div></div>
-      <div class="section-title">当日の本命馬・3着以内成績</div><p class="subtle">各レースの発走前に保存された本命評価と、JRA公式の確定着順を照合します。後から予測を上書きせず、確定したレースだけを集計します。</p><div id="daily-main-pick-performance" class="source-grid"><div class="empty-state">本命馬の当日成績を確認しています。</div></div>
+       <div class="section-title">当日傾向との条件合致馬</div><p class="subtle">同じ競馬場・芝ダート・距離の実測傾向と、JRA公式照合済みの血統、過去5走から確認できる脚質・コーナー位置、確定した枠を照合します。未取得項目から一致を推測しません。</p><div id="daily-bias-matches" class="source-grid"><div class="empty-state">出走馬と当日傾向を照合しています。</div></div>
+      
       <div class="section-title">公式馬場状態・天候／クッション値・含水率</div><div id="daily-track-notes" class="source-grid"><div class="empty-state">JRA公式の含水率・クッション値・馬場状態を確認しています。</div></div>
       <div class="section-title">最終コーナー位置から分類した脚質目安（当日・競馬場別）</div><p class="subtle">JRA公式の脚質分類ではありません。JRA公式の最終コーナー通過順位を頭数で補正して「逃げ・先行／好位／中団／後方」に分類した集計です。コーナー位置別の到達率も併せて確認してください。</p><div id="daily-style-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
       <div class="section-title">枠・馬番の内外傾向</div><div id="daily-gate-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
       <div class="section-title">父・母父別の当日成績（JRA公式照合済み）</div><div id="daily-sire-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
-      <div class="section-title">コーナー位置別の到達率（3着以内／4・5着／6着以下）</div><p class="subtle">JRA公式のコーナー通過順位から、各コーナーの通過位置を出走頭数に対する5段階に正規化し、3着以内・4〜5着・6着以下を比較します。上がり最速でも3着以内に届かなかった頭数も分けて表示します。これは前後の位置取りの分析であり、内ラチ沿い・外側の走行レーンを示すものではありません。位置取りの結果にはペースや展開も影響するため、馬場だけの因果関係とは断定しません。当日の確定レースが増えるたびに更新し、後続レースの仮評価・本評価にだけ小さく反映します。発走済みレースの過去評価は書き換えません。</p><div id="daily-corner-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
+      <div class="section-title">コーナー位置別の到達率（3着以内／4・5着／6着以下）</div><p class="subtle">JRA公式のコーナー通過順位から、各コーナーの通過位置を出走頭数に対する5段階に正規化し、3着以内・4〜5着・6着以下を比較します。上がり最速でも3着以内に届かなかった頭数も分けて表示します。これは前後の位置取りの分析であり、内ラチ沿い・外側の走行レーンを示すものではありません。位置取りの結果にはペースや展開も影響するため、馬場だけの因果関係とは断定しません。当日の確定レースが増えるたびに更新し、後続レースの条件一致判定に利用します。発走済みレースの過去評価は書き換えません。</p><div id="daily-corner-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
     </section>
-    <section class="panel data-panel" id="golden-route">
-      <div class="panel-head"><div><p class="eyebrow">GOLDEN ROUTE INTELLIGENCE</p><h2>ゴールデンルート速報</h2></div><span class="tag">INTRADAY TRACK MAP</span></div>
-      <p class="subtle">当日確定レースから、位置取り・走行レーン・仕掛け方の傾向を集計します。進路の実測と推定を区別し、サンプルがない場合は結論を出しません。</p>
-      <div id="golden-route-summary" class="source-grid"><div class="empty-state">当日データを確認しています。</div></div>
-      <div class="section-title">当日の有効ルート候補</div><div id="golden-route-cards" class="source-grid"><div class="empty-state">走行ルート情報未取得</div></div>
-    </section>
+
     <section class="content-grid" id="races">
       <div class="panel races-panel">
         <div class="panel-head"><div><p class="eyebrow">RACE SCHEDULE</p><h2>開催レース</h2></div><label class="date-control">開催日<input id="race-date" type="text" inputmode="none" placeholder="JRA開催日を選択"></label></div>
@@ -65,7 +55,7 @@
         <div id="race-list" class="race-list"><div class="empty-state">レース情報を読み込んでいます。</div></div>
       </div>
       <aside class="panel detail-panel">
-        <div class="panel-head"><div><p class="eyebrow">RACE DEEP DIVE</p><h2>レース詳細分析</h2></div><span class="tag">8 BET TYPES</span></div>
+        <div class="panel-head"><div><p class="eyebrow">RACE DEEP DIVE</p><h2>レース詳細分析</h2></div><span class="tag">HORSE FORM / BIAS MATCH</span></div>
         <div id="race-detail" class="detail-body"><div class="empty-state">左側のレースを選択してください。</div></div>
       </aside>
     </section>
@@ -89,10 +79,7 @@
         <div><strong>JRA公式のレース結果URL</strong><p class="subtle">取り込みたい開催日の、いずれか1レースの「レース結果」ページURLを貼り付けてください。同じ競馬場・同じ開催日の全レースを取得します。</p></div>
         <label class="url-field"><span>結果ページURL</span><input id="jra-result-url" type="url" value="https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0106202605020120261206%2F1A" placeholder="https://www.jra.go.jp/JRADB/accessS.html?CNAME=..."></label>
         <div class="import-actions"><button id="import-jra-btn" class="primary-btn">この開催日の公式結果を取り込む</button><span id="import-status" class="subtle">最新取得日：2026年12月6日 · JRA公式データ</span></div>
-        <div class="section-title">払戻修復・時系列バックテスト</div>
-        <p class="subtle">過去の公式結果ページから8券種の払戻を正規化し、発走日より前の履歴だけで予測を再計算します。修復は40レース単位、最大12バッチを自動実行します。</p><p class="notice">払戻組合せ・枠番の登録件数は上のデータカードに表示します。時系列バックテストで市場基準を下回った現行モデルは不採用です。</p>
-        <div class="import-actions"><button id="repair-payouts-btn" class="ghost-btn">過去の払戻データを修復</button><button id="run-backtest-btn" class="primary-btn">未評価の開催日を1日分評価</button><span id="backtest-status" class="subtle">払戻の修復状況を確認中</span></div>
-        <div id="backtest-summary" class="source-grid"><div class="empty-state">バックテスト指標を読み込んでいます。</div></div><div id="ticket-backtest-summary"><div class="empty-state">8券種の実回収率は払戻修復後に集計します。</div></div>
+</div>
       </div>
       <p class="notice">現在の取り込み対象はJRA公式のレース結果・通過順位・推定上り・レース全体ラップです。出馬表が公開されている開催では、父・母父・単勝オッズ・人気も取得します。各馬個別ラップ・調教・進路映像は別途取得が必要で、未取得の項目は未取得として扱います。</p>
       <p class="notice">現役馬台帳はJRA公式の2026年11月30日付登録馬名簿（美浦・栗東の1歳、2歳、3歳以上）をOCRで取り込み、登録・抹消情報と照合しています。OCRの誤読や未照合は要確認として残し、完全な現役馬名簿と確認できるまでは暫定表示を続けます。</p>
@@ -104,7 +91,7 @@
       <div class="section-title">JRA公式公開資料カタログ</div><div id="catalog-list" class="source-grid"><div class="empty-state">公式資料一覧を読み込んでいます。</div></div>
       <div id="sync-status" class="subtle" style="margin-top:10px">同期履歴を確認中</div>
     </section>
-    <footer><span>KEIBA EDGE / JRA Value Analytics</span><span>予測は不確実性を伴います。期待値は確定利益を保証しません。</span></footer>
+    <footer><span>KEIBA EDGE / JRA Value Analytics</span><span>表示する条件は、取得済みの実測データと照合根拠を確認できるものに限ります。</span></footer>
   </main>
 </body>
 </html>
