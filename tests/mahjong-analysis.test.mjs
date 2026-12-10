@@ -55,6 +55,29 @@ const lockedMiddleRun = analyzeYakuTargets(
 assert.ok(!lockedMiddleRun.some(x => x.name === "混全帯么九" || x.name === "純全帯么九" || x.name === "混老頭"),
   "a fixed middle chi must block Chanta/Junchan/Honroutou routes");
 
+const daisangen = ["5z","5z","5z","6z","6z","6z","7z","7z","7z","1m","9m","1p","9p"];
+assert.ok(analyzeYakuTargets(daisangen).some(x => x.name === "大三元"), "three dragon triplets should identify Daisangen");
+
+const shousangen = ["5z","5z","5z","6z","6z","6z","7z","7z","2m","3m","4m","5m","6m"];
+assert.ok(analyzeYakuTargets(shousangen).some(x => x.name === "小三元"), "two dragon triplets and the third dragon pair should identify Shousangen");
+
+const tsuuiisou = ["1z","1z","1z","2z","2z","2z","3z","3z","3z","4z","4z","4z","5z"];
+assert.ok(analyzeYakuTargets(tsuuiisou).some(x => x.name === "字一色"), "honor-only hand should identify Tsuuiisou");
+
+const chinroutou = ["1m","1m","1m","9m","9m","9m","1p","1p","1p","9p","9p","9p","1s"];
+assert.ok(analyzeYakuTargets(chinroutou).some(x => x.name === "清老頭"), "terminal-only suited hand should identify Chinroutou");
+
+const shousuushii = ["1z","1z","1z","2z","2z","2z","3z","3z","3z","4z","4z","5z","6z"];
+assert.ok(analyzeYakuTargets(shousuushii).some(x => x.name === "小四喜"), "three wind triplets and the fourth wind pair should identify Shousuushii");
+
+const threeKans = ["1m","1m","1m","1m","2p","2p","2p","2p","3s","3s","3s","3s","5m"];
+const kans = [
+  {type:"ankan",tiles:["1m","1m","1m","1m"]},
+  {type:"daiminkan",tiles:["2p","2p","2p","2p"]},
+  {type:"ankan",tiles:["3s","3s","3s","3s"]}
+];
+assert.ok(analyzeYakuTargets(["5m"],kans).some(x => x.name === "三槓子"), "three kans should identify Sankantsu");
+
 const regularTenpai = [
   "1m","2m","3m","4m","5m","6m","7p","8p","9p","2s","3s","4s","5z"
 ];
