@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import {
+  analyzeYakuTargets,
+  rankDiscardCandidates,
+  shantenOf
+} from "../mahjong-analysis.js";
+
+const chiitoi = [
+  "1m","1m","2m","2m","3m","3m",
+  "4p","4p","5p","5p","6s","6s","7s"
+];
+assert.equal(shantenOf(chiitoi, 0), 0, "seven-pairs 13-tile hand must be tenpai");
+const chiitoiTargets = analyzeYakuTargets(chiitoi);
+assert.ok(chiitoiTargets.some(x => x.name === "七対子"), "pair-heavy closed hand should show Chiitoitsu");
+assert.ok(!chiitoiTargets.some(x => x.name === "対々和"), "pairs without a triplet must not be labeled Toitoi");
+
+const toitoi = [
+  "1m","1m","1m","2p","2p","2p","3s","3s","3s",
+  "4z","4z","4z","5z"
+];
+const toitoiTargets = analyzeYakuTargets(toitoi);
+assert.ok(toitoiTargets.some(x => x.name === "対々和"), "four triplet-heavy groups should show Toitoi");
+
+const honitsu = [
+  "1m","2m","3m","4m","5m","6m","7m","8m","9m",
+  "1z","1z","2z","2z"
+];
+const honitsuTargets = analyzeYakuTargets(honitsu);
+assert.ok(honitsuTargets.some(x => x.name === "混一色"), "one suit plus honors should show Honitsu");
+assert.ok(!honitsuTargets.some(x => x.name === "清一色"), "Honitsu with honors must not be called Chinitsu");
+
+const tanyao = [
+  "2m","3m","4m","3m","4m","5m","4p","5p","6p",
+  "6s","7s","8s","2s"
+];
+assert.ok(analyzeYakuTargets(tanyao).some(x => x.name === "断么九"), "simple-only hand should show Tanyao");
+
+const regularTenpai = [
+  "1m","2m","3m","4m","5m","6m","7p","8p","9p","2s","3s","4s","5z"
+];
+assert.equal(shantenOf(regularTenpai, 0), 0, "four melds plus a single tile should be tenpai");
+
+const kokushi = ["1m","9m","1p","9p","1s","9s","1z","2z","3z","4z","5z","6z","7z"];
+assert.equal(shantenOf(kokushi, 0), 0, "13 unique kokushi terminals/honors should be tenpai");
+
+const candidates = [
+  {discard:"1m",sh:0,outs:10,goalValue:10,estimatedValue:1000},
+  {discard:"2m",sh:1,outs:5,goalValue:95,estimatedValue:40000},
+  {discard:"3m",sh:0,outs:3,goalValue:75,estimatedValue:18000}
+];
+assert.equal(rankDiscardCandidates(candidates,"tenpai")[0].discard,"1m","tenpai mode should favor lowest shanten and highest ukeire");
+assert.equal(rankDiscardCandidates(candidates,"value")[0].discard,"2m","value mode should favor high-value yaku potential");
+assert.equal(rankDiscardCandidates(candidates,"balanced")[0].discard,"3m","balanced mode should combine distance, ukeire and yaku potential");
+
+console.log("Mahjong analysis tests passed: shanten, Chiitoitsu/Toitoi separation, Honitsu/Chinitsu, Tanyao, Kokushi and all three strategies.");
