@@ -133,7 +133,7 @@ async function processBatch(db:any,runId:number,maxProfiles:number){
     const previousComplete=oldProfile.jra_career_history_complete===true;
     const careerComplete=previousComplete||(career.tableFound&&career.expectedStarts!==null&&career.availableRows===career.expectedStarts&&career.rows.length===career.availableRows);
     const historyScope=careerComplete?"full":historyMode==="full"?"full_attempt_incomplete":"recent5";
-    const storedRecordCount=historyMode==="full"?career.rows.length:Math.max(Number(oldProfile.jra_career_history_record_count||0),career.rows.length);
+    const storedRecordCount=Math.max(Number(oldProfile.jra_career_history_record_count||0),career.rows.length);
     if(career.rows.length){
       const careerWrite=await db.from("jra_horse_career_records").upsert(career.rows,{onConflict:"horse_id,race_key"});
       if(careerWrite.error)throw careerWrite.error;
