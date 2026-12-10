@@ -24,3 +24,15 @@ test("ordinary horse form remains available for all entries, with explicit five-
   assert.match(engine,/data-load-full-history/);
   assert.match(engine,/DB内全走を表示/);
 });
+
+test("race detail is evidence-first and does not request or render prediction or betting recommendations",()=>{
+  const start=app.indexOf("async function loadRace(key)");
+  const end=app.indexOf("function loadDailyMainPickPerformance",start);
+  const detail=app.slice(start,end);
+  assert.doesNotMatch(detail,/from\("recommendations"\)|from\("bet_recommendation_ledger"\)|from\("race_pace_scenarios"\)|from\("horse_route_assessments"\)|from\("live_top3_evaluations"\)/);
+  assert.doesNotMatch(detail,/リアルタイム3着以内評価ランキング|展開・ペース予測|ゴールデンルート適性|推奨買い目|期待値分析/);
+  assert.doesNotMatch(detail,/top3Res|top3Predictions|recsRes|ledgerRes|paces|routes/);
+  assert.match(detail,/公式出走表、過去走、調教、血統照合、ラップ、オッズ、確定結果/);
+  assert.match(engine,/data-load-full-history/);
+  assert.match(engine,/DB内全走を表示/);
+});
