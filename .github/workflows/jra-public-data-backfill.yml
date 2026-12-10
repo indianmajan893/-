@@ -32,7 +32,7 @@ jobs:
   # Re-scan only JRA result-day links for today and yesterday each hour.
   # This keeps the active meeting current without repeatedly crawling the full historical month.
   discover-current-days:
-    if: github.event.schedule == '0 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.task != 'import')
+    if: github.event.schedule == '0 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'import')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
