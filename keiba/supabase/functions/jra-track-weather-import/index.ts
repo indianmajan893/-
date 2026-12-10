@@ -86,12 +86,25 @@ function htmlDiagnostics(html:string,url:string){
   const images=$("img").toArray().map((img:any)=>({
     alt:$(img).attr("alt")||null,src:$(img).attr("src")||null,title:$(img).attr("title")||null
   })).filter((x:any)=>/クッション|含水|馬場|芝|ダート|cushion|moisture/i.test([x.alt,x.src,x.title].join(" "))).slice(0,60);
+  const scriptSources=$("script[src]").toArray().map((s:any)=>({
+    src:$(s).attr("src")||"",type:$(s).attr("type")||null
+  })).slice(0,100);
   const scriptSnippets=$("script").toArray().map((s:any)=>$(s).html()||"")
-    .filter((s:string)=>/クッション値|含水率|cushion|moisture|baba/i.test(s))
-    .slice(0,30).map((s:string)=>{
-      const matches=[...s.matchAll(/クッション値|含水率|cushion|moisture|baba/ig)].slice(0,5);
-      return matches.map((m:any)=>s.slice(Math.max(0,m.index-180),Math.min(s.length,m.index+360))).join("\n---\n").slice(0,1600);
+    .filter((s:string)=>/クッション値|含水率|cushion|moisture|baba|cushion_list|moist_list/i.test(s))
+    .slice(0,40).map((s:string)=>{
+      const matches=[...s.matchAll(/クッション値|含水率|cushion|moisture|baba|cushion_list|moist_list/ig)].slice(0,10);
+      return matches.map((m:any)=>s.slice(Math.max(0,m.index-260),Math.min(s.length,m.index+520))).join("\n---\n").slice(0,3600);
     });
+  const selectDetails=$("select").toArray().map((sel:any)=>({
+    html:$(sel).parent().parent().html()?.slice(0,2500)||"",
+    attrs:sel.attribs||{},
+    options:$(sel).find("option").toArray().map((o:any)=>({
+      value:$(o).attr("value")||null,text:normalizeJraText($(o).text())
+    })).slice(0,50)
+  }));
+  const dataAttrs=$("*").toArray().map((el:any)=>el.attribs||{}).filter((attrs:any)=>
+    Object.keys(attrs).some(k=>/data-(url|src|json|api|cushion|moist|date)/i.test(k)))
+    .slice(0,80);
   const externalScripts=$("script[src]").toArray().map((s:any)=>({
     src:$(s).attr("src")||null,type:$(s).attr("type")||null,async:$(s).attr("async")!==undefined,
     defer:$(s).attr("defer")!==undefined
