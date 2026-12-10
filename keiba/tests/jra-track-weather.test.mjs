@@ -123,3 +123,25 @@ test("JRA track condition status timestamp is kept separate from cushion/moistur
   assert.equal(unknown.timestamp,null);
   assert.equal(unknown.exactTime,false);
 });
+
+test("dynamic JRA cushion and moisture files are combined by exact course variant and measurement date",()=>{
+  const rows=combineJraDynamicMeasurements([
+    {parentId:"rcA",values:{time:"12月6日(日曜)7時00分",cushion:"10.1"}},
+    {parentId:"rcA",values:{time:"12月5日(土曜)7時00分",cushion:"9.9"}},
+    {parentId:"rcB",values:{time:"12月6日(日曜)7時00分",cushion:"7.8"}}
+  ],[
+    {parentId:"rcA",values:{time:"12月6日(日曜)6時00分",turf:"9.5 11.1",dirt:"3.1 3.6"}},
+    {parentId:"rcB",values:{time:"12月6日(日曜)5時30分",turf:"13.3 11.3",dirt:"11.2 12.6"}}
+  ],"2026-12-06");
+  assert.equal(rows.length,3);
+  const a=rows.find(x=>x.courseVariant==="A"&&x.date==="2026-12-06");
+  const b=rows.find(x=>x.courseVariant==="B"&&x.date==="2026-12-06");
+  assert.equal(a.cushionValue,10.1);
+  assert.equal(a.turfMoisture.finishLine,9.5);
+  assert.equal(a.turfMoisture.fourthCorner,11.1);
+  assert.equal(a.dirtMoisture.finishLine,3.1);
+  assert.equal(a.cushionMeasuredAt,"2026-12-05T22:00:00.000Z");
+  assert.equal(a.moistureMeasuredAt,"2026-12-05T21:00:00.000Z");
+  assert.equal(b.cushionValue,7.8);
+  assert.equal(b.turfMoisture.finishLine,13.3);
+});
