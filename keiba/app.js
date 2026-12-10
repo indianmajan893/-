@@ -387,7 +387,12 @@
   function sameDailyTrackCondition(sunday,saturday){
     const sg=dailyTrackGoing(sunday),tg=dailyTrackGoing(saturday);
     if(!sg||!tg||sg!==tg)return false;
-    const indicators=[["cushion_value","cushion_value_mean"],["moisture_4c_inside","moisture_4c"]];
+    const surface=sunday.surface||saturday.surface;
+    const indicators=surface==="turf"
+      ?[["cushion_value","cushion_value_mean"],["moisture_4c_inside","moisture_4c"]]
+      :surface==="dirt"
+        ?[["moisture_4c_inside","moisture_4c"]]
+        :[["cushion_value","cushion_value_mean"],["moisture_4c_inside","moisture_4c"]];
     for(const keys of indicators){
       const a=dailyTrackIndicator(sunday,keys),b=dailyTrackIndicator(saturday,keys);
       if(a===null||a===undefined||a===""||b===null||b===undefined||b==="")return false;
