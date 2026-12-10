@@ -17,10 +17,11 @@ test("track observations combine latest official measurements with weekly weathe
   assert.equal(snapshot.moistureFourthCorner,11.1);
   assert.equal(snapshot.rainfallMm,0);
   assert.equal(snapshot.sprinkling,"なし");
+  assert.equal(snapshot.weatherObservationKind,"observed");
 });
 
 test("Sunday includes Saturday turf evidence only when going, weather, sprinkling and measured values remain stable",()=>{
-  const saturday={course_variant:"A",surface:"turf",course_variant:"A",going:"良",weather:"晴",weatherObservationKind:"observed",rainfallMm:0,sprinkling:"なし",cushionValue:10.1,moistureFinishLine:9.5,moistureFourthCorner:11.1};
+  const saturday={course_variant:"A",surface:"turf",going:"良",weather:"晴",weatherObservationKind:"observed",rainfallMm:0,sprinkling:"なし",cushionValue:10.1,moistureFinishLine:9.5,moistureFourthCorner:11.1};
   const sunday={...saturday,cushionValue:10.4,moistureFinishLine:10.0,moistureFourthCorner:11.8};
   assert.equal(sameDailyTrackCondition(sunday,saturday),true);
   assert.equal(TRACK_STABILITY_LIMITS.cushionValue,0.5);
@@ -28,7 +29,7 @@ test("Sunday includes Saturday turf evidence only when going, weather, sprinklin
 });
 
 test("different going, rain, unknown measurements or larger changes block Saturday carry-over",()=>{
-  const saturday={surface:"turf",going:"良",weather:"晴",rainfallMm:0,sprinkling:"なし",cushionValue:10.1,moistureFinishLine:9.5,moistureFourthCorner:11.1};
+  const saturday={course_variant:"A",surface:"turf",going:"良",weather:"晴",weatherObservationKind:"observed",rainfallMm:0,sprinkling:"なし",cushionValue:10.1,moistureFinishLine:9.5,moistureFourthCorner:11.1};
   assert.equal(sameDailyTrackCondition({...saturday,going:"稍重"},saturday),false);
   assert.equal(sameDailyTrackCondition({...saturday,rainfallMm:0.1},saturday),false);
   assert.equal(sameDailyTrackCondition({...saturday,cushionValue:10.8},saturday),false);
@@ -37,7 +38,7 @@ test("different going, rain, unknown measurements or larger changes block Saturd
 });
 
 test("dirt conditions compare measured moisture and rainfall without turf cushion or sprinkling fields",()=>{
-  const saturday={course_variant:"B",surface:"dirt",course_variant:"B",going:"稍重",weather:"晴",weatherObservationKind:"observed",rainfallMm:0,moistureFinishLine:8.0,moistureFourthCorner:8.5};
+  const saturday={course_variant:"B",surface:"dirt",going:"稍重",weather:"晴",weatherObservationKind:"observed",rainfallMm:0,moistureFinishLine:8.0,moistureFourthCorner:8.5};
   const sunday={...saturday,moistureFinishLine:8.8,moistureFourthCorner:9.2};
   assert.equal(sameDailyTrackCondition(sunday,saturday),true);
   assert.equal(sameDailyTrackCondition({...sunday,rainfallMm:1.0},saturday),false);
@@ -54,7 +55,7 @@ test("official A/B/C course observations never merge and weekend carry-over requ
   assert.equal(map.get("2026-12-06|阪神|turf|A").cushionValue,10.1);
   assert.equal(map.get("2026-12-06|阪神|turf|B").cushionValue,7.8);
   const saturday={
-    course_variant:"A",surface:"turf",going:"良",weather:"晴",rainfallMm:0,
+    course_variant:"A",surface:"turf",going:"良",weather:"晴",weatherObservationKind:"observed",rainfallMm:0,
     sprinkling:"なし",cushionValue:10.0,moistureFinishLine:10,moistureFourthCorner:11
   };
   const sunday={...saturday,cushionValue:10.1};
