@@ -174,3 +174,10 @@ input:focus-visible, select:focus-visible {
 #daily-bias-matches .condition-match-card{grid-column:span 1}
 #daily-bias-matches details ul{padding-left:18px}
 #daily-bias-matches details li{margin:5px 0;line-height:1.6}
+
+.full-history-details{margin-top:7px;font-size:10px;color:#5e7065}
+.full-history-details summary{cursor:pointer;font-weight:750;color:#496052}
+.full-history-output{margin-top:8px;max-width:100%;overflow-x:auto}
+.full-history-output .bet-table{min-width:620px}
+.full-history-output .source-state{margin-bottom:7px}
+.full-history-output .ghost-btn{margin-top:8px}
