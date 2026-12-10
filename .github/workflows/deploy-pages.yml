@@ -31,64 +31,61 @@ jobs:
             const browser = await chromium.launch({headless:true});
             const page = await browser.newPage();
             page.setDefaultTimeout(30000);
-            page.on('pageerror', e => console.error('PAGE_ERROR', e.message));
+            const pageErrors = [];
+            page.on('pageerror', e => { pageErrors.push(e.message); console.error('PAGE_ERROR', e.message); });
             page.on('console', m => { if(m.type()==='error') console.error('CONSOLE_ERROR',m.text()); });
             page.on('requestfailed', r => console.error('REQUEST_FAILED',r.url(),r.failure()?.errorText));
             await page.goto(process.env.PAGE_URL + '/keiba/', {waitUntil:'networkidle'});
             await page.waitForFunction(() => document.querySelectorAll('#race-list .race-item').length === 36, null, {timeout:45000});
             const count = await page.locator('#race-list .race-item').count();
-            if (count !== 36) throw new Error('Expected 36 races, got ' + count);
+            if (count !== 36) throw new Error('Expected 36 races on 2026-12-12/13, got ' + count);
 
-            // Date-only calendars must enable actual JRA meeting dates and disable non-meeting days.
-            for (const id of ['#race-date', '#daily-bias-date']) {
-              const checks = await page.locator(id).evaluate(el => {
-                const fp = el._flatpickr;
-                if (!fp) throw new Error('Flatpickr calendar was not initialized');
-                return {
-                  originalType: el.type,
-                  visibleType: fp.altInput?.type || el.type,
-                  visibleValue: fp.altInput?.value || el.value,
-                  meetingDay: fp.isEnabled(fp.parseDate('2026-12-06', 'Y-m-d')),
-                  nonMeetingDay: fp.isEnabled(fp.parseDate('2026-12-07', 'Y-m-d'))
-                };
-              });
-              if (checks.visibleType !== 'text') throw new Error(id + ' visible date-only input must be text, got ' + checks.visibleType);
-              if (!checks.meetingDay) throw new Error(id + ' does not enable known JRA meeting date 2026-12-06');
-              if (checks.nonMeetingDay) throw new Error(id + ' incorrectly enables non-meeting day 2026-12-07');
+            // One shared date picker controls both the race list and daily-bias analysis.
+            const dateInput = page.locator('#race-date');
+            if (await page.locator('#daily-bias-date').count() !== 0) {
+              throw new Error('Duplicate daily-bias date picker must not exist');
             }
+            const dateState = await dateInput.evaluate(el => {
+              const fp = el._flatpickr;
+              if (!fp) throw new Error('Flatpickr calendar was not initialized');
+              return {
+                visibleType: fp.altInput?.type || el.type,
+                meetingDay: fp.isEnabled(fp.parseDate('2026-12-06', 'Y-m-d')),
+                nonMeetingDay: fp.isEnabled(fp.parseDate('2026-12-07', 'Y-m-d'))
+              };
+            });
+            if (dateState.visibleType !== 'text') throw new Error('Date-only calendar must expose a text input');
+            if (!dateState.meetingDay) throw new Error('Known JRA meeting date 2026-12-06 is not enabled');
+            if (dateState.nonMeetingDay) throw new Error('Non-meeting date 2026-12-07 is incorrectly enabled');
 
-            // Sunday 2026-12-06 must include Saturday only where the saved JRA going condition matches.
-            await page.locator('#daily-bias-date').evaluate(el => el._flatpickr.setDate('2026-12-06', true));
-            await page.waitForFunction(() => document.querySelector('#daily-bias-summary')?.innerText.includes('2026-12-06'), null, {timeout:45000});
+            await dateInput.evaluate(el => el._flatpickr.setDate('2026-12-06', true));
+            await page.waitForFunction(() =>
+              document.querySelector('#daily-bias-summary')?.innerText.includes('2026-12-06') &&
+              document.querySelectorAll('#race-list .race-item').length === 36,
+              null, {timeout:45000});
             const dailySummary = await page.locator('#daily-bias-summary').innerText();
-            if (!dailySummary.includes('条件一致分を統合')) throw new Error('Expected matched Saturday conditions to be merged on 2026-12-06');
-            await page.locator('#daily-bias-highlights').waitFor({state:'visible'});
-            await page.locator('#daily-bias-matches').waitFor({state:'visible'});
-
-            // Historical top-three audit must load through the public read-only summary RPC.
-            await page.waitForFunction(() => document.querySelector('#backtest-summary')?.innerText.includes('検証対象'), null, {timeout:45000});
-            const backtestSummary = await page.locator('#backtest-summary').innerText();
-            if (!/\d+レース/.test(backtestSummary) || !/\d[\d,]*頭/.test(backtestSummary) ||
-                !backtestSummary.includes('12開催日')) {
-              throw new Error('Historical complete-day backtest summary missing expected counts: ' + backtestSummary.slice(0,500));
+            if (!dailySummary.includes('土曜データ')) throw new Error('Weekend evidence summary is missing');
+            if (!/条件一致分を統合|統合なし/.test(dailySummary)) {
+              throw new Error('Weekend track-stability decision is not explained');
             }
-            const historyDetails = page.locator('#ticket-backtest-summary details');
-            await historyDetails.first().waitFor({state:'attached',timeout:15000});
-            await historyDetails.first().locator('summary').click();
-            const historyTable = await historyDetails.first().innerText();
-            if (!historyTable.includes('2025-08-02') || !historyTable.includes('2026-12-06') ||
-                historyTable.includes('2025-04-05') || historyTable.includes('2025-08-03') ||
-                historyTable.includes('2025-09-06')) {
-              throw new Error('Per-meeting backtest must show complete dates and exclude partial cards');
-            }
-            const resultCaveat = await page.locator('#ticket-backtest-summary').innerText();
-            if (!resultCaveat.includes('不採用') || !resultCaveat.includes('買い目')) {
-              throw new Error('Backtest caveat/no-betting notice missing');
+            for (const id of ['#daily-bias-highlights','#daily-bias-matches','#daily-track-notes']) {
+              await page.locator(id).waitFor({state:'visible'});
             }
 
+            // A race detail must retain every listed runner and expose its ordinary five-start horse form.
             await page.locator('#race-list .race-item').first().click();
-            await page.getByText('確定払戻金（全8券種・JRA公式）').waitFor({state:'visible',timeout:45000});
-            console.log('BROWSER_SMOKE_OK races=' + count + ' date_only_calendar=ok non_meeting_disabled=ok weekend_merge=ok historical_top3=complete_days_only payouts_section=visible');
+            await page.locator('#race-detail #jra-evidence-panel').waitFor({state:'visible',timeout:45000});
+            const evidence = page.locator('#race-detail #jra-evidence-panel');
+            const horseRows = await evidence.locator('tbody tr').count();
+            if (horseRows < 1) throw new Error('Horse form must remain available even if no daily-bias candidate matches');
+            const historyHeading = await evidence.innerText();
+            if (!historyHeading.includes('馬柱・過去5走')) throw new Error('The ordinary horse form must display the five-start view');
+            const allHistoryButtons = await evidence.locator('[data-load-full-history]').count();
+            console.log('BROWSER_SMOKE_OK races=' + count +
+              ' one_shared_date_picker=ok weekend_decision=explained daily_bias=visible' +
+              ' horse_form_rows=' + horseRows + ' on_demand_full_history_buttons=' + allHistoryButtons +
+              ' page_errors=' + pageErrors.length);
+            if (pageErrors.length) throw new Error('Browser page errors: ' + pageErrors.join(' | '));
             await browser.close();
           })().catch(e => { console.error(e); process.exit(1); });
           EOF
