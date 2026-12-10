@@ -66,5 +66,5 @@
       '<p class="subtle">頭数補正評価＝(出走頭数−着順＋1)÷出走頭数。730日半減期の指数減衰平均。条件別3着内率は標本数とともに表示し、少数標本を適性確定に使いません。相手関係・時計補正・ラップ・馬場・調教・展開は個別の根拠として別途照合が必要です。</p>';
     root.insertBefore(panel,root.firstChild);
   }
-  window.JRAAnalysisEngine={mount,summarize};
+  globalThis.JRAAnalysisEngine={mount,summarize};
 })();
