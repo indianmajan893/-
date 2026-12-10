@@ -29,7 +29,7 @@
       historyTruncated:rows.length>=5000
     };
   }
-  function mount({race, entries, history, error, onLoadAllHistory}) {
+  function mount({race, entries, history, error, onLoadAllHistory, onRequestFullHistory}) {
     const root=document.getElementById("race-detail");
     if(!root)return;
     const old=root.querySelector("#jra-evidence-panel"); if(old)old.remove();
@@ -82,8 +82,23 @@
               const time=h.finish_time_ms?((Number(h.finish_time_ms)/1000).toFixed(1)+"秒"):"—";
               return '<tr><td>'+esc(h.race_date)+'</td><td>'+esc(h.venue_name)+'</td><td>'+surface+' '+esc(h.distance_m||"—")+'m</td><td>'+esc(h.going||"—")+'</td><td>'+esc(h.finish_position??"—")+'着</td><td>'+time+'</td><td>'+(h.final_3f_ms?(Number(h.final_3f_ms)/1000).toFixed(1)+"秒":"—")+'</td></tr>';
             }).join("");
-            output.innerHTML='<p class="source-state">'+esc(status)+' · '+records.length+'走'+(result.expectedStarts!=null?' / 公式出走回数 '+esc(result.expectedStarts)+'回':'')+'</p>'+(records.length?'<div style="overflow:auto"><table class="bet-table"><thead><tr><th>日付</th><th>競馬場</th><th>条件</th><th>馬場</th><th>着順</th><th>時計</th><th>上がり3F</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>':'<p class="subtle">取得済み履歴はありません。</p>');
+            output.innerHTML='<p class="source-state">'+esc(status)+' · '+records.length+'走'+(result.expectedStarts!=null?' / 公式出走回数 '+esc(result.expectedStarts)+'回':'')+'</p>'+(records.length?'<div style="overflow:auto"><table class="bet-table"><thead><tr><th>日付</th><th>競馬場</th><th>条件</th><th>馬場</th><th>着順</th><th>時計</th><th>上がり3F</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>':'<p class="subtle">取得済み履歴はありません。</p>')+(!result.complete&&typeof onRequestFullHistory==="function"?'<button type="button" class="ghost-btn" data-request-full-history>JRA公式から不足分を追加取得</button>':'');
             details.open=true;button.textContent="再取得";
+            const requestButton=output.querySelector("[data-request-full-history]");
+            if(requestButton)requestButton.addEventListener("click",async()=>{
+              requestButton.disabled=true;requestButton.textContent="依頼中…";
+              try{
+                const response=await onRequestFullHistory(horseId);
+                const message=response.status==="already_complete"?"JRA公式全走履歴は取得済みです。":
+                  response.status==="already_queued"?"すでに全走履歴の取得待ちです。":
+                  "JRA公式全走履歴の追加取得を依頼しました。通常の低頻度取込キューで処理します。";
+                requestButton.textContent="取得依頼済み";
+                requestButton.insertAdjacentHTML("afterend",'<p class="source-state">'+esc(message)+'</p>');
+              }catch(e){
+                requestButton.disabled=false;requestButton.textContent="再試行";
+                requestButton.insertAdjacentHTML("afterend",'<p class="notice">'+esc(e?.message||String(e))+'</p>');
+              }
+            });
 
           }catch(e){output.innerHTML='<p class="notice">全走履歴の取得に失敗しました：'+esc(e?.message||String(e))+'</p>';details.open=true;button.textContent="再試行";}
           finally{button.disabled=false;}
