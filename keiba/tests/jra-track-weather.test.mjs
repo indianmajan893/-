@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseJraTrackPage,normalizeJraText} from "../supabase/functions/jra-track-weather-import/jra-track-weather-parser.js";
+import {parseJraTrackPage,normalizeJraText,parseJraMeasurementDateTime,parseJraMeasurementRecords,parseJraTrackConditionTimestamp} from "../supabase/functions/jra-track-weather-import/jra-track-weather-parser.js";
 
 const fixture={
   url:"https://www.jra.go.jp/keiba/baba/index.html",
@@ -64,4 +64,62 @@ test("a cushion chart without a labelled reading is not guessed from reference s
 
 test("JRA text normalization preserves distinct Japanese field labels",()=>{
   assert.equal(normalizeJraText("  ゴール前　	 4コーナー \n 13.0 "), "ゴール前 4コーナー 13.0");
+});
+
+test("JRA dynamic measurement labels preserve exact Japanese local measurement date and time",()=>{
+  const sunday=parseJraMeasurementDateTime("12月6日（日曜）7時00分","2026-12-06");
+  assert.equal(sunday.date,"2026-12-06");
+  assert.equal(sunday.time,"07:00");
+  assert.equal(sunday.timestamp,"2026-12-05T22:00:00.000Z");
+  const saturday=parseJraMeasurementDateTime("12月5日（土曜）5時30分","2026-12-06");
+  assert.equal(saturday.date,"2026-12-05");
+  assert.equal(saturday.time,"05:30");
+  assert.equal(saturday.timestamp,"2026-12-04T20:30:00.000Z");
+});
+
+test("JRA dynamic fragments create one timestamped cushion row and separate turf/dirt moisture rows",()=>{
+  const parsed=parseJraMeasurementRecords({
+    courseCode:"B",venue:"阪神",meetingDate:"2026-12-06",
+    cushionSourceUrl:"https://www.jra.go.jp/keiba/baba/_data_cushion.html",
+    moistureSourceUrl:"https://www.jra.go.jp/keiba/baba/_data_moist.html",
+    cushionUnits:[{timeLabel:"12月6日（日曜）7時00分",value:"7.8"}],
+    moistureUnits:[{
+      timeLabel:"12月6日（日曜）5時30分",
+      turf:{finishLine:"13.3",fourthCorner:"11.3",finishLineCondition:"wet",fourthCornerCondition:"wet"},
+      dirt:{finishLine:"11.2",fourthCorner:"12.6",finishLineCondition:"soft",fourthCornerCondition:"soft"},
+      note:"注記：測定時刻までの当日雨量は2.0ミリメートルでした"
+    }]
+  });
+  assert.deepEqual(parsed.errors,[]);
+  assert.equal(parsed.records.length,3);
+  const cushion=parsed.records.find(x=>x.recordType==="cushion_measurement");
+  assert.equal(cushion.courseCode,"B");
+  assert.equal(cushion.surface,"turf");
+  assert.equal(cushion.cushionValue,7.8);
+  assert.equal(cushion.time,"07:00");
+  const turf=parsed.records.find(x=>x.recordType==="moisture_measurement"&&x.surface==="turf");
+  assert.equal(turf.moistureFinishLine,13.3);
+  assert.equal(turf.moistureFourthCorner,11.3);
+  assert.equal(turf.finishLineCondition,"wet");
+  const dirt=parsed.records.find(x=>x.recordType==="moisture_measurement"&&x.surface==="dirt");
+  assert.equal(dirt.moistureFinishLine,11.2);
+  assert.equal(dirt.moistureFourthCorner,12.6);
+  assert.match(dirt.note,/2.0ミリメートル/);
+});
+
+test("JRA measurement group selection refuses unknown course codes instead of guessing",()=>{
+  const parsed=parseJraMeasurementRecords({courseCode:"",venue:"中山",meetingDate:"2026-12-06",cushionUnits:[]});
+  assert.equal(parsed.records.length,0);
+  assert.match(parsed.errors[0],/not guessed/);
+});
+
+test("JRA track condition status timestamp is kept separate from cushion/moisture timestamps",()=>{
+  const parsed=parseJraTrackConditionTimestamp("馬場状態（12月4日（金曜）正午現在） 天候：晴 芝 良 ダート 重","2026-12-06");
+  assert.equal(parsed.date,"2026-12-04");
+  assert.equal(parsed.timestamp,"2026-12-04T03:00:00.000Z");
+  assert.equal(parsed.exactTime,true);
+  const unknown=parseJraTrackConditionTimestamp("馬場状態（12月4日（金曜）午前現在）","2026-12-06");
+  assert.equal(unknown.date,"2026-12-04");
+  assert.equal(unknown.timestamp,null);
+  assert.equal(unknown.exactTime,false);
 });
