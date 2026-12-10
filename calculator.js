@@ -28,16 +28,12 @@ const yakuNames = {
  "tenhou":"天和","chiihou":"地和","round-wind":"場風牌","seat-wind":"自風牌","haku":"白","hatsu":"發","chun":"中"
 };
 const tileFace = code => {
- const rank=Number(code[0]),s=code[1];
- const kanji=["","一","二","三","四","五","六","七","八","九"];
- if(s==="z"){
-  const honor=suits[3].names[rank-1];
-  if(rank===5) return `<span class="honor-glyph dragon-white"><i></i></span>`;
-  return `<span class="honor-glyph ${rank<=4?"wind":rank===6?"dragon-green":"dragon-red"}">${honor}</span>`;
- }
- const n=rank===0?5:rank;
- const suitMark=({m:"萬",p:"筒",s:"索"})[s];
- return `<span class="suit-kanji-face ${s==="m"?"manzu-face":s==="p"?"pinzu-face":"souzu-face"}"><b>${kanji[n]}</b><i>${suitMark}</i></span>`;
+ const rank=Number(code[0])||5,s=code[1];
+ const positions=s==="z"
+  ?({1:[0,0],2:[1,0],3:[2,0],4:[3,0],5:[4,0],6:[5,0],7:[6,0]})[rank]
+  :({m:[rank-1,1],s:[rank-1,2],p:[rank-1,3]})[s];
+ if(!positions)return '<span class="tile-art tile-art-fallback">?</span>';
+ return `<span class="tile-art" style="--tile-col:${positions[0]};--tile-row:${positions[1]}" aria-hidden="true"></span>`;
 };
 const tileName = code => {
  const rank=Number(code[0]),s=code[1];
