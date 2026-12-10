@@ -67,7 +67,7 @@ test("unknown, ALL or missing course codes cannot be treated as the same JRA off
   const sample={surface:"turf",course_variant:"A",going:"良",weather:"晴",weatherObservationKind:"observed",rainfallMm:0,sprinkling:"なし",cushionValue:10,moistureFinishLine:9,moistureFourthCorner:10};
   assert.equal(sameDailyTrackCondition({...sample,course_variant:"ALL"},{...sample,course_variant:"ALL"}),false);
   assert.equal(sameDailyTrackCondition({...sample,course_variant:"UNKNOWN"},{...sample,course_variant:"UNKNOWN"}),false);
-  assert.equal(sameDailyTrackCondition(sample,{...sample,course_variant:"A"}),false);
+  assert.equal(sameDailyTrackCondition(sample,{...sample,course_variant:""}),false);
 });
 
 test("weekly forecasts are displayed as forecasts but never justify Saturday carry-over",()=>{
