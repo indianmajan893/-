@@ -28,7 +28,7 @@ const yakuNames = {
  "tenhou":"天和","chiihou":"地和","round-wind":"場風牌","seat-wind":"自風牌","haku":"白","hatsu":"發","chun":"中"
 };
 const tileFace = code => {
- const rank=Number(code[0])||5,s=code[1];
+ const rank=Number(code[0]),s=code[1];
  let col,row;
  if(s==="z"){
   if(rank<1||rank>7)return '<span class="tile-art tile-art-fallback">?</span>';
