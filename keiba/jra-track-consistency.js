@@ -21,7 +21,7 @@
       const key = [date, venue, surface, variant].join("|");
       if (!map.has(key)) map.set(key, {
         race_date: date, venue_name: venue, surface, course_variant: variant,
-        going: null, weather: null, rainfallMm: null, sprinkling: null,
+        going: null, weather: null, weatherObservationKind: null, rainfallMm: null, sprinkling: null,
         cushionValue: null, cushionMeasuredAt: null,
         moistureFinishLine: null, moistureFourthCorner: null, moistureMeasuredAt: null,
         measurementNotes: [], sourceUrl: null, sourceIds: []
@@ -41,6 +41,7 @@
       if (!snapshot.sourceUrl && row.source_url) snapshot.sourceUrl = row.source_url;
       if (row.going && !snapshot.going) snapshot.going = row.going;
       if (row.weather_condition && !snapshot.weather) snapshot.weather = row.weather_condition;
+      if (isWeather && !snapshot.weatherObservationKind) snapshot.weatherObservationKind = recordType;
       if (row.rainfall_mm !== null && row.rainfall_mm !== undefined && snapshot.rainfallMm === null)
         snapshot.rainfallMm = numberOrNull(row.rainfall_mm);
       if (row.sprinkling_status !== null && row.sprinkling_status !== undefined && snapshot.sprinkling === null)
@@ -98,6 +99,7 @@
   function sameDailyTrackCondition(sunday, saturday) {
     const sundayGoing = dailyTrackGoing(sunday), saturdayGoing = dailyTrackGoing(saturday);
     if (!sunday.course_variant || !["A", "B", "C"].includes(sunday.course_variant) || sunday.course_variant !== saturday.course_variant) return false;
+    if (sunday.weatherObservationKind !== "observed" || saturday.weatherObservationKind !== "observed") return false;
     if (!sundayGoing || !saturdayGoing || sundayGoing !== saturdayGoing) return false;
     const weather = [sunday.weather, saturday.weather].filter(Boolean).join(" ");
     if (/雨|雪/.test(weather)) return false;
