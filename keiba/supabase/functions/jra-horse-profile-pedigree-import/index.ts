@@ -9,12 +9,12 @@ async function authorized(req:Request){const token=(req.headers.get("authorizati
 
 const BASE="https://www.jra.go.jp";
 const CORS={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Content-Type":"application/json; charset=utf-8"};
-const VERSION="jra-horse-profile-pedigree-1.6.0-five-start-default-full-history-on-demand";
+const VERSION="jra-horse-profile-pedigree-1.7.0-full-career-history";
 const UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
 const norm=(s:string)=>s.normalize("NFKC").replace(/[　\t\r\n]+/g," ").replace(/\s+/g," ").trim();
 const parseProfileTime=(s:string)=>{const m=s.match(/^(?:(\d+):)?(\d{1,2})\.(\d)$/);return m?(Number(m[1]||0)*60+Number(m[2]))*1000+Number(m[3])*100:null;};
 const parseProfileInt=(s:string)=>{const m=s.replace(/,/g,"").match(/-?\d+/);return m?Number(m[0]):null;};
-function parseOfficialCareerRows($:any,profileUrl:string,horseId:string,birthYear:number|null,capturedAt:string,historyMode:"recent5"|"full"){
+function parseOfficialCareerRows($:any,profileUrl:string,horseId:string,birthYear:number|null,capturedAt:string){
  const historyTable=$("table").toArray().find((t:any)=>{const h=$(t).find("tr").first().find("th,td").map((_:any,x:any)=>norm($(x).text())).get();return h.includes("年月日")&&h.includes("レース名")&&h.includes("着順")&&h.includes("タイム");});
  const rows:any[]=[];
  if(!historyTable)return {rows,availableRows:0,expectedStarts:null,tableFound:false};
@@ -41,8 +41,7 @@ function parseOfficialCareerRows($:any,profileUrl:string,horseId:string,birthYea
  let expectedStarts:number|null=null;
  if(statsTable){const h=$(statsTable).find("tr").first().find("th,td").map((_:any,x:any)=>norm($(x).text())).get(),ix=h.indexOf("出走回数"),v=$(statsTable).find("tr").eq(1).find("th,td").eq(ix).text();expectedStarts=parseProfileInt(norm(v));}
  const availableRows=rows.length;
- const storedRows=historyMode==="full"?rows:rows.slice(0,5);
- return {rows:storedRows,availableRows,expectedStarts,tableFound:true};
+ return {rows,availableRows,expectedStarts,tableFound:true};
 }
 
 const json=(x:any,status=200)=>new Response(JSON.stringify(x),{status,headers:CORS});
@@ -128,12 +127,10 @@ async function processBatch(db:any,runId:number,maxProfiles:number){
     pages++;
     if(!response.ok)throw new Error("JRA profile HTTP "+response.status);
     const html=new TextDecoder("shift_jis").decode(await response.arrayBuffer()),$=load(html),body=norm($("body").text());
-    const historyMode: "recent5"|"full" = payload.history_mode==="full"?"full":"recent5";
-    const career=parseOfficialCareerRows($,url,horseId,master.data.birth_year??null,capturedAt,historyMode);
+    const career=parseOfficialCareerRows($,url,horseId,master.data.birth_year??null,capturedAt);
     const previousComplete=oldProfile.jra_career_history_complete===true;
     const careerComplete=previousComplete||(career.tableFound&&career.expectedStarts!==null&&career.availableRows===career.expectedStarts&&career.rows.length===career.availableRows);
-    const historyScope=careerComplete?"full":historyMode==="full"?"full_attempt_incomplete":"recent5";
-    const storedRecordCount=Math.max(Number(oldProfile.jra_career_history_record_count||0),career.rows.length);
+    const historyScope=careerComplete?"full":"full_attempt_incomplete";
     if(career.rows.length){
       const careerWrite=await db.from("jra_horse_career_records").upsert(career.rows,{onConflict:"horse_id,race_key"});
       if(careerWrite.error)throw careerWrite.error;
@@ -141,6 +138,9 @@ async function processBatch(db:any,runId:number,maxProfiles:number){
       const identityUpdate=await db.rpc("mark_jra_horse_history_identity",{p_horse_id:horseId,p_cname:cname,p_profile_url:url,p_race_keys:careerRaceKeys,p_captured_at:capturedAt});
       if(identityUpdate.error)throw identityUpdate.error;
     }
+    const historyCount=await db.from("jra_horse_career_records").select("race_key",{count:"exact",head:true}).eq("horse_id",horseId);
+    if(historyCount.error)throw historyCount.error;
+    const storedRecordCount=Number(historyCount.count??career.rows.length);
     const careerProfile={...oldProfile,official_horse_profile_cname:cname,horse_id_identity_verified:true,
       jra_career_history_complete:careerComplete,jra_career_history_scope:historyScope,
       jra_career_history_record_count:storedRecordCount,jra_career_history_page_record_count:career.availableRows,
@@ -181,7 +181,7 @@ async function processBatch(db:any,runId:number,maxProfiles:number){
     if(entryUpdate.error)throw entryUpdate.error;
     const featuredUpdate=await db.from("jra_featured_horse_notes").update({sire_name:sire,dam_name:dam,damsire_name:damsire,pedigree_verified:true,horse_id_identity_verified:true}).eq("horse_id",horseId);
     if(featuredUpdate.error)throw featuredUpdate.error;
-    await db.from("source_records").update({parse_status:"parsed",error_message:null,captured_at:capturedAt,payload:{...payload,sire_name:sire,dam_name:dam,damsire_name:damsire,horse_id_identity_verified:true,pedigree_verified:true,verified_rows:raceUpdates.length,career_history:{table_found:career.tableFound,scope:historyScope,stored_records:career.rows.length,available_on_profile_page:career.availableRows,expected_starts:career.expectedStarts,complete:careerComplete},career_history_probe:{heading_found:historyHeading>=0,section_text:historySection.slice(0,5000),tables:profileTables,links:historyLinks},attempts,parser:VERSION}}).eq("id",item.id);
+    await db.from("source_records").update({parse_status:"parsed",error_message:null,captured_at:capturedAt,payload:{...payload,sire_name:sire,dam_name:dam,damsire_name:damsire,horse_id_identity_verified:true,pedigree_verified:true,verified_rows:raceUpdates.length,career_history:{table_found:career.tableFound,scope:historyScope,stored_records:storedRecordCount,rows_on_profile_page:career.rows.length,expected_starts:career.expectedStarts,complete:careerComplete},career_history_probe:{heading_found:historyHeading>=0,section_text:historySection.slice(0,5000),tables:profileTables,links:historyLinks},attempts,parser:VERSION}}).eq("id",item.id);
     verifiedProfiles++;reports.push({cname,horse_id:horseId,status:"verified",sire,dam,damsire,rows_updated:raceUpdates.length,career_records:career.rows.length,career_expected:career.expectedStarts,career_complete:careerComplete});
    }catch(e){
     const message=(()=>{try{return JSON.stringify(e,Object.getOwnPropertyNames(e)).slice(0,800);}catch{return String(e).slice(0,800);}})(),status=attempts>=3?"unavailable":"failed";
