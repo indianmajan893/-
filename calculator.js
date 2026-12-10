@@ -355,7 +355,7 @@ function estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks){
  return {han,fu:h.fu,limit:h.limit,payments,total:payments.reduce((sum,p)=>sum+p.amount,0)+sticks};
 }
 function waitShapeTypes(tiles,wait,openCount){
- const counts=Array(34).fill(0);tiles.forEach(t=>counts[tileIndex(t)]++);const wi=tileIndex(wait),found=new Set(),need=4-openCount;
+ const counts=Array(34).fill(0);tiles.forEach(t=>counts[tileIndex(t)]++);const wi=tileIndex(wait);counts[wi]++;const found=new Set(),need=4-openCount;
  function groups(left,melds,usedWait,shape){
   if(melds===need){if(left.every(n=>n===0)&&usedWait)found.add(shape);return;}
   const i=left.findIndex(n=>n>0);if(i<0)return;
