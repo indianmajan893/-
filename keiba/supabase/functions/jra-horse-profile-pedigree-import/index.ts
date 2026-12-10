@@ -7,6 +7,8 @@ const jwks=createRemoteJWKSet(new URL("https://token.actions.githubusercontent.c
 async function authorized(req:Request){const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");if(!token)return false;try{const {payload}=await jwtVerify(token,jwks,{issuer:"https://token.actions.githubusercontent.com",audience:"jra-keiba-profile"});const workflowRef=String(payload.workflow_ref||"");const allowedWorkflow=workflowRef.endsWith("/.github/workflows/jra-horse-profile-pedigree-import.yml@refs/heads/main")||workflowRef.endsWith("/.github/workflows/jra-data-orchestrator.yml@refs/heads/main");return payload.repository==="indianmajan893/-"&&payload.ref==="refs/heads/main"&&allowedWorkflow&&["push","schedule","workflow_dispatch"].includes(String(payload.event_name||""));}catch{return false;}}
 
 
+declare const EdgeRuntime:{waitUntil(promise:Promise<unknown>):void};
+
 const BASE="https://www.jra.go.jp";
 const CORS={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Content-Type":"application/json; charset=utf-8"};
 const VERSION="jra-horse-profile-pedigree-1.9.0-five-start-default-full-on-request";
@@ -62,7 +64,7 @@ async function processBatch(db:any,runId:number,maxProfiles:number){
   const upcoming=await db.from("races").select("race_key,start_at").in("status",["scheduled","open","closed"]).gt("start_at",now.toISOString()).lte("start_at",upper).order("start_at",{ascending:true}).limit(100);
   if(upcoming.error)throw upcoming.error;
   const upcomingKeys=(upcoming.data||[]).map((x:any)=>x.race_key);
-  const raceTimeByKey=new Map((upcoming.data||[]).map((x:any)=>[x.race_key,String(x.start_at)]));
+  const raceTimeByKey=new Map<string,string>((upcoming.data||[]).map((x:any)=>[String(x.race_key),String(x.start_at)] as [string,string]));
   const upcomingEntries:any[]=[];
   if(upcomingKeys.length){
    for(let offset=0;offset<5000;offset+=1000){
@@ -118,8 +120,8 @@ async function processBatch(db:any,runId:number,maxProfiles:number){
     }
     const related=await db.from("race_horse_results").select("race_key,horse_number,raw_payload").eq("horse_id",horseId).limit(500);
     if(related.error)throw related.error;
-    const relatedCnames=[...new Set((related.data||[]).map((r:any)=>r.raw_payload?.official_horse_profile_cname).filter(Boolean))];
-    if(relatedCnames.some((x:string)=>x!==cname)){
+    const relatedCnames:string[]=[...new Set<string>((related.data||[]).map((r:any)=>r.raw_payload?.official_horse_profile_cname).filter((x:any):x is string=>typeof x==="string"&&x.length>0))];
+    if(relatedCnames.some(x=>x!==cname)){
      conflicts++;
      await db.from("source_records").update({parse_status:"identity_conflict",error_message:"One horse_id is linked to multiple official JRA profile CNAMEs.",captured_at:capturedAt,payload:{...payload,conflicting_profile_cnames:relatedCnames,attempts,parser:VERSION}}).eq("id",item.id);
      reports.push({cname,horse_id:horseId,status:"identity_conflict"});continue;
