@@ -76,6 +76,7 @@ test("all four independent criteria produce the top ★ rank; bloodline still co
   assert.equal(result.length,1);
   assert.equal(result[0].count,4);
   assert.equal(result[0].rank,"★");
+  assert.equal(result[0].details.find(x=>x.criterion==="脚質").styleEvidenceCount,2);
 });
 
 test("two independent positive criteria produce 〇",()=>{
