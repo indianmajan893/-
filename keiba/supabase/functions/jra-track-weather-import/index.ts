@@ -432,7 +432,7 @@ async function processBatch(db:any,runId:number){
     const status=failures.length?(rowsWritten?"partial":"failed"):"success";
     const audit=await db.from("source_sync_runs").update({
       finished_at:capturedNow(),status,pages_scanned:pagesScanned,links_discovered:rowsWritten,
-      error_message:failures.length?failures.join("\\n").slice(0,4000):null
+      error_message:failures.length?failures.join(" / ").slice(0,4000):null
     }).eq("id",runId);
     if(audit.error)console.error(JSON.stringify({event:"jra_track_audit_update_failed",runId,error:errorSummary(audit.error)}));
     const result={status,run_id:runId,pages_scanned:pagesScanned,rows_prepared:rowsPrepared,
