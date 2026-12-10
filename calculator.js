@@ -241,6 +241,7 @@ function updatePlayerOptions(){
  if(three&&Number(seat.value)>2)seat.value="0";
  if(three&&Number(dealerPosition.value)>2)dealerPosition.value="0";
  const selfWind=selectedSeatWind();
+ $("seatWindStatus").textContent=`自風：${WIND_NAMES[selfWind]}（親の席から自動判定）`;
  updateOpponentOptions($("from"),selfWind,three);
  updateOpponentOptions($("meldFrom"),selfWind,three);
  $("fromWrap").hidden=$("winType").value==="tsumo";
