@@ -1,0 +1,308 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { load } from "npm:cheerio@1.0.0";
+import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
+import { parseJraTrackPage, normalizeJraText } from "../../../jra-track-weather-parser.js";
+
+declare const EdgeRuntime:{waitUntil(promise:Promise<unknown>):void};
+const BASE="https://www.jra.go.jp";
+const ROOT=BASE+"/keiba/baba/";
+const VERSION="jra-track-weather-1.0.0-official-page-observer";
+const CORS={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Content-Type":"application/json; charset=utf-8"};
+const UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
+const VENUE_RE=/(札幌|函館|福島|新潟|東京|中山|中京|京都|阪神|小倉)競馬場/;
+const jwks=createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
+const json=(x:any,status=200)=>new Response(JSON.stringify(x),{status,headers:CORS});
+const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
+const capturedNow=()=>new Date().toISOString();
+function cellText($:any,cell:any){
+  const text=normalizeJraText($(cell).text());
+  if(text)return text;
+  return normalizeJraText($(cell).find("img").map((_:any,img:any)=>$(img).attr("alt")||$(img).attr("title")||"").get().join(" "));
+}
+async function fetchJraPage(url:string,referer=ROOT){
+  const parsed=new URL(url);
+  if(parsed.hostname!=="www.jra.go.jp"||!parsed.pathname.startsWith("/keiba/baba/"))throw new Error("Blocked non-JRA track URL: "+url);
+  const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{"User-Agent":UA,"Accept":"text/html,application/xhtml+xml","Accept-Language":"ja-JP,ja;q=0.9","Referer":referer}});
+  if(!response.ok)throw new Error("JRA track page HTTP "+response.status+" for "+url);
+  const html=new TextDecoder("shift_jis").decode(await response.arrayBuffer());
+  return {html,url:response.url||url};
+}
+async function discoverTrackPages(){
+  const rootPage=await fetchJraPage(ROOT,BASE+"/");
+  const $=load(rootPage.html);
+  const urls=new Set<string>();
+  urls.add(rootPage.url);
+  $("a[href]").each((_:number,a:any)=>{
+    const href=$(a).attr("href")||"";
+    try{
+      const u=new URL(href,rootPage.url);
+      if(u.hostname==="www.jra.go.jp"&&/^\/keiba\/baba\/index(?:\d+)?\.html$/.test(u.pathname))
+        urls.add(u.toString());
+    }catch{}
+  });
+  return [...urls].slice(0,10);
+}
+function htmlDiagnostics(html:string,url:string){
+  const $=load(html);
+  const bodyText=normalizeJraText($("body").text());
+  const title=normalizeJraText($("title").text());
+  const tables=$("table").toArray().map((table:any)=>$(table).find("tr").toArray()
+    .map((tr:any)=>$(tr).find("th,td").toArray().map((cell:any)=>cellText($,cell)))
+    .filter((cells:string[])=>cells.some(Boolean))).filter((rows:string[][])=>rows.length);
+  const allElements=$("*").toArray();
+  const headings=allElements.filter((el:any)=>/^H[1-6]$/.test(String(el.tagName||"").toUpperCase()));
+  const selects=$("select").toArray().map((sel:any)=>{
+    const index=allElements.indexOf(sel);
+    let heading=null;
+    for(const h of headings){
+      const hi=allElements.indexOf(h);
+      if(hi>=0&&hi<index)heading=normalizeJraText($(h).text());
+    }
+    const options=$(sel).find("option").toArray().map((o:any)=>({
+      text:normalizeJraText($(o).text()),value:$(o).attr("value")||null,
+      selected:$(o).attr("selected")!==undefined
+    }));
+    const selected=$(sel).find("option:selected").first();
+    const fallback=options.find((x:any)=>x.selected)||options[0]||null;
+    return {id:$(sel).attr("id")||null,name:$(sel).attr("name")||null,
+      value:$(sel).val()??null,nearbyHeading:heading,
+      selectedText:selected.length?normalizeJraText(selected.text()):fallback?.text||null,
+      options:options.slice(0,30)};
+  });
+  const svgTexts=$("svg").toArray().map((svg:any)=>normalizeJraText($(svg).text())).filter(Boolean).slice(0,40);
+  const images=$("img").toArray().map((img:any)=>({
+    alt:$(img).attr("alt")||null,src:$(img).attr("src")||null,title:$(img).attr("title")||null
+  })).filter((x:any)=>/クッション|含水|馬場|芝|ダート|cushion|moisture/i.test([x.alt,x.src,x.title].join(" "))).slice(0,60);
+  const scriptSnippets=$("script").toArray().map((s:any)=>$(s).html()||"")
+    .filter((s:string)=>/クッション値|含水率|cushion|moisture|baba/i.test(s))
+    .slice(0,30).map((s:string)=>{
+      const matches=[...s.matchAll(/クッション値|含水率|cushion|moisture|baba/ig)].slice(0,5);
+      return matches.map((m:any)=>s.slice(Math.max(0,m.index-180),Math.min(s.length,m.index+360))).join("\n---\n").slice(0,1600);
+    });
+  const page=parseJraTrackPage({url,title,bodyText,tables,selects,svgTexts,scriptSnippets});
+  const statusAt=bodyText.search(/馬場状態\s*[（(]/);
+  const cushionAt=bodyText.indexOf("芝のクッション値");
+  const moistureAt=bodyText.indexOf("含水率",Math.max(0,cushionAt));
+  const weeklyAt=bodyText.indexOf("週間情報");
+  const nextSection=bodyText.indexOf("芝丈・使用コース",weeklyAt);
+  const tableDiagnostics=tables.filter(rows=>normalizeJraText(rows.flat().join(" ")).match(/ゴール前|4コーナー|雨量|散水|天候/))
+    .slice(0,8);
+  return {
+    url,title,venue:page.venue,meetingDate:page.meetingDate,
+    parsed:{weather:page.weather,turfGoing:page.turfGoing,dirtGoing:page.dirtGoing,
+      cushionValue:page.cushionValue,cushionTime:page.cushionTime,
+      moisture:page.moisture,moistureTime:page.moistureTime,
+      weeklyRange:page.weeklyRange,weeklyCutoff:page.weeklyCutoff,weeklyRows:page.weeklyRows},
+    sections:{
+      status:statusAt>=0?bodyText.slice(statusAt,Math.min(bodyText.length,(cushionAt>statusAt?cushionAt:statusAt+700))).slice(0,900):"",
+      cushion:cushionAt>=0?bodyText.slice(cushionAt,moistureAt>cushionAt?moistureAt:cushionAt+1200).slice(0,1300):"",
+      moisture:moistureAt>=0?bodyText.slice(moistureAt,moistureAt+900):"",
+      weekly:weeklyAt>=0?bodyText.slice(weeklyAt,nextSection>weeklyAt?nextSection:weeklyAt+2500).slice(0,3000):""
+    },
+    selects,svgTexts,images,scriptSnippets,tableDiagnostics
+  };
+}
+function parseJstDateTime(date:string,time:string|null){
+  if(!date||!time)return null;
+  return new Date(date+"T"+time+":00+09:00").toISOString();
+}
+async function snapshotKey(value:any){
+  const bytes=new TextEncoder().encode(JSON.stringify(value));
+  const digest=await crypto.subtle.digest("SHA-256",bytes);
+  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+function maintenanceNotes(text:string){
+  return String(text||"").split(/(?=\d{1,2}月\d{1,2}日)/)
+    .map(x=>normalizeJraText(x)).filter(x=>/芝コース|ダートコース|散水|芝刈|肥料|砂厚|クッション砂|整備/.test(x)).slice(0,30);
+}
+function pageRows(page:any,captureAt:string){
+  const rows:any[]=[];
+  const date=page.parsed.meetingDate,venue=page.venue;
+  if(!date||!venue)return rows;
+  const moisture=page.parsed.moisture||{};
+  const weeklyCutoff=page.parsed.weeklyCutoff?.timestamp||null;
+  const weeklyCutoffDate=page.parsed.weeklyCutoff?.date||null;
+  const notes=maintenanceNotes(page.sections.weekly||"");
+  const cushionTime=page.parsed.cushionTime;
+  const moistureTime=page.parsed.moistureTime;
+  const cushionAt=page.parsed.cushionValue!==null?parseJstDateTime(date,cushionTime):null;
+  const moistureAt=parseJstDateTime(date,moistureTime);
+  const trackBase={
+    event_race_date:date,venue_page_url:page.url,venue_page_title:page.title,
+    page_capture_at:captureAt,weekly_cutoff_at:weeklyCutoff,
+    weekly_cutoff_date:weeklyCutoffDate,maintenance_notes:notes,
+    parser:VERSION
+  };
+  const surfaceValues=[
+    {surface:"turf",moisture:moisture.turf||null,going:page.parsed.turfGoing,
+      cushion:page.parsed.cushionValue,finishKey:"moisture_finish_line_turf",fourthKey:"moisture_fourth_corner_turf"},
+    {surface:"dirt",moisture:moisture.dirt||null,going:page.parsed.dirtGoing,
+      cushion:null,finishKey:"moisture_finish_line_dirt",fourthKey:"moisture_fourth_corner_dirt"}
+  ];
+  for(const item of surfaceValues){
+    const moistureValues=item.moisture;
+    const hasOfficial=!!(moistureValues&&(moistureValues.finishLine!==null||moistureValues.fourthCorner!==null))||
+      item.cushion!==null || !!item.going;
+    if(hasOfficial){
+      const values={
+        race_date:date,venue_name:venue,surface:item.surface,
+        observed_at:moistureAt||cushionAt||captureAt,
+        observation_kind:"official_measurement",
+        cushion_value:item.cushion,
+        [item.finishKey]:moistureValues?.finishLine??null,
+        [item.fourthKey]:moistureValues?.fourthCorner??null,
+        going:item.going,
+        source_id:"jra_official_track_info",source_url:page.url,
+        cushion_measured_at:cushionAt,
+        moisture_measured_at:moistureAt,
+        track_condition_measured_at:null,
+        report_cutoff_at:weeklyCutoff,
+        weather_condition:page.parsed.weather,
+        maintenance_notes:notes,
+        raw_payload:{
+          ...trackBase,record_type:"official_measurement",
+          measurement_time_labels:{cushion:cushionTime,moisture:moistureTime},
+          measurement_time_verified:{cushion:!!cushionAt,moisture:!!moistureAt},
+          moisture_measurement:moistureValues,
+          parsed_cushion_value:item.cushion,
+          cushion_section:page.sections.cushion,
+          parser_notes:item.cushion===null&&item.surface==="turf"?"Cushion value was not present as parseable text; it was not inferred from the chart scale.":null
+        }
+      };
+      values.snapshot_key=await snapshotKey({
+        record_type:"official_measurement",url:page.url,date,venue,surface:item.surface,
+        cushion:item.cushion,moisture:moistureValues,going:item.going,
+        cushionAt,moistureAt,weather:page.parsed.weather
+      });
+      rows.push(values);
+    }
+  }
+  const maintenance=notes;
+  for(const w of page.parsed.weeklyRows||[]){
+    if(!w.date)continue;
+    for(const surface of ["turf","dirt"]){
+      const values={
+        race_date:w.date,venue_name:venue,surface,
+        observed_at:weeklyCutoff||captureAt,
+        observation_kind:w.observationKind,
+        rainfall_mm:w.rainfallMm,
+        weather_condition:w.weather,
+        sprinkling_status:surface==="turf"?w.sprinkling:null,
+        report_cutoff_at:weeklyCutoff,
+        maintenance_notes:maintenance,
+        source_id:"jra_official_track_info",source_url:page.url,
+        raw_payload:{
+          ...trackBase,record_type:"weekly_weather",weather_date:w.date,
+          weather:w.weather,rainfall_mm:w.rainfallMm,
+          turf_sprinkling:w.sprinkling,
+          daily_observation_kind:w.observationKind
+        }
+      };
+      values.snapshot_key=await snapshotKey({
+        record_type:"weekly_weather",url:page.url,date:w.date,venue,surface,
+        observationKind:w.observationKind,weather:w.weather,
+        rainfall:w.rainfallMm,sprinkling:surface==="turf"?w.sprinkling:null,
+        cutoff:weeklyCutoff
+      });
+      rows.push(values);
+    }
+  }
+  return rows;
+}
+async function inspectPages(){
+  const urls=await discoverTrackPages();
+  const previews:any[]=[];
+  for(const url of urls){
+    const fetched=await fetchJraPage(url,ROOT);
+    previews.push(htmlDiagnostics(fetched.html,fetched.url));
+    await sleep(350);
+  }
+  return {status:"preview",version:VERSION,source:ROOT,page_count:previews.length,pages:previews};
+}
+async function processBatch(db:any,runId:number){
+  const capturedAt=capturedNow(),failures:string[]=[],pageReports:any[]=[];
+  let pagesScanned=0,rowsWritten=0;
+  try{
+    const urls=await discoverTrackPages();
+    const rows:any[]=[];
+    for(const url of urls){
+      try{
+        const fetched=await fetchJraPage(url,ROOT);
+        pagesScanned++;
+        const info=htmlDiagnostics(fetched.html,fetched.url);
+        const pageRowsData=await pageRows(info,capturedAt);
+        if(!info.meetingDate||!info.venue)throw new Error("Meeting date or venue could not be verified.");
+        if(!pageRowsData.length)throw new Error("No official measurements or weekly observations were parsed.");
+        rows.push(...pageRowsData);
+        pageReports.push({url:fetched.url,venue:info.venue,meeting_date:info.meetingDate,
+          observation_rows:pageRowsData.length,cushion_value:info.parsed.cushionValue,
+          moisture:info.parsed.moisture,weekly_rows:(info.parsed.weeklyRows||[]).length});
+      }catch(e){failures.push(url+": "+String(e).slice(0,400));}
+      await sleep(350);
+    }
+    for(let i=0;i<rows.length;i+=250){
+      const batch=rows.slice(i,i+250);
+      const write=await db.from("track_weather_observations").upsert(batch,{onConflict:"snapshot_key"});
+      if(write.error)throw write.error;
+      rowsWritten+=batch.length;
+    }
+    const status=failures.length?(rowsWritten?"partial":"failed"):"success";
+    await db.from("source_sync_runs").update({
+      finished_at:capturedNow(),status,pages_scanned:pagesScanned,links_discovered:rowsWritten,
+      error_message:failures.length?failures.join("\n").slice(0,4000):null
+    }).eq("id",runId);
+    return {status,run_id:runId,pages_scanned:pagesScanned,observation_rows_upserted:rowsWritten,pages:pageReports,failures};
+  }catch(e){
+    const message=String(e).slice(0,1000);
+    await db.from("source_sync_runs").update({finished_at:capturedNow(),status:"failed",pages_scanned:pagesScanned,error_message:message}).eq("id",runId);
+    return {status:"failed",run_id:runId,error:message,pages_scanned:pagesScanned};
+  }
+}
+async function authorized(req:Request){
+  const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
+  if(!token)return false;
+  try{
+    const {payload}=await jwtVerify(token,jwks,{issuer:"https://token.actions.githubusercontent.com",audience:"jra-keiba-track-weather"});
+    const workflowRef=String(payload.workflow_ref||"");
+    const allowed=workflowRef.endsWith("/.github/workflows/jra-track-weather-import.yml@refs/heads/main");
+    return payload.repository==="indianmajan893/-"&&payload.ref==="refs/heads/main"&&allowed&&
+      ["push","schedule","workflow_dispatch"].includes(String(payload.event_name||""));
+  }catch{return false;}
+}
+Deno.serve(async(req:Request)=>{
+  if(req.method==="OPTIONS")return new Response("ok",{headers:CORS});
+  const url=new URL(req.url);
+  if(req.method==="GET"&&url.searchParams.get("preview")==="1"){
+    try{return json(await inspectPages());}
+    catch(e){return json({status:"preview_failed",error:String(e).slice(0,1000)},502);}
+  }
+  if(req.method!=="POST")return json({error:"POST for import; GET ?preview=1 for read-only diagnostics"},405);
+  if(!await authorized(req))return json({error:"GitHub Actions OIDC authorization required"},401);
+  const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const since=new Date(Date.now()-86400000).toISOString();
+  const daily=await db.from("source_sync_runs").select("id",{count:"exact",head:true})
+    .eq("source_id","jra_track_weather").gte("started_at",since);
+  if(daily.error)return json({error:daily.error.message},500);
+  if((daily.count||0)>=48)return json({error:"Daily JRA track-weather import limit reached"},429);
+  const recent=await db.from("source_sync_runs").select("id",{count:"exact",head:true})
+    .eq("source_id","jra_track_weather").gte("started_at",new Date(Date.now()-20*60000).toISOString());
+  if(recent.error)return json({error:recent.error.message},500);
+  if((recent.count||0)>0)return json({status:"throttled"},200);
+  const active=await db.from("source_sync_runs").select("id,started_at")
+    .eq("source_id","jra_track_weather").eq("status","running")
+    .order("started_at",{ascending:false}).limit(1);
+  if(active.error)return json({error:active.error.message},500);
+  if(active.data?.[0]){
+    const age=Date.now()-new Date(active.data[0].started_at).getTime();
+    if(age<10*60000)return json({status:"throttled",active_run_id:active.data[0].id},200);
+    await db.from("source_sync_runs").update({status:"failed",finished_at:capturedNow(),
+      error_message:"Stale track-weather lease expired after 10 minutes."})
+      .eq("id",active.data[0].id).eq("status","running");
+  }
+  const run=await db.from("source_sync_runs").insert({source_id:"jra_track_weather",status:"running",started_at:capturedNow()})
+    .select("id").single();
+  if(run.error)return json({error:run.error.message},500);
+  EdgeRuntime.waitUntil(processBatch(db,Number(run.data.id)));
+  return json({status:"started",run_id:run.data.id});
+});
