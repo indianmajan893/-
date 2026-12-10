@@ -70,7 +70,7 @@
     $("venue-filter").value=venues.includes(old)?old:"";
     renderRaces();
     $("stat-analyzed").textContent=races.filter(r=>r.status==="finished").length;
-    $("stat-value").textContent="未算出";
+    $("stat-value").textContent="集計中";
     if(!races.length){$("race-detail").innerHTML='<div class="empty-state">対象日のレースデータは未取得です。</div>';selectedRace=null;}
   }
   async function loadRace(key){
@@ -462,7 +462,7 @@
   function renderDailyBiasMatches(entries,raceByKey,signalsByRace,historiesByHorse){
     const el=$("daily-bias-matches");
     if(!el)return;
-    const ranked=globalThis.JRAConditionMatchEngine.rank(entries,raceByKey,signalsByRace,historiesByHorse);
+    const ranked=globalThis.JRAConditionMatchEngine.rank(entries,raceByKey,signalsByRace,historiesByHorse);\n    if($("stat-value"))$("stat-value").textContent=String(ranked.length);
     if(!entries.length){
       el.innerHTML='<div class="empty-state">選択日の未発走レースに照合可能な出走馬データがありません。JRA公式出馬表の公開後に照合します。</div>';
       return;
@@ -892,7 +892,7 @@
       '<p class="notice">オッズはJRA最終オッズであり、発走前時刻を確認できたオッズではありません。Brier値や3着内確率の合計整合性が正しくても、確率校正済み・期待値プラスを意味しません。現段階では買い目を生成しません。</p>';
   }
   async function refresh(){
-    try{await loadRaceList();await loadDbTotals();await loadSources();await loadDailyBias();await loadDailyMainPickPerformance();await loadGoldenRouteDay();await loadBetPerformance();await loadBacktest();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
+    try{await loadRaceList();await loadDbTotals();await loadSources();await loadDailyBias();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
     catch(e){console.error("KEIBA EDGE refresh failed:",e);setStatus("データ取得エラー");$("race-list").innerHTML='<div class="empty-state">レース一覧を取得できませんでした。<br>'+esc(e?.message||String(e))+'</div>';}
   }
   window.addEventListener("DOMContentLoaded",async()=>{
