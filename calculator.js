@@ -105,9 +105,18 @@ function parseTileList(value){
 }
 function addMeld(){
  try{
+  if(state.melds.length>=4)throw new Error("鳴き面子・槓は合計4組までです。");
   const type=$("meldType").value,tiles=parseTileList($("meldTiles").value);
   const expected=type==="daiminkan"||type==="shouminkan"||type==="ankan"?4:3;
   if(tiles.length!==expected)throw new Error(`${type.includes("kan")?"槓":"面子"}は${expected}枚入力してください。`);
+  const players=Number($("players").value);
+  if(players===3&&type==="run")throw new Error("三麻ではチーできません。");
+  if(players===3&&tiles.some(t=>t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8))throw new Error("三麻では二萬〜八萬を使用できません。");
+  if(players===3&&tiles.includes("0m"))throw new Error("三麻では赤五萬を使用できません。");
+  const all=[...state.hand,...(state.win?[state.win]:[]),...state.melds.flatMap(m=>m.tiles),...tiles];
+  const counts={};
+  all.forEach(t=>{const key=t[0]==="0"?"5"+t[1]:t;counts[key]=(counts[key]||0)+1;});
+  if(Object.values(counts).some(n=>n>4))throw new Error("同じ種類の牌は合計4枚までです。");
   const from=$("meldFrom").value;
   const meld=type==="ankan"?createMeld({type,tiles}):createMeld({type,tiles,from});
   state.melds.push({...meld,label:({run:"チー",triplet:"ポン",daiminkan:"明槓",shouminkan:"加槓",ankan:"暗槓"})[type]});
@@ -332,7 +341,7 @@ function yakuDirectionHints(tiles){
  if(suitSet.length===1&&!hasHonor)hints.push({name:"清一色",desc:"一種類の数牌だけにまとめる方向",han:open?5:6,fu:30});
  if(state.melds.length===0&&pairs>=3)hints.push({name:"七対子",desc:"対子を増やして7組を目指す方向",han:2,fu:25});
  if(pairs>=2)hints.push({name:"対々和",desc:"刻子を中心に組み立てる方向",han:2,fu:40});
- const winds=[$("round").value,$("seat").value].map(v=>({east:1,south:2,west:3,north:4})[v]),yakuhai=[5,6,7,...winds].filter((v,i,a)=>a.indexOf(v)===i);
+ const winds=[$("round").value,selectedSeatWind()].map(v=>({east:1,south:2,west:3,north:4})[v]),yakuhai=[5,6,7,...winds].filter((v,i,a)=>a.indexOf(v)===i);
  yakuhai.forEach(rank=>{if(counts[26+rank]>=2)hints.push({name:({5:"白",6:"發",7:"中"})[rank]||"役牌",desc:"字牌の対子を刻子にする方向",han:1,fu:30});});
  if(allTerminalHonor)hints.push({name:"混老頭",desc:"么九牌と字牌に寄せ、対々和または七対子と複合",han:2,fu:40,extraHan:2});
  if(state.melds.length===0&&allTerminalHonor)hints.push({name:"国士無双",desc:"么九牌13種類を集める特殊形",han:13,fu:0,limit:"yakuman"});
@@ -367,7 +376,7 @@ function esc(value){
 }
 function analyzeDiscards(){
  const result=$("discardResult");result.hidden=false;
- const players=Number($("players").value),seat=$("seat").value,from=$("from").value,isTsumo=$("winType").value==="tsumo";
+ const players=Number($("players").value),seat=selectedSeatWind(),from=$("from").value,isTsumo=$("winType").value==="tsumo";
  if(state.hand.length!==13-state.melds.length*3||!state.win){result.innerHTML='<p class="calc-error">何切る分析には、手牌13枚（鳴き面子がある場合は必要枚数）と、ツモ牌1枚を入力してください。ツモ牌は「和了牌」欄に選択してください。</p>';return;}
  if(players===3&&(seat==="north"||(!isTsumo&&from==="north"))){result.innerHTML='<p class="calc-error">三麻に北家はありません。席とロン相手を確認してください。</p>';return;}
  const analysisTiles=[...state.hand,state.win],meldTiles=state.melds.flatMap(m=>m.tiles);
