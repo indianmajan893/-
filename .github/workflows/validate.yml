@@ -29,7 +29,7 @@ jobs:
       - name: Check mahjong analysis module syntax
         run: node --experimental-default-type=module --check mahjong-analysis.js
       - name: Run mahjong analysis regression tests
-        run: node --experimental-default-type=module --test tests/mahjong-analysis.test.mjs
+        run: node --experimental-default-type=module --test tests/*.test.mjs
       - name: Check KEIBA EDGE script syntax
         run: node --check keiba/app.js
       - name: Verify required app files
