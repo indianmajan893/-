@@ -87,7 +87,6 @@
       db.from("jra_featured_horse_notes").select("*").eq("race_key",key).order("horse_name")
     ]);
     for(const x of [entriesRes,horseResultRes,oddsRes,lapRes,horseLapRes,resultRes,payoutRes,featuredRes])if(x.error)throw x.error;
-    if(top3Res.error)console.warn("Top-3 model history unavailable; race detail remains usable:",top3Res.error);
     const entries=entriesRes.data||[],horseResults=horseResultRes.data||[],horseLapSections=horseLapRes.data||[],entryByNo=new Map(entries.map(e=>[e.horse_number,e])),odds=oddsRes.data||[],laps=lapRes.data||[],payouts=payoutRes.data||[],featuredNotes=featuredRes.data||[];
     let finalOdds=[];
     for(let offset=0;offset<6000;offset+=1000){const page=await db.from("odds_snapshots").select("*").eq("race_key",key).eq("source_id","jra_official_final_odds").order("id",{ascending:true}).range(offset,offset+999);if(page.error)throw page.error;const batch=page.data||[];finalOdds.push(...batch);if(batch.length<1000)break;}
