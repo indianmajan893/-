@@ -51,13 +51,13 @@
     const panel=document.createElement("section");
     panel.id="jra-evidence-panel"; panel.className="jra-evidence-panel";
     panel.innerHTML=
-      '<div class="section-title">中央競馬・総合分析根拠（JRA公式照合履歴）</div>'+
-      '<p class="subtle">船橋分析で定めた評価思想をJRA向けに適用。本人の過去走・同条件適性を発走日以前の確認済み履歴だけで集計します。ここに表示する率は観測値であり、今回の3着以内確率ではありません。</p>'+
+      '<div class="section-title">馬柱・過去5走の実測データ（JRA公式照合履歴）</div>'+
+      '<p class="subtle">本人の直近5走から、頭数補正した着順位置と条件別の実測成績を表示します。予想や3着以内確率ではなく、発走日以前に確認できた履歴の整理です。</p>'+
       '<div class="source-grid">'+
       card("出走馬",String((entries||[]).length)+"頭","出馬表に登録された頭数")+
       card("JRA個体照合済み",String(verifiedEntries.length)+"頭","公式プロフィールと同一個体を確認")+
       card("取得した過去走",String((history||[]).length)+"件","対象レース日より前の記録のみ")+
-      card("3着内確率モデル","未採用","校正・時系列検証で市場基準を上回るまで数値化しない")+
+      card("全走履歴","必要な馬だけ追加取得","通常は過去5走。JRA公式の全走取得は個別依頼")+
       '</div>'+
       (error?'<div class="notice">過去走の取得に失敗しました：'+esc(error)+'。順位付けは行いません。</div>':'')+
       '<div style="overflow:auto"><table class="bet-table"><thead><tr><th>馬</th><th>過去5走</th><th>直近3走の能力位置<br>(頭数補正)</th><th>730日半減期<br>加重評価</th><th>同芝/ダート</th><th>同競馬場・芝ダート</th><th>同場・±200m</th><th>最終出走</th><th>血統確認</th><th>全走履歴</th></tr></thead><tbody>'+
