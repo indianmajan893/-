@@ -92,6 +92,15 @@ function htmlDiagnostics(html:string,url:string){
       const matches=[...s.matchAll(/クッション値|含水率|cushion|moisture|baba/ig)].slice(0,5);
       return matches.map((m:any)=>s.slice(Math.max(0,m.index-180),Math.min(s.length,m.index+360))).join("\n---\n").slice(0,1600);
     });
+  const externalScripts=$("script[src]").toArray().map((s:any)=>({
+    src:$(s).attr("src")||null,type:$(s).attr("type")||null,async:$(s).attr("async")!==undefined,
+    defer:$(s).attr("defer")!==undefined
+  })).filter((x:any)=>x.src).slice(0,100).map((x:any)=>({...x,src:new URL(x.src,url).toString()}));
+  const selectorDiagnostics=$("select").toArray().map((s:any)=>({
+    id:$(s).attr("id")||null,name:$(s).attr("name")||null,
+    className:$(s).attr("class")||null,outerHtml:$.html(s).slice(0,1200),
+    parentHtml:$(s).parent().html()?.slice(0,2400)||null
+  }));
   const page=parseJraTrackPage({url,title,bodyText,tables,selects,svgTexts,scriptSnippets});
   const statusAt=bodyText.search(/馬場状態\s*[（(]/);
   const cushionAt=bodyText.indexOf("芝のクッション値");
@@ -112,7 +121,7 @@ function htmlDiagnostics(html:string,url:string){
       moisture:moistureAt>=0?bodyText.slice(moistureAt,moistureAt+900):"",
       weekly:weeklyAt>=0?bodyText.slice(weeklyAt,nextSection>weeklyAt?nextSection:weeklyAt+2500).slice(0,3000):""
     },
-    selects,svgTexts,images,scriptSnippets,tableDiagnostics
+    selects,externalScripts,selectorDiagnostics,svgTexts,images,scriptSnippets,tableDiagnostics
   };
 }
 function parseJstDateTime(date:string,time:string|null){
@@ -227,7 +236,21 @@ async function inspectPages(){
   const previews:any[]=[];
   for(const url of urls){
     const fetched=await fetchJraPage(url,ROOT);
-    previews.push(htmlDiagnostics(fetched.html,fetched.url));
+    const info=htmlDiagnostics(fetched.html,fetched.url);
+    const scriptMatches:any[]=[];
+    for(const asset of info.externalScripts||[]){
+      if(!/jra\.go\.jp/.test(asset.src)||!/(?:\.js|\.cgi)(?:\?|$)/i.test(asset.src))continue;
+      try{
+        const response=await fetch(asset.src,{signal:AbortSignal.timeout(12000),headers:{"User-Agent":UA,"Referer":fetched.url}});
+        if(!response.ok)continue;
+        const text=await response.text();
+        const matches=[...text.matchAll(/クッション値|含水率|cushion_list|moist_list|cushion|moisture|\.json|\.csv|ajax|fetch\(/ig)].slice(0,40);
+        if(matches.length)scriptMatches.push({url:asset.src,status:response.status,length:text.length,
+          snippets:matches.slice(0,16).map((m:any)=>text.slice(Math.max(0,m.index-220),Math.min(text.length,m.index+500)))});
+      }catch(e){scriptMatches.push({url:asset.src,error:String(e).slice(0,200)});}
+    }
+    info.scriptAssetMatches=scriptMatches;
+    previews.push(info);
     await sleep(350);
   }
   return {status:"preview",version:VERSION,source:ROOT,page_count:previews.length,pages:previews};
