@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - feature/indian-mahjong-app
+      - feature/indian-mahjong-app\n      - feature/daily-bias-first
   pull_request:
     branches:
       - main
