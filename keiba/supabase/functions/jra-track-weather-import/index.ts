@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { load } from "npm:cheerio@1.0.0";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
-import { parseJraTrackPage, normalizeJraText } from "../../../jra-track-weather-parser.js";
+import { parseJraTrackPage, normalizeJraText } from "./jra-track-weather-parser.js";
 
 declare const EdgeRuntime:{waitUntil(promise:Promise<unknown>):void};
 const BASE="https://www.jra.go.jp";
