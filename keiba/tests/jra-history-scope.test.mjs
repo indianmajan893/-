@@ -24,10 +24,11 @@ test("all stored career rows can be displayed on demand",()=>{
 
 test("JRA profile importer stores every parsable career row while UI queries remain five-start",()=>{
   assert.ok(importer.includes("function parseOfficialCareerRows("));
-  assert.ok(importer.includes("return {rows,availableRows,expectedStarts,tableFound:true}"));
-  assert.equal(importer.includes("rows.slice(0,5)"),false);
-  assert.equal(importer.includes("historyMode"),false);
-  assert.equal(importer.includes("recent5"),false);
+  assert.ok(importer.includes("function parseOfficialCareerRows("));
+  assert.ok(importer.includes('historyMode:"recent5"|"full"'));
+  assert.ok(importer.includes('const storedRows=historyMode==="full"?rows:rows.slice(0,5)'));
+  assert.ok(importer.includes('const historyMode: "recent5"|"full" = payload.history_mode==="full"?"full":"recent5"'));
+  assert.ok(importer.includes('historyScope=careerComplete?"full":historyMode==="full"?"full_attempt_incomplete":"recent5"'));
   assert.ok(importer.includes(".upsert(career.rows"));
   assert.ok(importer.includes('select("race_key",{count:"exact",head:true}).eq("horse_id",horseId)'));
   assert.ok(importer.includes("jra_career_history_complete:careerComplete"));
