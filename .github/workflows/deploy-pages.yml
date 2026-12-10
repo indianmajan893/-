@@ -39,14 +39,21 @@ jobs:
             const count = await page.locator('#race-list .race-item').count();
             if (count !== 36) throw new Error('Expected 36 races, got ' + count);
 
-            // Both date controls must be meeting-date selects, not free-form calendars.
+            // Date-only calendars must enable actual JRA meeting dates and disable non-meeting days.
             for (const id of ['#race-date', '#daily-bias-date']) {
-              const tag = await page.locator(id).evaluate(el => el.tagName);
-              if (tag !== 'SELECT') throw new Error(id + ' must be a JRA meeting-day selector, got ' + tag);
+              const type = await page.locator(id).getAttribute('type');
+              if (type !== 'text') throw new Error(id + ' must be a date-only calendar input, got ' + type);
+              const checks = await page.locator(id).evaluate(el => {
+                const fp = el._flatpickr;
+                if (!fp) throw new Error('Flatpickr calendar was not initialized');
+                return {
+                  meetingDay: fp.isEnabled(fp.parseDate('2026-12-06', 'Y-m-d')),
+                  nonMeetingDay: fp.isEnabled(fp.parseDate('2026-12-07', 'Y-m-d'))
+                };
+              });
+              if (!checks.meetingDay) throw new Error(id + ' does not enable known JRA meeting date 2026-12-06');
+              if (checks.nonMeetingDay) throw new Error(id + ' incorrectly enables non-meeting day 2026-12-07');
             }
-            const availableDates = await page.locator('#race-date option').evaluateAll(options => options.map(o => o.value).filter(Boolean));
-            if (!availableDates.includes('2026-12-06')) throw new Error('Known JRA meeting date 2026-12-06 missing from selector');
-            if (availableDates.includes('2026-12-07')) throw new Error('Non-meeting weekday 2026-12-07 is selectable');
 
             // Sunday 2026-12-06 must include Saturday only where the saved JRA going condition matches.
             await page.locator('#daily-bias-date').selectOption('2026-12-06');
@@ -58,7 +65,7 @@ jobs:
 
             await page.locator('#race-list .race-item').first().click();
             await page.getByText('確定払戻金（全8券種・JRA公式）').waitFor({state:'visible',timeout:45000});
-            console.log('BROWSER_SMOKE_OK races=' + count + ' jra_date_selectors=ok weekend_merge=ok payouts_section=visible');
+            console.log('BROWSER_SMOKE_OK races=' + count + ' date_only_calendar=ok non_meeting_disabled=ok weekend_merge=ok payouts_section=visible');
             await browser.close();
           })().catch(e => { console.error(e); process.exit(1); });
           EOF
