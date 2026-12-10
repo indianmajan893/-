@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   analyzeYakuTargets,
+  countAkaDora,
   countIndicatorDora,
   doraSuccessor,
   rankDiscardCandidates,
@@ -15,6 +16,8 @@ const chiitoi = [
 assert.equal(shantenOf(chiitoi, 0), 0, "seven-pairs 13-tile hand must be tenpai");
 
 assert.equal(tileIndex("0p"), tileIndex("5p"), "aka-dora and normal five share the same tile identity");
+assert.equal(countAkaDora(["0m","5m","0p","3s"]), 2,
+  "aka-dora count includes every red five in the concealed tiles or melds");
 assert.equal(doraSuccessor("9p", 4), "1p", "suit dora cycles from nine to one");
 assert.equal(doraSuccessor("4z", 4), "1z", "wind dora cycles from north to east");
 assert.equal(doraSuccessor("7z", 4), "5z", "dragon dora cycles from red to white");
