@@ -20,6 +20,7 @@ const toitoi = [
 ];
 const toitoiTargets = analyzeYakuTargets(toitoi);
 assert.ok(toitoiTargets.some(x => x.name === "対々和"), "four triplet-heavy groups should show Toitoi");
+assert.ok(!toitoiTargets.some(x => x.name === "七対子"), "triplets must not be counted as Chiitoitsu pairs");
 
 const honitsu = [
   "1m","2m","3m","4m","5m","6m","7m","8m","9m",
