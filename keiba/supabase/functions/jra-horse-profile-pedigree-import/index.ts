@@ -7,14 +7,16 @@ const jwks=createRemoteJWKSet(new URL("https://token.actions.githubusercontent.c
 async function authorized(req:Request){const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");if(!token)return false;try{const {payload}=await jwtVerify(token,jwks,{issuer:"https://token.actions.githubusercontent.com",audience:"jra-keiba-profile"});const workflowRef=String(payload.workflow_ref||"");const allowedWorkflow=workflowRef.endsWith("/.github/workflows/jra-horse-profile-pedigree-import.yml@refs/heads/main")||workflowRef.endsWith("/.github/workflows/jra-data-orchestrator.yml@refs/heads/main");return payload.repository==="indianmajan893/-"&&payload.ref==="refs/heads/main"&&allowedWorkflow&&["push","schedule","workflow_dispatch"].includes(String(payload.event_name||""));}catch{return false;}}
 
 
+declare const EdgeRuntime:{waitUntil(promise:Promise<unknown>):void};
+
 const BASE="https://www.jra.go.jp";
 const CORS={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Content-Type":"application/json; charset=utf-8"};
-const VERSION="jra-horse-profile-pedigree-1.7.0-full-career-history";
+const VERSION="jra-horse-profile-pedigree-1.9.0-five-start-default-full-on-request";
 const UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
 const norm=(s:string)=>s.normalize("NFKC").replace(/[　\t\r\n]+/g," ").replace(/\s+/g," ").trim();
 const parseProfileTime=(s:string)=>{const m=s.match(/^(?:(\d+):)?(\d{1,2})\.(\d)$/);return m?(Number(m[1]||0)*60+Number(m[2]))*1000+Number(m[3])*100:null;};
 const parseProfileInt=(s:string)=>{const m=s.replace(/,/g,"").match(/-?\d+/);return m?Number(m[0]):null;};
-function parseOfficialCareerRows($:any,profileUrl:string,horseId:string,birthYear:number|null,capturedAt:string){
+function parseOfficialCareerRows($:any,profileUrl:string,horseId:string,birthYear:number|null,capturedAt:string,historyMode:"recent5"|"full"){
  const historyTable=$("table").toArray().find((t:any)=>{const h=$(t).find("tr").first().find("th,td").map((_:any,x:any)=>norm($(x).text())).get();return h.includes("年月日")&&h.includes("レース名")&&h.includes("着順")&&h.includes("タイム");});
  const rows:any[]=[];
  if(!historyTable)return {rows,availableRows:0,expectedStarts:null,tableFound:false};
@@ -41,7 +43,8 @@ function parseOfficialCareerRows($:any,profileUrl:string,horseId:string,birthYea
  let expectedStarts:number|null=null;
  if(statsTable){const h=$(statsTable).find("tr").first().find("th,td").map((_:any,x:any)=>norm($(x).text())).get(),ix=h.indexOf("出走回数"),v=$(statsTable).find("tr").eq(1).find("th,td").eq(ix).text();expectedStarts=parseProfileInt(norm(v));}
  const availableRows=rows.length;
- return {rows,availableRows,expectedStarts,tableFound:true};
+ const storedRows=historyMode==="full"?rows:rows.slice(0,5);
+ return {rows:storedRows,availableRows,expectedStarts,tableFound:true};
 }
 
 const json=(x:any,status=200)=>new Response(JSON.stringify(x),{status,headers:CORS});
@@ -61,7 +64,7 @@ async function processBatch(db:any,runId:number,maxProfiles:number){
   const upcoming=await db.from("races").select("race_key,start_at").in("status",["scheduled","open","closed"]).gt("start_at",now.toISOString()).lte("start_at",upper).order("start_at",{ascending:true}).limit(100);
   if(upcoming.error)throw upcoming.error;
   const upcomingKeys=(upcoming.data||[]).map((x:any)=>x.race_key);
-  const raceTimeByKey=new Map((upcoming.data||[]).map((x:any)=>[x.race_key,String(x.start_at)]));
+  const raceTimeByKey=new Map<string,string>((upcoming.data||[]).map((x:any)=>[String(x.race_key),String(x.start_at)] as [string,string]));
   const upcomingEntries:any[]=[];
   if(upcomingKeys.length){
    for(let offset=0;offset<5000;offset+=1000){
@@ -117,8 +120,8 @@ async function processBatch(db:any,runId:number,maxProfiles:number){
     }
     const related=await db.from("race_horse_results").select("race_key,horse_number,raw_payload").eq("horse_id",horseId).limit(500);
     if(related.error)throw related.error;
-    const relatedCnames=[...new Set((related.data||[]).map((r:any)=>r.raw_payload?.official_horse_profile_cname).filter(Boolean))];
-    if(relatedCnames.some((x:string)=>x!==cname)){
+    const relatedCnames:string[]=[...new Set<string>((related.data||[]).map((r:any)=>r.raw_payload?.official_horse_profile_cname).filter((x:any):x is string=>typeof x==="string"&&x.length>0))];
+    if(relatedCnames.some(x=>x!==cname)){
      conflicts++;
      await db.from("source_records").update({parse_status:"identity_conflict",error_message:"One horse_id is linked to multiple official JRA profile CNAMEs.",captured_at:capturedAt,payload:{...payload,conflicting_profile_cnames:relatedCnames,attempts,parser:VERSION}}).eq("id",item.id);
      reports.push({cname,horse_id:horseId,status:"identity_conflict"});continue;
@@ -127,10 +130,11 @@ async function processBatch(db:any,runId:number,maxProfiles:number){
     pages++;
     if(!response.ok)throw new Error("JRA profile HTTP "+response.status);
     const html=new TextDecoder("shift_jis").decode(await response.arrayBuffer()),$=load(html),body=norm($("body").text());
-    const career=parseOfficialCareerRows($,url,horseId,master.data.birth_year??null,capturedAt);
+    const historyMode: "recent5"|"full" = payload.history_mode==="full"?"full":"recent5";
+    const career=parseOfficialCareerRows($,url,horseId,master.data.birth_year??null,capturedAt,historyMode);
     const previousComplete=oldProfile.jra_career_history_complete===true;
     const careerComplete=previousComplete||(career.tableFound&&career.expectedStarts!==null&&career.availableRows===career.expectedStarts&&career.rows.length===career.availableRows);
-    const historyScope=careerComplete?"full":"full_attempt_incomplete";
+    const historyScope=careerComplete?"full":historyMode==="full"?"full_attempt_incomplete":"recent5";
     if(career.rows.length){
       const careerWrite=await db.from("jra_horse_career_records").upsert(career.rows,{onConflict:"horse_id,race_key"});
       if(careerWrite.error)throw careerWrite.error;

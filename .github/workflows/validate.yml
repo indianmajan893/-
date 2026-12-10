@@ -6,6 +6,7 @@ on:
       - main
       - feature/indian-mahjong-app
       - feature/daily-bias-first
+      - feature/jra-track-weather-observations
   pull_request:
     branches:
       - main
@@ -40,8 +41,28 @@ jobs:
           node --check keiba/app.js
           node --check keiba/jra-analysis-engine.js
           node --check keiba/jra-condition-match-engine.js
+          node --check keiba/jra-track-consistency.js
+          node --check keiba/supabase/functions/jra-track-weather-import/jra-track-weather-parser.js
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check JRA Edge Functions
+        run: |
+          deno check --no-lock keiba/supabase/functions/jra-track-weather-import/index.ts
+          deno check --no-lock keiba/supabase/functions/jra-horse-profile-pedigree-import/index.ts
+          deno check --no-lock keiba/supabase/functions/jra-horse-history-request/index.ts
+      - name: Inspect live JRA official track-weather page (read only)
+        run: |
+          set -euo pipefail
+          preview="$(mktemp)"
+          curl --fail --silent --show-error --retry 2 --retry-delay 3 --max-time 90 \
+            "https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-track-weather-import?preview=1" \
+            --output "$preview"
+          jq -e '.status == "preview" and (.page_count >= 3) and all(.pages[]; . as $p | .venue != null and .meetingDate != null and (.currentCourse == "A" or .currentCourse == "B" or .currentCourse == "C") and .dynamicMeasurements.courseCode == .currentCourse and (.dynamicMeasurements.errors | length) == 0 and (.dynamicMeasurements.records | any(.date == $p.meetingDate and .recordType == "cushion_measurement" and .surface == "turf" and .courseCode == $p.currentCourse)) and (.dynamicMeasurements.records | any(.date == $p.meetingDate and .recordType == "moisture_measurement" and .surface == "turf" and .courseCode == $p.currentCourse)) and (.dynamicMeasurements.records | any(.date == $p.meetingDate and .recordType == "moisture_measurement" and .surface == "dirt" and .courseCode == $p.currentCourse)))' "$preview"
+          jq -c '.pages[] | {venue,meetingDate,currentCourse,cushionRows:(.dynamicMeasurements.records|map(select(.recordType=="cushion_measurement"))|length),moistureRows:(.dynamicMeasurements.records|map(select(.recordType=="moisture_measurement"))|length),sampleRecords:(.dynamicMeasurements.records[0:3]),errors:.dynamicMeasurements.errors}' "$preview"
       - name: Run JRA analysis engine regression tests
-        run: node --experimental-default-type=module --test keiba/tests/jra-analysis-engine.test.mjs keiba/tests/jra-condition-match-engine.test.mjs keiba/tests/jra-history-scope.test.mjs
+        run: node --experimental-default-type=module --test keiba/tests/jra-analysis-engine.test.mjs keiba/tests/jra-condition-match-engine.test.mjs keiba/tests/jra-history-scope.test.mjs keiba/tests/jra-track-weather.test.mjs keiba/tests/jra-track-consistency.test.mjs
       - name: Verify required app files
         run: |
           test -s index.html
@@ -54,6 +75,9 @@ jobs:
           test -s keiba/app.js
           test -s keiba/jra-analysis-engine.js
           test -s keiba/jra-condition-match-engine.js
+          test -s keiba/jra-track-consistency.js
+          test -s keiba/supabase/functions/jra-track-weather-import/jra-track-weather-parser.js
+          test -s keiba/supabase/functions/jra-track-weather-import/index.ts
           test -s keiba/supabase/functions/jra-horse-profile-pedigree-import/index.ts
           test -s keiba/supabase/functions/jra-horse-history-request/index.ts
           test -s keiba/styles.css

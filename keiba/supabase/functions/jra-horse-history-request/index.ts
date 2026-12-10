@@ -25,7 +25,7 @@ Deno.serve(async(req:Request)=>{
   if(existing.error)return json({error:existing.error.message},500);
   const oldPayload=existing.data?.payload||{};
   const lastRequest=oldPayload.full_history_requested_at?Date.parse(oldPayload.full_history_requested_at):NaN;
-  const stillQueued=["pending","failed"].includes(String(existing.data?.parse_status||""))&&oldPayload.history_mode==="full";
+  const stillQueued=String(existing.data?.parse_status||"")==="pending"&&oldPayload.history_mode==="full";
   if(stillQueued)return json({status:"already_queued",horse_id:horseId});
   if(Number.isFinite(lastRequest)&&now.getTime()-lastRequest<6*60*60*1000)
     return json({status:"already_queued",horse_id:horseId,requested_at:oldPayload.full_history_requested_at});
