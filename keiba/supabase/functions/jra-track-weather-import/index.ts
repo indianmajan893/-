@@ -179,6 +179,7 @@ async function pageRows(page:any,captureAt:string,dynamicRecords:any[]) {
       race_date:record.date,
       venue_name:venue,
       surface:record.surface,
+      course_variant:record.courseCode,
       observed_at:record.measurementAt,
       observation_kind:record.recordType,
       cushion_value:record.recordType==="cushion_measurement"?record.cushionValue:null,
@@ -226,7 +227,7 @@ async function pageRows(page:any,captureAt:string,dynamicRecords:any[]) {
     if(!w.date)continue;
     for(const surface of ["turf","dirt"]){
       const values:any={
-        race_date:w.date,venue_name:venue,surface,
+        race_date:w.date,venue_name:venue,surface,course_variant:"ALL",
         observed_at:weeklyCutoff||captureAt,
         observation_kind:w.observationKind,
         rainfall_mm:w.rainfallMm,
@@ -243,7 +244,7 @@ async function pageRows(page:any,captureAt:string,dynamicRecords:any[]) {
         }
       };
       values.snapshot_key=await snapshotKey({
-        record_type:"weekly_weather",url:page.url,date:w.date,venue,surface,
+        record_type:"weekly_weather",url:page.url,date:w.date,venue,surface,course_variant:"ALL",
         observationKind:w.observationKind,weather:w.weather,
         rainfall:w.rainfallMm,sprinkling:surface==="turf"?w.sprinkling:null,
         cutoff:weeklyCutoff
