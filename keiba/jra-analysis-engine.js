@@ -29,7 +29,7 @@
       historyTruncated:rows.length>=5000
     };
   }
-  function mount({race, entries, history, error}) {
+  function mount({race, entries, history, error, onLoadAllHistory}) {
     const root=document.getElementById("race-detail");
     if(!root)return;
     const old=root.querySelector("#jra-evidence-panel"); if(old)old.remove();
@@ -60,11 +60,35 @@
       card("3着内確率モデル","未採用","校正・時系列検証で市場基準を上回るまで数値化しない")+
       '</div>'+
       (error?'<div class="notice">過去走の取得に失敗しました：'+esc(error)+'。順位付けは行いません。</div>':'')+
-      '<div style="overflow:auto"><table class="bet-table"><thead><tr><th>馬</th><th>過去走</th><th>直近3走の能力位置<br>(頭数補正)</th><th>730日半減期<br>加重評価</th><th>同芝/ダート</th><th>同競馬場・芝ダート</th><th>同場・±200m</th><th>最終出走</th><th>血統確認</th></tr></thead><tbody>'+
-      rows.map(({e,s,p})=>'<tr><td>'+esc(e.horse_number??"—")+'. '+esc(e.horse_name||"")+'</td><td>'+s.starts+'走'+(s.historyTruncated?'（取得上限）':'')+'</td><td>'+fmtPct(s.recent3Performance)+'</td><td>'+fmtPct(s.weightedPerformance)+'</td><td>'+s.sameSurfaceStarts+'走 · '+fmtPct(s.sameSurfaceTop3)+'</td><td>'+s.sameVenueSurfaceStarts+'走 · '+fmtPct(s.sameVenueSurfaceTop3)+'</td><td>'+s.nearCourseStarts+'走 · '+fmtPct(s.nearCourseTop3)+'</td><td>'+esc(s.latestStart||"履歴未取得")+'</td><td>'+(p?'父・母父JRA照合済み':'未照合')+'</td></tr>').join("")+
+      '<div style="overflow:auto"><table class="bet-table"><thead><tr><th>馬</th><th>過去走</th><th>直近3走の能力位置<br>(頭数補正)</th><th>730日半減期<br>加重評価</th><th>同芝/ダート</th><th>同競馬場・芝ダート</th><th>同場・±200m</th><th>最終出走</th><th>血統確認</th><th>全走履歴</th></tr></thead><tbody>'+
+      rows.map(({e,s,p})=>'<tr><td>'+esc(e.horse_number??"—")+'. '+esc(e.horse_name||"")+'</td><td>'+s.starts+'走'+(s.historyTruncated?'（取得上限）':'')+'</td><td>'+fmtPct(s.recent3Performance)+'</td><td>'+fmtPct(s.weightedPerformance)+'</td><td>'+s.sameSurfaceStarts+'走 · '+fmtPct(s.sameSurfaceTop3)+'</td><td>'+s.sameVenueSurfaceStarts+'走 · '+fmtPct(s.sameVenueSurfaceTop3)+'</td><td>'+s.nearCourseStarts+'走 · '+fmtPct(s.nearCourseTop3)+'</td><td>'+esc(s.latestStart||"履歴未取得")+'</td><td>'+(p?'父・母父JRA照合済み':'未照合')+'</td><td>'+(e.horse_id&&e.horse_id_identity_verified?'<button type="button" class="ghost-btn" data-load-full-history>全走取得</button><details class="full-history-details"><summary>取得履歴を表示</summary><div class="full-history-output"></div></details>':'公式個体照合待ち')+'</td></tr>').join("")+
       '</tbody></table></div>'+
       '<p class="subtle">頭数補正評価＝(出走頭数−着順＋1)÷出走頭数。730日半減期の指数減衰平均。条件別3着内率は標本数とともに表示し、少数標本を適性確定に使いません。相手関係・時計補正・ラップ・馬場・調教・展開は個別の根拠として別途照合が必要です。</p>';
     root.insertBefore(panel,root.firstChild);
+    if(typeof onLoadAllHistory==="function"){
+      panel.querySelectorAll("[data-load-full-history]").forEach(button=>{
+        button.addEventListener("click",async()=>{
+          const row=button.closest("tr"),horseNumber=row?.querySelector("td")?.textContent||"対象馬";
+          const output=row?.querySelector(".full-history-output"),details=row?.querySelector(".full-history-details");
+          button.disabled=true;button.textContent="取得中…";
+          try{
+            const horseId=entries.find(e=>String(e.horse_number??"")+"."+String(e.horse_name||"")===horseNumber.trim())?.horse_id;
+            const result=await onLoadAllHistory(horseId);
+            const records=result.rows||[];
+            const status=result.complete?"JRA公式プロフィール上の全走履歴を確認済み":
+              "DB内の取得済み履歴。JRA公式プロフィールの全走完了は未確認";
+            const rowsHtml=records.map(h=>{
+              const surface=h.surface==="turf"?"芝":h.surface==="dirt"?"ダート":h.surface==="jump"?"障害":h.surface||"—";
+              const time=h.finish_time_ms?((Number(h.finish_time_ms)/1000).toFixed(1)+"秒"):"—";
+              return '<tr><td>'+esc(h.race_date)+'</td><td>'+esc(h.venue_name)+'</td><td>'+surface+' '+esc(h.distance_m||"—")+'m</td><td>'+esc(h.going||"—")+'</td><td>'+esc(h.finish_position??"—")+'着</td><td>'+time+'</td><td>'+(h.final_3f_ms?(Number(h.final_3f_ms)/1000).toFixed(1)+"秒":"—")+'</td></tr>';
+            }).join("");
+            output.innerHTML='<p class="source-state">'+esc(status)+' · '+records.length+'走'+(result.expectedStarts!=null?' / 公式出走回数 '+esc(result.expectedStarts)+'回':'')+'</p>'+(records.length?'<div style="overflow:auto"><table class="bet-table"><thead><tr><th>日付</th><th>競馬場</th><th>条件</th><th>馬場</th><th>着順</th><th>時計</th><th>上がり3F</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>':'<p class="subtle">取得済み履歴はありません。</p>');
+            details.open=true;button.textContent="再取得";
+          }catch(e){output.innerHTML='<p class="notice">全走履歴の取得に失敗しました：'+esc(e?.message||String(e))+'</p>';details.open=true;button.textContent="再試行";}
+          finally{button.disabled=false;}
+        });
+      });
+    }
   }
   globalThis.JRAAnalysisEngine={mount,summarize};
 })();
