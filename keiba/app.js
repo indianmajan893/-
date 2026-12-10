@@ -414,8 +414,9 @@
     const groups=new Map();
     const add=(type,category,condition,matchType,matchValue,h)=>{
       if(matchValue===null||matchValue===undefined||String(matchValue).trim()==="")return;
-      const key=[type,String(matchValue)].join("|");
-      if(!groups.has(key))groups.set(key,{type,category,condition,matchType,matchValue:String(matchValue),runners:0,top3:0,fourthFifth:0,sixthPlus:0,raceKeys:new Set()});
+      const cornerNo=type==="position"&&Array.isArray(h.corner_positions?.positions)?h.corner_positions.positions.length:null;
+      const key=[type,String(matchValue),cornerNo??""].join("|");
+      if(!groups.has(key))groups.set(key,{type,category,condition,matchType,matchValue:String(matchValue),cornerNo,runners:0,top3:0,fourthFifth:0,sixthPlus:0,raceKeys:new Set()});
       const g=groups.get(key);g.runners++;
       const pos=Number(h.finish_position);
       if(pos<=3)g.top3++;else if(pos<=5)g.fourthFifth++;else g.sixthPlus++;
@@ -451,7 +452,7 @@
     return [...groups.values()].map(g=>{
       const top3Rate=g.top3/g.runners;
       return { ...g, sampleRaces:g.raceKeys.size, baselineRate, top3Rate, delta:top3Rate-baselineRate,
-        fourthFifthRate:g.fourthFifth/g.runners, sixthPlusRate:g.sixthPlus/g.runners };
+        cornerNo:g.cornerNo??null, fourthFifthRate:g.fourthFifth/g.runners, sixthPlusRate:g.sixthPlus/g.runners };
     }).filter(g=>g.sampleRaces>=3&&g.runners>=15);
   }
   function renderDailyBiasMatches(entries,raceByKey,signalsByRace,historiesByHorse){
