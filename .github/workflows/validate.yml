@@ -41,7 +41,7 @@ jobs:
           node --check keiba/app.js
           node --check keiba/jra-analysis-engine.js
           node --check keiba/jra-condition-match-engine.js
-          node --check keiba/jra-track-weather-parser.js
+          node --check keiba/supabase/functions/jra-track-weather-import/jra-track-weather-parser.js
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
