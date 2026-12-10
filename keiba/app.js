@@ -104,6 +104,16 @@
     const finalOddsTypes=Object.keys(BET_LABELS).filter(t=>finalOdds.some(x=>x.bet_type===t));
     const result=resultRes.data||null;
     const entryNames=[...new Set(entries.map(x=>x.horse_name).filter(Boolean))];
+    let verifiedHistoryRows=[],verifiedHistoryError=null;
+    const verifiedHorseIds=[...new Set(entries.filter(e=>e.horse_id&&e.horse_id_identity_verified).map(e=>e.horse_id))];
+    if(verifiedHorseIds.length){
+      const historyQuery=await db.from("verified_horse_race_history")
+        .select("race_key,horse_id,horse_name,race_date,venue_name,surface,distance_m,field_size,finish_position,finish_status,final_3f_ms,corner_positions,running_style,gate_number,jockey_name,carried_weight,sire_name,damsire_name,pedigree_verified,source_url")
+        .in("horse_id",verifiedHorseIds).lt("race_date",race.race_date)
+        .order("race_date",{ascending:false}).limit(5000);
+      if(historyQuery.error){verifiedHistoryError=historyQuery.error.message;console.warn("Verified JRA history unavailable",historyQuery.error);}
+      else verifiedHistoryRows=historyQuery.data||[];
+    }
     const trainingSinceDate=new Date(race.race_date+"T00:00:00Z");trainingSinceDate.setUTCDate(trainingSinceDate.getUTCDate()-45);
     const trainingSince=trainingSinceDate.toISOString().slice(0,10);
     const trainingRes=entryNames.length?await db.from("training_records").select("*").in("horse_name",entryNames).gte("training_date",trainingSince).lte("training_date",race.race_date).order("training_date",{ascending:false}).limit(500):{data:[],error:null};
@@ -161,6 +171,7 @@
       <div class="section-title">確定結果</div><div class="subtle">${resultRes.data?"確定結果データあり":"未確定または結果未取得"}</div>
       <div class="section-title">確定払戻金（全8券種・JRA公式）</div>
       ${payouts.length?'<div class="subtle">100円あたりの公式払戻金です。複数的中組合せはすべて表示します。</div><div style="overflow:auto"><table class="bet-table"><thead><tr><th>券種</th><th>的中組合せ</th><th>払戻金</th><th>人気</th></tr></thead><tbody>'+payouts.map(x=>'<tr><td>'+esc(BET_LABELS[x.bet_type]||x.bet_type)+'</td><td>'+esc(x.selection)+'</td><td>¥'+Number(x.payout_yen).toLocaleString("ja-JP")+'</td><td>'+(x.popularity?esc(x.popularity)+'人気':'—')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state">公式払戻データ未登録です。未発売・該当なしとは判定せず、取得待ちとして扱います。</div>'}`;
+    if(window.JRAAnalysisEngine)window.JRAAnalysisEngine.mount({race,entries,history:verifiedHistoryRows,error:verifiedHistoryError});
     if(finalOdds.length){
       let activeType=finalOddsTypes[0],showAll=false;
       const renderFinalOdds=()=>{
