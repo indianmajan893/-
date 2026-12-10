@@ -250,6 +250,20 @@ async function inspectPages(){
   for(const url of urls){
     const fetched=await fetchJraPage(url,ROOT);
     const info:any=htmlDiagnostics(fetched.html,fetched.url);
+    const dataAssets:any[]=[];
+    for(const kind of ["cushion","moist"]){
+      const dataUrl=new URL("_data_"+kind+".html",fetched.url).toString();
+      try{
+        const dataPage=await fetchJraPage(dataUrl,fetched.url);
+        const $data=load(dataPage.html);
+        const containers=$data("[id]").toArray().filter((el:any)=>$data(el).children(".unit").length>0)
+          .slice(0,100).map((el:any)=>({
+            id:$data(el).attr("id"),unitCount:$data(el).children(".unit").length,
+            outerHtml:$data(el).html()?.slice(0,6000)||""
+          }));
+        dataAssets.push({kind,url:dataUrl,status:200,length:dataPage.html.length,containers});
+      }catch(e){dataAssets.push({kind,url:dataUrl,error:String(e).slice(0,400)});}
+    }
     const scriptMatches:any[]=[];
     for(const asset of info.externalScripts||[]){
       if(!/jra\.go\.jp/.test(asset.src)||!/(?:\.js|\.cgi)(?:\?|$)/i.test(asset.src))continue;
@@ -257,12 +271,12 @@ async function inspectPages(){
         const response=await fetch(asset.src,{signal:AbortSignal.timeout(12000),headers:{"User-Agent":UA,"Referer":fetched.url}});
         if(!response.ok)continue;
         const text=await response.text();
-        const matches=[...text.matchAll(/クッション値|含水率|cushion_list|moist_list|cushion|moisture|\.json|\.csv|ajax|fetch\(/ig)].slice(0,40);
+        const matches=[...text.matchAll(/クッション値|含水率|cushion_list|moist_list|_curRC|set_course_condition|get_cushion_data|get_moist_data|kaisai_info|_data_cushion|_data_moist|\.json|\.csv|ajax|fetch\(/ig)].slice(0,90);
         if(matches.length)scriptMatches.push({url:asset.src,status:response.status,length:text.length,
-          snippets:matches.slice(0,16).map((m:any)=>text.slice(Math.max(0,m.index-220),Math.min(text.length,m.index+500)))});
+          snippets:matches.slice(0,50).map((m:any)=>({at:m.index,text:text.slice(Math.max(0,m.index-260),Math.min(text.length,m.index+700))}))});
       }catch(e){scriptMatches.push({url:asset.src,error:String(e).slice(0,200)});}
     }
-    previews.push({...info,scriptAssetMatches:scriptMatches});
+    previews.push({...info,dataAssets,scriptAssetMatches:scriptMatches});
     await sleep(350);
   }
   return {status:"preview",version:VERSION,source:ROOT,page_count:previews.length,pages:previews};
