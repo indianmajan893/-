@@ -20,7 +20,10 @@ test("rank counts independent condition groups and returns the agreed stars",()=
     signal("sire","父A"),signal("damsire","母父A"),
     signal("style","先行"),signal("gate","内")
   ]]]);
-  const history=new Map();
+  const history=new Map([["H1",[
+    {race_date:"2026-11-30",surface:"turf",distance_m:1600,running_style:"先行"},
+    {race_date:"2026-11-23",surface:"turf",distance_m:1800,running_style:"先行"}
+  ]]]);
   const result=engine.rank(entries,new Map([["R1",race]]),signals,history);
   assert.equal(result.length,1);
   assert.equal(result[0].count,3); // sire + damsire count once as bloodline
