@@ -5,7 +5,7 @@ on:
     branches:
       - main
       - feature/indian-mahjong-app
-      - feature/daily-bias-first
+      - feature/daily-bias-first\n      - feature/jra-track-weather-observations
   pull_request:
     branches:
       - main
@@ -39,9 +39,9 @@ jobs:
         run: |
           node --check keiba/app.js
           node --check keiba/jra-analysis-engine.js
-          node --check keiba/jra-condition-match-engine.js
+          node --check keiba/jra-condition-match-engine.js\n          node --check keiba/jra-track-weather-parser.js
       - name: Run JRA analysis engine regression tests
-        run: node --experimental-default-type=module --test keiba/tests/jra-analysis-engine.test.mjs keiba/tests/jra-condition-match-engine.test.mjs keiba/tests/jra-history-scope.test.mjs
+        run: node --experimental-default-type=module --test keiba/tests/jra-analysis-engine.test.mjs keiba/tests/jra-condition-match-engine.test.mjs keiba/tests/jra-history-scope.test.mjs keiba/tests/jra-track-weather.test.mjs
       - name: Verify required app files
         run: |
           test -s index.html
@@ -53,7 +53,7 @@ jobs:
           test -s keiba/index.html
           test -s keiba/app.js
           test -s keiba/jra-analysis-engine.js
-          test -s keiba/jra-condition-match-engine.js
+          test -s keiba/jra-condition-match-engine.js\n          test -s keiba/jra-track-weather-parser.js\n          test -s keiba/supabase/functions/jra-track-weather-import/index.ts
           test -s keiba/supabase/functions/jra-horse-profile-pedigree-import/index.ts
           test -s keiba/supabase/functions/jra-horse-history-request/index.ts
           test -s keiba/styles.css
