@@ -372,18 +372,32 @@ async function inspectPages(){
   }
   return {status:"preview",version:VERSION,source:ROOT,page_count:previews.length,pages:previews};
 }
+function errorSummary(error:any){
+  if(error instanceof Error)return error.message;
+  if(error&&typeof error==="object"){
+    const fields=["message","code","details","hint","status","statusCode"];
+    const selected:any={};
+    for(const key of fields)if(error[key]!==undefined&&error[key]!==null)selected[key]=error[key];
+    if(Object.keys(selected).length)return JSON.stringify(selected);
+    try{return JSON.stringify(error);}catch{}
+  }
+  return String(error??"Unknown error");
+}
 async function processBatch(db:any,runId:number){
   const capturedAt=capturedNow(),failures:string[]=[],pageReports:any[]=[];
-  let pagesScanned=0,rowsWritten=0;
+  let pagesScanned=0,rowsWritten=0,rowsPrepared=0,stage="discover";
   try{
     const urls=await discoverTrackPages();
     const rows:any[]=[];
+    console.info(JSON.stringify({event:"jra_track_batch_started",runId,urls:urls.length,parser:VERSION}));
     for(const url of urls){
       try{
+        stage="fetch official page "+url;
         const fetched=await fetchJraPage(url,ROOT);
         pagesScanned++;
         const info=htmlDiagnostics(fetched.html,fetched.url);
         if(!info.meetingDate||!info.venue)throw new Error("Meeting date or venue could not be verified.");
+        stage="parse official measurements "+info.venue+" "+String(info.currentCourse||"unknown");
         const measurements=await loadDynamicMeasurementRecords(info);
         const pageRowsData=await pageRows(info,capturedAt,measurements.records||[]);
         if(!pageRowsData.length)throw new Error("No official dynamic measurements or weekly observations were parsed.");
@@ -392,30 +406,49 @@ async function processBatch(db:any,runId:number){
           failures.push(info.venue+": no JRA official cushion/moisture measurements matched the selected course "+String(info.currentCourse||"unknown"));
         }
         if((measurements.errors||[]).length)failures.push(info.venue+": "+measurements.errors.join("; "));
-        pageReports.push({url:fetched.url,venue:info.venue,meeting_date:info.meetingDate,
+        const report={url:fetched.url,venue:info.venue,meeting_date:info.meetingDate,
           course_code:measurements.courseCode||null,observation_rows:pageRowsData.length,
           cushion_records:(measurements.records||[]).filter((x:any)=>x.recordType==="cushion_measurement").length,
           moisture_records:(measurements.records||[]).filter((x:any)=>x.recordType==="moisture_measurement").length,
-          measurement_errors:measurements.errors||[],weekly_rows:(info.parsed.weeklyRows||[]).length});
-      }catch(e){failures.push(url+": "+String(e).slice(0,400));}
+          measurement_errors:measurements.errors||[],weekly_rows:(info.parsed.weeklyRows||[]).length};
+        pageReports.push(report);
+        console.info(JSON.stringify({event:"jra_track_page_parsed",runId,...report}));
+      }catch(e){
+        const message=errorSummary(e);
+        failures.push(url+": "+message.slice(0,700));
+        console.error(JSON.stringify({event:"jra_track_page_failed",runId,url,error:message}));
+      }
       await sleep(350);
     }
+    rowsPrepared=rows.length;
     for(let i=0;i<rows.length;i+=250){
       const batch=rows.slice(i,i+250);
+      stage="upsert observations batch "+(Math.floor(i/250)+1);
       const write=await db.from("track_weather_observations").upsert(batch,{onConflict:"snapshot_key"});
-      if(write.error)throw write.error;
+      if(write.error)throw new Error("track_weather_observations upsert failed: "+errorSummary(write.error));
       rowsWritten+=batch.length;
+      console.info(JSON.stringify({event:"jra_track_batch_written",runId,batchRows:batch.length,totalRowsWritten:rowsWritten}));
     }
     const status=failures.length?(rowsWritten?"partial":"failed"):"success";
-    await db.from("source_sync_runs").update({
+    const audit=await db.from("source_sync_runs").update({
       finished_at:capturedNow(),status,pages_scanned:pagesScanned,links_discovered:rowsWritten,
-      error_message:failures.length?failures.join("\n").slice(0,4000):null
+      error_message:failures.length?failures.join("\\n").slice(0,4000):null
     }).eq("id",runId);
-    return {status,run_id:runId,pages_scanned:pagesScanned,observation_rows_upserted:rowsWritten,pages:pageReports,failures};
+    if(audit.error)console.error(JSON.stringify({event:"jra_track_audit_update_failed",runId,error:errorSummary(audit.error)}));
+    const result={status,run_id:runId,pages_scanned:pagesScanned,rows_prepared:rowsPrepared,
+      observation_rows_upserted:rowsWritten,pages:pageReports,failures};
+    console.info(JSON.stringify({event:"jra_track_batch_finished",...result}));
+    return result;
   }catch(e){
-    const message=String(e).slice(0,1000);
-    await db.from("source_sync_runs").update({finished_at:capturedNow(),status:"failed",pages_scanned:pagesScanned,error_message:message}).eq("id",runId);
-    return {status:"failed",run_id:runId,error:message,pages_scanned:pagesScanned};
+    const message="Stage "+stage+": "+errorSummary(e);
+    console.error(JSON.stringify({event:"jra_track_batch_failed",runId,stage,pagesScanned,rowsPrepared,rowsWritten,error:message}));
+    const audit=await db.from("source_sync_runs").update({
+      finished_at:capturedNow(),status:"failed",pages_scanned:pagesScanned,
+      links_discovered:rowsWritten,error_message:message.slice(0,4000)
+    }).eq("id",runId);
+    if(audit.error)console.error(JSON.stringify({event:"jra_track_failure_audit_failed",runId,error:errorSummary(audit.error)}));
+    return {status:"failed",run_id:runId,error:message,pages_scanned:pagesScanned,
+      rows_prepared:rowsPrepared,rows_written:rowsWritten};
   }
 }
 async function authorized(req:Request){
