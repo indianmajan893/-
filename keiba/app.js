@@ -788,8 +788,10 @@
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"バックテストに失敗しました。");
       const summary=data.summary||{};
-      $("backtest-status").textContent=data.status==="idle"?
-        "登録済みの全開催日は評価済みです · "+Number(summary.races||0)+"レース · 公式個体照合 "+Number(summary.identity_coverage_pct||0).toFixed(1)+"%":
+      $("backtest-status").textContent=data.status==="data_pending"?
+        "JRA公式プロフィール回収中 · 残り "+Number(data.pending_profile_records||0).toLocaleString("ja-JP")+"件 · 回収完了後に過去開催日を再評価":
+        data.status==="idle"?
+        "最新の公式プロフィール履歴まで評価済み · "+Number(summary.races||0)+"レース · 公式個体照合 "+Number(summary.identity_coverage_pct||0).toFixed(1)+"%":
         "評価完了 · "+esc(data.evaluated_date||"開催日不明")+" · "+Number(summary.races||0)+"レース累計 · 公式個体照合 "+Number(summary.identity_coverage_pct||0).toFixed(1)+"%";
       await loadBacktest();
     }catch(e){console.error(e);$("backtest-status").textContent="バックテストエラー · "+e.message;}
