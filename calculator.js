@@ -295,7 +295,7 @@ function estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,redDora=
  const bonusHan=h.limit?0:kita+redDora+doraCount+uraCount;
  const han=h.han+(h.extraHan||0)+bonusHan,base=h.limit?basePoints(13,0,h.limit):basePoints(han,h.fu,h.limit);
  const payments=calcPayments(base,seat,isTsumo,players,from,honba,han,h.fu,h.limit);
- return {han,fu:h.fu,limit:h.limit,payments,total:payments.reduce((sum,p)=>sum+p.amount,0)+sticks,redDora,doraCount,uraCount};
+ return {han,fu:h.fu,limit:h.limit,payments,total:payments.reduce((sum,p)=>sum+p.amount,0)+sticks,redDora:h.limit?0:redDora,doraCount:h.limit?0:doraCount,uraCount:h.limit?0:uraCount};
 }
 function waitShapeTypes(tiles,wait,openCount){
  const counts=Array(34).fill(0);tiles.forEach(t=>counts[tileIndex(t)]++);const wi=tileIndex(wait);counts[wi]++;const found=new Set(),need=4-openCount;
@@ -377,7 +377,7 @@ const fmtPoints=n=>Number(n||0).toLocaleString()+"点";
   if(c.sh===0){
    target='<div class="discard-yaku-target"><strong>目指せる役・点数（待ち牌別）</strong>'+c.scored.map(w=>'<div class="discard-wait-score"><div>'+tileFace(w.code)+'<span>残り'+w.remain+'枚</span><span>'+(w.shapes.join("・")||"待ち形判定中")+'</span></div>'+renderScore(w.score)+'</div>').join("")+'</div>';
   }else{
-   target='<div class="discard-yaku-target"><strong>目指せる役と完成時の点数目安</strong><div class="discard-hints">'+c.hints.slice(0,4).map(h=>{const e=estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,c.redDora,c.doraCount,c.uraCount);return '<span><b>'+esc(h.name)+'</b><small>'+esc(h.desc)+'</small><small>構成適合度の目安 '+Math.round(h.potential)+'/100</small>'+(e?'<em>'+ (h.limit?"役満":e.han+"翻 "+e.fu+"符")+(e.redDora?" · 赤ドラ"+e.redDora+"枚":"")+' · '+fmtPoints(e.total)+'</em>':'')+'</span>';}).join("")+'</div><p class="discard-score-note">'+c.sh+'シャンテン時点の仮目標です。役の方向性を成立させるために必要な複合役を含む概算です。完成形の符・追加役・ドラ・待ち牌により実際の点数は変わります。</p></div>';
+   target='<div class="discard-yaku-target"><strong>目指せる役と完成時の点数目安</strong><div class="discard-hints">'+c.hints.slice(0,4).map(h=>{const e=estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,c.redDora,c.doraCount,c.uraCount);return '<span><b>'+esc(h.name)+'</b><small>'+esc(h.desc)+'</small><small>構成適合度の目安 '+Math.round(h.potential)+'/100</small>'+(e?'<em>'+ (h.limit?"役満":e.han+"翻 "+e.fu+"符")+([e.doraCount?"ドラ"+e.doraCount+"枚":"",e.uraCount?"裏ドラ"+e.uraCount+"枚":"",e.redDora?"赤ドラ"+e.redDora+"枚":""] .filter(Boolean).join(" · ")? " · "+[e.doraCount?"ドラ"+e.doraCount+"枚":"",e.uraCount?"裏ドラ"+e.uraCount+"枚":"",e.redDora?"赤ドラ"+e.redDora+"枚":""].filter(Boolean).join(" · "):"")+' · '+fmtPoints(e.total)+'</em>':'')+'</span>';}).join("")+'</div><p class="discard-score-note">'+c.sh+'シャンテン時点の仮目標です。役の方向性を成立させるために必要な複合役を含む概算です。完成形の符・追加役・ドラ・待ち牌により実際の点数は変わります。</p></div>';
   }
   return '<article class="discard-option '+(c===strategyTop?"discard-best":"")+'"><div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">'+tileFace(c.discard)+'</strong></div><div class="discard-stats"><strong>'+(c.sh===0?"テンパイ":c.sh+"シャンテン")+'</strong><span>受け入れ '+c.outs+'枚</span>'+(c.bestScore?'<em>最高 '+fmtPoints(c.bestScore.total)+'</em>':"")+'</div></div><div class="discard-waits"><span>'+(c.sh===0?"待ち牌":"受け入れ牌")+'</span><div>'+waits+'</div></div>'+target+'</article>';
  }).join("");
