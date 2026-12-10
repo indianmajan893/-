@@ -249,7 +249,7 @@ async function inspectPages(){
   const previews:any[]=[];
   for(const url of urls){
     const fetched=await fetchJraPage(url,ROOT);
-    const info=htmlDiagnostics(fetched.html,fetched.url);
+    const info:any=htmlDiagnostics(fetched.html,fetched.url);
     const scriptMatches:any[]=[];
     for(const asset of info.externalScripts||[]){
       if(!/jra\.go\.jp/.test(asset.src)||!/(?:\.js|\.cgi)(?:\?|$)/i.test(asset.src))continue;
