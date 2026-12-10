@@ -154,3 +154,13 @@ input:focus-visible, select:focus-visible {
 .flatpickr-calendar{z-index:10000!important;font-family:inherit}
 .flatpickr-day.disabled,.flatpickr-day.disabled:hover{color:#c8cec9!important;background:#f3f5f3!important;cursor:not-allowed!important}
 @media(max-width:640px){.date-control input,.filter-row#daily-bias-controls label:first-child input{width:min(66vw,220px)}.filter-row#daily-bias-controls label:first-child{min-width:0}}
+
+
+/* JRA central-racing evidence panel */
+.jra-evidence-panel{margin:18px 0 22px;padding:16px;border:1px solid rgba(105,153,130,.35);border-radius:14px;background:rgba(15,38,31,.34)}
+.jra-evidence-panel .section-title{margin-top:0;font-size:15px}
+.jra-evidence-panel .source-grid{margin:12px 0;grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+.jra-evidence-panel .bet-table{min-width:900px}
+.jra-evidence-panel .bet-table th,.jra-evidence-panel .bet-table td{white-space:normal;vertical-align:top}
+.jra-evidence-panel .subtle{line-height:1.65}
+@media(max-width:700px){.jra-evidence-panel{padding:11px;margin:14px 0}.jra-evidence-panel .source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
