@@ -55,7 +55,7 @@ async function discoverTrackPages(){
   });
   return [...urls.values()].slice(0,10);
 }
-function htmlDiagnostics(html:string,url:string){
+function htmlDiagnostics(html:string,url:string):any{
   const $=load(html);
   const bodyText=normalizeJraText($("body").text());
   const title=normalizeJraText($("title").text());
