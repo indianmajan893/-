@@ -29,7 +29,7 @@
       historyTruncated:rows.length>=5000
     };
   }
-  function mount({race, entries, history, error, onLoadAllHistory, onRequestFullHistory}) {
+  function mount({race, entries, history, error, timeEvidence=[], timeEvidenceError=null, onLoadAllHistory, onRequestFullHistory}) {
     const root=document.getElementById("race-detail");
     if(!root)return;
     const old=root.querySelector("#jra-evidence-panel"); if(old)old.remove();
@@ -39,31 +39,69 @@
       if(!byHorse.has(h.horse_id))byHorse.set(h.horse_id,[]);
       byHorse.get(h.horse_id).push(h);
     }
+    const timeByHorse=new Map();
+    for(const item of timeEvidence||[]){
+      if(!timeByHorse.has(item.horse_id))timeByHorse.set(item.horse_id,[]);
+      timeByHorse.get(item.horse_id).push(item);
+    }
     const capped=(history||[]).length>=5000;
     const rows=(entries||[]).map(e=>{
       const own=byHorse.get(e.horse_id)||[];
       const s=summarize(own,race); s.historyTruncated=capped;
       const p=e.pedigree_verified && e.sire_name && e.damsire_name;
-      return {e,s,p};
+      const clock=globalThis.JRATimeEvaluation
+        ?globalThis.JRATimeEvaluation.summarize(timeByHorse.get(e.horse_id)||[],race)
+        :null;
+      return {e,s,p,clock};
     });
     const fmtPct=v=>v==null?"—":(v*100).toFixed(1)+"%";
+    const fmtClock=v=>globalThis.JRATimeEvaluation?globalThis.JRATimeEvaluation.formatClock(v):"—";
+    const gradeTag=value=>value?'<span class="clock-grade">'+esc(value)+'</span>':'<span class="clock-unrated">判定保留</span>';
+    const timeDetail=clock=>{
+      if(!clock)return '<span class="clock-unrated">時計評価データなし</span>';
+      const rowsHtml=clock.rows.map(r=>{
+        const surface=r.surface==="turf"?"芝":r.surface==="dirt"?"ダート":r.surface||"—";
+        const variant=r.course_variant||"コース区分未収録";
+        const classLabel=r.official_class_label&&r.official_class_label!=="条件区分未判定"?r.official_class_label:"クラス区分未判定";
+        const opposition=r.opposition_status==="sufficient"
+          ?'<div class="clock-opposition">相手の事前時計水準中央値 P'+Number(r.opposition_time_median_percentile).toFixed(1)+' · 判定可能 '+esc(r.opposition_rated_opponents)+' / '+esc(r.opposition_field_size?Number(r.opposition_field_size)-1:"—")+'頭 ('+esc(r.opposition_coverage_pct)+'%)</div>'
+          :'<div class="clock-opposition muted">メンバーレベル保留 · 個体照合 '+esc(r.opposition_verified_opponents??0)+'頭 / 判定可能 '+esc(r.opposition_rated_opponents??0)+'頭 ('+esc(r.opposition_coverage_pct??"—")+'%)</div>';
+        return '<tr><td>'+esc(r.race_date)+'<br><span class="subtle">'+esc(classLabel)+'</span></td>'+
+          '<td>'+esc(r.venue_name)+'<br>'+surface+' '+esc(r.distance_m)+'m · '+esc(r.going||"馬場不明")+'<br><span class="subtle">'+esc(variant)+'</span></td>'+
+          '<td>'+esc(r.finish_position??"—")+'着 · '+esc(fmtClock(r.finish_time_ms))+'</td>'+
+          '<td>'+gradeTag(r.timeGrade)+'<br><span class="subtle">P'+(r.time_percentile==null?"—":Number(r.time_percentile).toFixed(1))+' · '+esc(r.time_peer_races??0)+'R / '+esc(r.time_peer_runners??0)+'頭</span></td>'+
+          '<td>'+gradeTag(r.final3fGrade)+'<br><span class="subtle">P'+(r.final_3f_percentile==null?"—":Number(r.final_3f_percentile).toFixed(1))+'</span></td>'+
+          '<td>'+opposition+'</td></tr>';
+      }).join("");
+      const summary=clock.medianGrade
+        ?gradeTag(clock.medianGrade)+'<span class="clock-summary-detail">直近'+clock.qualifiedStarts+'走の時計P中央値 '+Number(clock.medianPercentile).toFixed(1)+'</span>'
+        :'<span class="clock-unrated">総合ランク保留</span><span class="clock-summary-detail">有効な時計比較 '+clock.qualifiedStarts+'/5走（総合ランクには3走以上必要）</span>';
+      const best=clock.bestRelative
+        ?'<span class="clock-summary-detail">最も高い時計水準 '+gradeTag(clock.bestRelative.timeGrade)+' · '+esc(clock.bestRelative.race_date)+' '+esc(fmtClock(clock.bestRelative.finish_time_ms))+'</span>'
+        :"";
+      const same=clock.bestSameCondition
+        ?'<span class="clock-summary-detail">今回と同条件 '+clock.sameConditionStarts+'走 · 最速 '+esc(fmtClock(clock.bestSameCondition.finish_time_ms))+' '+gradeTag(clock.bestSameCondition.timeGrade)+'</span>'
+        :'<span class="clock-summary-detail">今回と完全一致する過去走なし（場・芝ダ・距離・馬場・コース区分で照合）</span>';
+      return summary+best+same+'<details class="clock-history-details"><summary>過去5走の時計・相手根拠を見る（'+clock.rows.length+'走）</summary><div class="clock-history-scroll"><table class="clock-evidence-table"><thead><tr><th>日付・条件区分</th><th>競馬場・条件</th><th>着順・走破時計</th><th>同条件時計ランク</th><th>上がり3F</th><th>過去メンバーレベル</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div></details>';
+    };
     const card=(label,value,note)=>'<article class="source-card"><strong>'+esc(label)+'</strong><p>'+esc(value)+'</p><span class="source-state">'+esc(note)+'</span></article>';
     const panel=document.createElement("section");
     panel.id="jra-evidence-panel"; panel.className="jra-evidence-panel";
     panel.innerHTML=
       '<div class="section-title">馬柱・過去5走の実測データ（JRA公式照合履歴）</div>'+
-      '<p class="subtle">本人の直近5走から、頭数補正した着順位置と条件別の実測成績を表示します。予想や3着以内確率ではなく、発走日以前に確認できた履歴の整理です。</p>'+
+      '<p class="subtle">本人の直近5走に加え、JRA公式走破時計を同じ競馬場・芝ダート・距離・馬場・コース区分の過去分布と比較します。時計ランクは比較対象5レース・50頭以上の場合のみ表示。これは時計水準であり、クラス補正済み能力や3着内確率ではありません。相手関係は各過去レースの発走前までに確認できた対戦馬の時計だけで計算し、照合頭数が不足すると判定保留です。</p>'+
       '<div class="source-grid">'+
       card("出走馬",String((entries||[]).length)+"頭","出馬表に登録された頭数")+
       card("JRA個体照合済み",String(verifiedEntries.length)+"頭","公式プロフィールと同一個体を確認")+
       card("取得した過去走",String((history||[]).length)+"件","対象レース日より前の記録のみ")+
-      card("全走履歴","必要な馬だけ追加取得","通常は過去5走。JRA公式の全走取得は個別依頼")+
+      card("時計比較基準","同場・同馬場・同距離","5レース・50頭以上でS〜Cを表示")+
       '</div>'+
       (error?'<div class="notice">過去走の取得に失敗しました：'+esc(error)+'。順位付けは行いません。</div>':'')+
-      '<div style="overflow:auto"><table class="bet-table"><thead><tr><th>馬</th><th>過去5走</th><th>直近3走の能力位置<br>(頭数補正)</th><th>730日半減期<br>加重評価</th><th>同芝/ダート</th><th>同競馬場・芝ダート</th><th>同場・±200m</th><th>最終出走</th><th>血統確認</th><th>全走履歴</th></tr></thead><tbody>'+
-      rows.map(({e,s,p})=>'<tr><td>'+esc(e.horse_number??"—")+'. '+esc(e.horse_name||"")+'</td><td>'+s.starts+'走'+(s.historyTruncated?'（取得上限）':'')+'</td><td>'+fmtPct(s.recent3Performance)+'</td><td>'+fmtPct(s.weightedPerformance)+'</td><td>'+s.sameSurfaceStarts+'走 · '+fmtPct(s.sameSurfaceTop3)+'</td><td>'+s.sameVenueSurfaceStarts+'走 · '+fmtPct(s.sameVenueSurfaceTop3)+'</td><td>'+s.nearCourseStarts+'走 · '+fmtPct(s.nearCourseTop3)+'</td><td>'+esc(s.latestStart||"履歴未取得")+'</td><td>'+(p?'父・母父JRA照合済み':'未照合')+'</td><td>'+(e.horse_id&&e.horse_id_identity_verified?'<button type="button" class="ghost-btn" data-load-full-history data-horse-id="'+esc(e.horse_id)+'">DB内全走を表示</button><details class="full-history-details"><summary>取得履歴を表示</summary><div class="full-history-output"></div></details>':'公式個体照合待ち')+'</td></tr>').join("")+
+      (timeEvidenceError?'<div class="notice">同条件時計・過去メンバーレベルの照合に失敗しました：'+esc(timeEvidenceError)+'。時計ランクは表示しません。</div>':'')+
+      '<div style="overflow:auto"><table class="bet-table"><thead><tr><th>馬</th><th>過去5走</th><th>時計ランク・相手関係</th><th>直近3走の能力位置<br>(頭数補正)</th><th>730日半減期<br>加重評価</th><th>同芝/ダート</th><th>同競馬場・芝ダート</th><th>同場・±200m</th><th>最終出走</th><th>血統確認</th><th>全走履歴</th></tr></thead><tbody>'+
+      rows.map(({e,s,p,clock})=>'<tr><td>'+esc(e.horse_number??"—")+'. '+esc(e.horse_name||"")+'</td><td>'+s.starts+'走'+(s.historyTruncated?'（取得上限）':'')+'</td><td>'+timeDetail(clock)+'</td><td>'+fmtPct(s.recent3Performance)+'</td><td>'+fmtPct(s.weightedPerformance)+'</td><td>'+s.sameSurfaceStarts+'走 · '+fmtPct(s.sameSurfaceTop3)+'</td><td>'+s.sameVenueSurfaceStarts+'走 · '+fmtPct(s.sameVenueSurfaceTop3)+'</td><td>'+s.nearCourseStarts+'走 · '+fmtPct(s.nearCourseTop3)+'</td><td>'+esc(s.latestStart||"履歴未取得")+'</td><td>'+(p?'父・母父JRA照合済み':'未照合')+'</td><td>'+(e.horse_id&&e.horse_id_identity_verified?'<button type="button" class="ghost-btn" data-load-full-history data-horse-id="'+esc(e.horse_id)+'">DB内全走を表示</button><details class="full-history-details"><summary>取得履歴を表示</summary><div class="full-history-output"></div></details>':'公式個体照合待ち')+'</td></tr>').join("")+
       '</tbody></table></div>'+
-      '<p class="subtle">頭数補正評価＝(出走頭数−着順＋1)÷出走頭数。730日半減期の指数減衰平均。条件別3着内率は標本数とともに表示し、少数標本を適性確定に使いません。相手関係・時計補正・ラップ・馬場・調教・展開は個別の根拠として別途照合が必要です。</p>';
+      '<p class="subtle">頭数補正評価＝(出走頭数−着順＋1)÷出走頭数。730日半減期の指数減衰平均。時計P＝同一条件のJRA公式時計分布のうち、当該走より遅い時計の割合＋同時計の半分。時計ランクは比較対象5レース・50頭以上のときだけ付与し、直近5走の総合ランクは判定可能な走りが3走以上必要です。走破時計・上がり3Fはペースや展開、クラスを単独では補正していません。</p>';
     root.insertBefore(panel,root.firstChild);
     if(typeof onLoadAllHistory==="function"){
       panel.querySelectorAll("[data-load-full-history]").forEach(button=>{
