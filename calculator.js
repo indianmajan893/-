@@ -1,5 +1,5 @@
 import { calculate, createGameState, createMeld } from "https://esm.sh/riichi-score@3.0.0";
-import { analyzeYakuTargets, compareDiscardCandidates, indexCode, shantenOf, tileIndex } from "./mahjong-analysis.js";
+import { analyzeYakuTargets, compareDiscardCandidates, countIndicatorDora, doraSuccessor, indexCode, shantenOf, tileIndex } from "./mahjong-analysis.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { hand: [], win: null, target: "hand", melds: [], strategy: "balanced" };
@@ -290,20 +290,6 @@ const tileSortKey = code => tileIndex(code)+(code[0]==="0"?0.1:0);
 function yakuDirectionHints(tiles){
  return analyzeYakuTargets(tiles,state.melds,$("round").value,selectedSeatWind());
 }
-function doraSuccessor(indicator,players){
- let rank=Number(indicator[0]);const suit=indicator[1];
- if(rank===0)rank=5;
- if(suit==="z"){
-  if(rank<=4)return `${rank===4?1:rank+1}z`;
-  return `${rank===7?5:rank+1}z`;
- }
- if(players===3&&suit==="m"&&(rank===1||rank===9))return rank===1?"9m":"1m";
- return `${rank===9?1:rank+1}${suit}`;
-}
-function countIndicatorDora(tiles,indicators,players){
- const targets=indicators.map(indicator=>tileIndex(doraSuccessor(indicator,players)));
- return tiles.reduce((count,tile)=>count+targets.filter(target=>target===tileIndex(tile)).length,0);
-}
 function estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,redDora=0,doraCount=0,uraCount=0){
  if(!h.han)return null;
  const bonusHan=h.limit?0:kita+redDora+doraCount+uraCount;
@@ -366,7 +352,7 @@ function analyzeDiscards(){
   for(const i of legal){const remain=4-visible[i];if(remain<=0)continue;const nextSh=shantenOf(after.concat(indexCode(i)),state.melds.length);if(nextSh<sh){ukeire.push({code:indexCode(i),remain,shanten:nextSh});outs+=remain;}}
   const scored=sh===0?ukeire.map(w=>({...w,shapes:waitShapeTypes(after,w.code,state.melds.length),score:scoreDiscardWait(after,w.code,players,seat,from,isTsumo,dora,ura,kita,honba,sticks)})):[];
   const bestScore=scored.reduce((best,w)=>w.score&&(!best||w.score.total>best.total)?w.score:best,null);
-  const scoreTiles=[...after,...meldTiles];return {discard,sh,outs,ukeire,scored,bestScore,redDora:after.filter(t=>t[0]==="0").length,doraCount:countIndicatorDora(scoreTiles,dora,players),uraCount:countIndicatorDora(scoreTiles,ura,players),hints:sh>0?yakuDirectionHints(after):[]};
+  const scoreTiles=[...after,...meldTiles];return {discard,sh,outs,ukeire,scored,bestScore,redDora:after.filter(t=>t[0]==="0").length,doraCount:countIndicatorDora(scoreTiles,dora,players),uraCount:state.melds.every(m=>m.type==="ankan")?countIndicatorDora(scoreTiles,ura,players):0,hints:sh>0?yakuDirectionHints(after):[]};
  }).map(c=>{
   const estimates=c.hints.map(h=>estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,c.redDora,c.doraCount,c.uraCount)).filter(Boolean);
   c.estimatedValue=Math.max(c.bestScore?.total||0,...estimates.map(e=>e.total));
