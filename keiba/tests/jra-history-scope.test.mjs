@@ -18,17 +18,21 @@ test("all stored career rows can be displayed on demand",()=>{
   assert.match(app,/onLoadAllHistory:async horseId/);
   assert.match(app,/\.range\(offset,offset\+999\)/);
   assert.match(analysis,/JRA公式プロフィール上の全走履歴を確認済み/);
-  assert.doesNotMatch(analysis,/onRequestFullHistory|data-request-full-history/);
+  assert.match(analysis,/data-request-full-history/);
+  assert.match(app,/onRequestFullHistory:async horseId/);
 });
 
 test("JRA profile importer stores all parsable career rows, not only five",()=>{
   assert.match(importer,/function parseOfficialCareerRows\([^)]*capturedAt:string\)/);
   assert.match(importer,/return \{rows,availableRows,expectedStarts,tableFound:true\}/);
-  assert.doesNotMatch(importer,/rows\.slice\(0,5\)|recent5/);
+  assert.match(importer,/historyMode:"recent5"\|"full"/);
+  assert.match(importer,/historyMode==="full"\?rows:rows\.slice\(0,5\)/);
+  assert.match(importer,/payload\.history_mode==="full"/);
   assert.match(importer,/\.upsert\(career\.rows/);
   assert.match(importer,/select\("race_key",\{count:"exact",head:true\}\)\.eq\("horse_id",horseId\)/);
   assert.match(importer,/jra_career_history_complete:careerComplete/);
   assert.match(importer,/stored_records:storedRecordCount/);
+  assert.match(importer,/previousComplete=oldProfile\.jra_career_history_complete===true/);
 });
 
 test("a single JRA race date drives both the race list and daily-bias analysis",()=>{
