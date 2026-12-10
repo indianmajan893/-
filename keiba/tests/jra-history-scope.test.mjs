@@ -44,3 +44,8 @@ test("position evidence appears when at least two comparable verified starts exi
 test("daily-bias condition signals pass the baseline rate expected by the matcher",()=>{
   assert.match(conditionEngine,/top3Rate,baseline,baselineRate:baseline,delta:top3Rate-baseline/);
 });
+
+test("position tendency signals retain the corner index needed for horse-specific comparison",()=>{
+  assert.match(app,/const cornerNo=type==="position"&&Array\.isArray\(h\.corner_positions\?\.positions\)\?h\.corner_positions\.positions\.length:null/);
+  assert.match(app,/cornerNo:g\.cornerNo\?\?null/);
+});
