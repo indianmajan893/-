@@ -141,9 +141,10 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
     add("七対子", `対子${pairCount}組。刻子手ではなく7種類の対子を完成させるルート`, 2, 25,
       43 + (pairCount - 4) * 13);
   }
-  if (!hasOpenSequence && tripletCount >= 1 && pairCount >= 2) {
-    add("対々和", `すでに刻子${tripletCount}組・対子${pairCount}組。順子を作らず刻子4組＋雀頭を目指すルート`, 2, 40,
-      48 + tripletCount * 17 + Math.max(0, pairCount - 2) * 5 - Math.max(0, sequencePotential - 3) * 5);
+  if (!hasOpenSequence && tripletCount >= 1 && pairCount >= 3) {
+    const toitoiFit = 35 + tripletCount * 18 + (pairCount - 2) * 7 - sequencePotential * 6;
+    add("対々和", `刻子${tripletCount}組・対子候補${pairCount}組。順子系のつながりを崩して刻子4組＋雀頭を目指す`, 2, 40,
+      toitoiFit);
   }
 
   for (const index of valueHonorIndexes) {
@@ -174,11 +175,12 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
     if (!valuePair) add("平和", "門前で順子中心。役牌以外の雀頭と両面待ちを作る方向", 1, 30,
       44 + Math.min(5, sequencePotential) * 8);
   }
-  const repeatedRun = runsByStart.some(run => {
+  const repeatedRuns = runsByStart.filter(run => {
     const base = run.suit * 9 + run.start;
     return counts[base] >= 2 && counts[base + 1] >= 2 && counts[base + 2] >= 2;
-  });
-  if (closed && repeatedRun) add("一盃口", "同じ順子を2組作れる牌構成", 1, 30, 68);
+  }).length;
+  if (closed && repeatedRuns >= 2) add("二盃口", "同じ順子2組の対を2組作れる牌構成", 3, 30, 78);
+  else if (closed && repeatedRuns === 1) add("一盃口", "同じ順子を2組作れる牌構成", 1, 30, 68);
 
   let bestSanshoku = 0;
   for (let start = 0; start <= 6; start++) {
@@ -210,7 +212,7 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
       hasHonors ? (closed ? 2 : 1) : (closed ? 3 : 2), 30,
       38 + terminalHonorCount * 4 + Math.min(3, sequencePotential) * 3);
   }
-  if (!hasOpenSequence && terminalHonorCount >= 10 && pairCount >= 2 && sequencePotential < 4) {
+  if (!hasOpenSequence && terminalHonorCount === total && pairCount >= 2 && sequencePotential < 4) {
     add("混老頭", `么九牌・字牌が${terminalHonorCount}枚で対子が${pairCount}組。刻子系との複合を目指す`, 2, 40,
       45 + (terminalHonorCount - 10) * 6 + pairCount * 3, { extraHan: tripletCount >= 1 ? 2 : 0 });
   }
