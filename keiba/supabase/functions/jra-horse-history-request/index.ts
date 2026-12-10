@@ -19,13 +19,9 @@ Deno.serve(async(req:Request)=>{
   if(profile.jra_career_history_complete===true)
     return json({status:"already_complete",horse_id:horseId,record_count:profile.jra_career_history_record_count||null});
   const now=new Date(),nowIso=now.toISOString(),since=new Date(now.getTime()-24*60*60*1000).toISOString();
-  const daily=await db.from("source_sync_runs").select("id",{count:"exact",head:true})
-    .eq("source_id","jra_horse_full_history_request").gte("started_at",since);
-  if(daily.error)return json({error:daily.error.message},500);
-  if((daily.count||0)>=30)return json({error:"Daily full-history request limit reached; try again later"},429);
   const existing=await db.from("source_records").select("id,parse_status,payload")
     .eq("source_id","jra_official_horse_profile").eq("entity_type","jra_horse_profile")
-    .eq("entity_key",cname).maybeSingle();
+    .eq("entity_key",cname).order("captured_at",{ascending:false}).limit(1).maybeSingle();
   if(existing.error)return json({error:existing.error.message},500);
   const oldPayload=existing.data?.payload||{};
   const lastRequest=oldPayload.full_history_requested_at?Date.parse(oldPayload.full_history_requested_at):NaN;
@@ -33,6 +29,10 @@ Deno.serve(async(req:Request)=>{
   if(stillQueued)return json({status:"already_queued",horse_id:horseId});
   if(Number.isFinite(lastRequest)&&now.getTime()-lastRequest<6*60*60*1000)
     return json({status:"already_queued",horse_id:horseId,requested_at:oldPayload.full_history_requested_at});
+  const daily=await db.from("source_sync_runs").select("id",{count:"exact",head:true})
+    .eq("source_id","jra_horse_full_history_request").gte("started_at",since);
+  if(daily.error)return json({error:daily.error.message},500);
+  if((daily.count||0)>=30)return json({error:"Daily full-history request limit reached; try again later"},429);
   const payload={...oldPayload,horse_id:horseId,profile_cname:cname,
     profile_url:profile.jra_career_history_source_url||"https://www.jra.go.jp/JRADB/accessU.html?CNAME="+encodeURIComponent(cname),
     horse_id_identity_verified:true,history_mode:"full",full_history_requested_at:nowIso,attempts:0,
