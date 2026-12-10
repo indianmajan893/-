@@ -37,6 +37,20 @@
     const value=median(percentiles);
     return {band:value<=0.4?"front":value>=0.6?"rear":null,count:percentiles.length};
   }
+  function styleEvidence(historyRows, signal) {
+    const rows=(historyRows||[])
+      .filter(h=>h.surface===signal.surface &&
+        Math.abs(Number(h.distance_m)-Number(signal.distance_m))<=400 &&
+        typeof h.running_style==="string" && h.running_style.trim())
+      .sort((a,b)=>String(b.race_date).localeCompare(String(a.race_date)))
+      .slice(0,MAX_HISTORY);
+    if(rows.length<2)return {style:null,count:rows.length};
+    const counts=new Map();
+    for(const row of rows)counts.set(row.running_style,(counts.get(row.running_style)||0)+1);
+    const ordered=[...counts.entries()].sort((a,b)=>b[1]-a[1]);
+    if(ordered.length>1&&ordered[0][1]===ordered[1][1])return {style:null,count:rows.length};
+    return {style:ordered[0][0],count:rows.length};
+  }
   function rank(entries, raceByKey, signalsByRace, historiesByHorse) {
     const output=[];
     for(const entry of entries||[]){
@@ -53,8 +67,10 @@
           entry.sire_name && String(entry.sire_name)===String(signal.matchValue)) add("血統",signal);
         if(signal.matchType==="damsire" && isVerified(entry.pedigree_verified) &&
           entry.damsire_name && String(entry.damsire_name)===String(signal.matchValue)) add("血統",signal);
-        if(signal.matchType==="style" && entry.running_style &&
-          String(entry.running_style)===String(signal.matchValue)) add("脚質",signal);
+        if(signal.matchType==="style"){
+          const evidence=styleEvidence(historiesByHorse.get(entry.horse_id)||[],signal);
+          if(evidence.style===String(signal.matchValue))add("脚質",{...signal,styleEvidenceCount:evidence.count});
+        }
         if(signal.matchType==="gate" && entry.gate_number!=null &&
           gateBand(entry.gate_number)===String(signal.matchValue)) add("枠",signal);
         if(signal.matchType==="position"){
@@ -81,5 +97,5 @@
       b.details.reduce((n,x)=>n+Number(x.delta||0),0)-a.details.reduce((n,x)=>n+Number(x.delta||0),0) ||
       Number(a.entry.horse_number||999)-Number(b.entry.horse_number||999));
   }
-  globalThis.JRAConditionMatchEngine={rank,eligible,positionEvidence};
+  globalThis.JRAConditionMatchEngine={rank,eligible,positionEvidence,styleEvidence};
 })();
