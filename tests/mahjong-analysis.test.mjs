@@ -22,6 +22,20 @@ const toitoiTargets = analyzeYakuTargets(toitoi);
 assert.ok(toitoiTargets.some(x => x.name === "対々和"), "four triplet-heavy groups should show Toitoi");
 assert.ok(!toitoiTargets.some(x => x.name === "七対子"), "triplets must not be counted as Chiitoitsu pairs");
 
+const sequenceRichTripletHand = [
+  "1m","1m","1m","2m","3m","3m","4m","4m","5m",
+  "6p","7p","7s","8s"
+];
+assert.ok(!analyzeYakuTargets(sequenceRichTripletHand).some(x => x.name === "対々和"),
+  "a single triplet inside a strongly connected sequence hand must not force a Toitoi route");
+
+const ryanpeikou = [
+  "1m","1m","2m","2m","3m","3m",
+  "4p","4p","5p","5p","6p","6p","7s"
+];
+assert.ok(analyzeYakuTargets(ryanpeikou).some(x => x.name === "二盃口"),
+  "two pairs of identical sequences should identify Ryanpeikou");
+
 const honitsu = [
   "1m","2m","3m","4m","5m","6m","7m","8m","9m",
   "1z","1z","2z","2z"
@@ -82,6 +96,12 @@ const regularTenpai = [
   "1m","2m","3m","4m","5m","6m","7p","8p","9p","2s","3s","4s","5z"
 ];
 assert.equal(shantenOf(regularTenpai, 0), 0, "four melds plus a single tile should be tenpai");
+
+const standardAgari = [...regularTenpai, "5z"];
+assert.equal(shantenOf(standardAgari, 0), -1, "complete standard hand must have agari shanten -1");
+
+const openTenpai = ["1m","1m","2m","3m"];
+assert.equal(shantenOf(openTenpai, 3), 0, "three fixed melds plus one pair and one taatsu must be tenpai");
 
 const kokushi = ["1m","9m","1p","9p","1s","9s","1z","2z","3z","4z","5z","6z","7z"];
 assert.equal(shantenOf(kokushi, 0), 0, "13 unique kokushi terminals/honors should be tenpai");
