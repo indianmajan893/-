@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import {
   analyzeYakuTargets,
+  countIndicatorDora,
+  doraSuccessor,
   rankDiscardCandidates,
-  shantenOf
+  shantenOf,
+  tileIndex
 } from "../mahjong-analysis.js";
 
 const chiitoi = [
@@ -10,6 +13,17 @@ const chiitoi = [
   "4p","4p","5p","5p","6s","6s","7s"
 ];
 assert.equal(shantenOf(chiitoi, 0), 0, "seven-pairs 13-tile hand must be tenpai");
+
+assert.equal(tileIndex("0p"), tileIndex("5p"), "aka-dora and normal five share the same tile identity");
+assert.equal(doraSuccessor("9p", 4), "1p", "suit dora cycles from nine to one");
+assert.equal(doraSuccessor("4z", 4), "1z", "wind dora cycles from north to east");
+assert.equal(doraSuccessor("7z", 4), "5z", "dragon dora cycles from red to white");
+assert.equal(doraSuccessor("1m", 3), "9m", "sanma manzu dora cycles between one and nine");
+assert.equal(doraSuccessor("9m", 3), "1m", "sanma manzu dora cycles back from nine to one");
+assert.equal(countIndicatorDora(["0p","5p","6p"], ["4p"], 4), 2,
+  "normal five and aka-five both count as dora when five is the dora tile");
+assert.equal(countIndicatorDora(["1m","9m"], ["1m"], 3), 1,
+  "sanma dora count respects the one-nine manzu cycle");
 const chiitoiTargets = analyzeYakuTargets(chiitoi);
 assert.ok(chiitoiTargets.some(x => x.name === "七対子"), "pair-heavy closed hand should show Chiitoitsu");
 assert.ok(!chiitoiTargets.some(x => x.name === "対々和"), "pairs without a triplet must not be labeled Toitoi");
