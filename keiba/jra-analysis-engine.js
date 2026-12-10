@@ -7,7 +7,7 @@
   const mean = xs => xs.length ? xs.reduce((a,b)=>a+b,0)/xs.length : null;
   const rate = (rows, fn) => rows.length ? rows.filter(fn).length/rows.length : null;
   function summarize(rows, target) {
-    const clean = rows.filter(valid).sort((a,b)=>String(b.race_date).localeCompare(String(a.race_date)));
+    const clean = rows.filter(valid).filter(r=>String(r.race_date)<String(target.race_date)).sort((a,b)=>String(b.race_date).localeCompare(String(a.race_date)));
     const recent = clean.slice(0,3);
     const weighted = clean.map(r => {
       const ageDays = Math.max(0,(Date.parse(target.race_date+"T00:00:00Z")-Date.parse(r.race_date+"T00:00:00Z"))/DAY);
@@ -39,9 +39,10 @@
       if(!byHorse.has(h.horse_id))byHorse.set(h.horse_id,[]);
       byHorse.get(h.horse_id).push(h);
     }
+    const capped=(history||[]).length>=5000;
     const rows=(entries||[]).map(e=>{
       const own=byHorse.get(e.horse_id)||[];
-      const s=summarize(own,race);
+      const s=summarize(own,race); s.historyTruncated=capped;
       const p=e.pedigree_verified && e.sire_name && e.damsire_name;
       return {e,s,p};
     });
