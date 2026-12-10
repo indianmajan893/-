@@ -21,7 +21,7 @@ test("all stored career rows can be displayed on demand",()=>{
 });
 
 test("JRA profile importer stores all parsable career rows, not only five",()=>{
-  assert.match(importer,/function parseOfficialCareerRows\([^)]*capturedAt\)/);
+  assert.match(importer,/function parseOfficialCareerRows\([^)]*capturedAt:string\)/);
   assert.match(importer,/return \{rows,availableRows,expectedStarts,tableFound:true\}/);
   assert.doesNotMatch(importer,/rows\.slice\(0,5\)|recent5/);
   assert.match(importer,/\.upsert\(career\.rows/);
