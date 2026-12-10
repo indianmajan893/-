@@ -36,3 +36,13 @@ test("race detail is evidence-first and does not request or render prediction or
   assert.match(engine,/data-load-full-history/);
   assert.match(engine,/DB内全走を表示/);
 });
+
+
+test("same-condition time and historical opposition metrics come from the official JRA pre-start RPC",()=>{
+  assert.match(app,/db\.rpc\("jra_horse_time_evidence"/);
+  assert.match(app,/p_before_at:race\.start_at/);
+  assert.match(app,/timeEvidence:timeEvidenceRows/);
+  assert.match(engine,/timeDetail\(clock\)/);
+  assert.match(engine,/相手の事前時計水準中央値/);
+  assert.match(engine,/official_class_label/);
+});
