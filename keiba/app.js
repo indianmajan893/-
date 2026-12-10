@@ -457,7 +457,7 @@
     }
     const rankLabel={4:"★",3:"◎",2:"〇",1:"▲"};
     const rankName={4:"全条件一致",3:"高一致",2:"複数条件一致",1:"部分一致"};
-    el.innerHTML='<div class="subtle" style="grid-column:1/-1">当日基準を上回り、標本条件を満たした好条件だけを照合。冷えた条件は加点しません。血統・脚質・枠・過去の過去走の脚質・コーナー位置を含む4分類で評価し、同じ分類の複数一致は二重加点しません。</div>'+ranked.map(x=>{
+    el.innerHTML='<div class="subtle" style="grid-column:1/-1">当日基準を上回り、標本条件を満たした好条件だけを照合。冷えた条件は加点しません。血統・脚質・枠・過去のコーナー位置の4分類で評価し、同じ分類の複数一致は二重加点しません。</div>'+ranked.map(x=>{
       const e=x.entry;
       const detail=x.details.map(s=>{
         const rate=Number(s.top3Rate).toFixed(1),base=Number(s.baselineRate).toFixed(1),delta=Number(s.delta).toFixed(1);
