@@ -47,8 +47,11 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check the JRA track-weather Edge Function
-        run: deno check --no-lock keiba/supabase/functions/jra-track-weather-import/index.ts
+      - name: Type-check JRA Edge Functions
+        run: |
+          deno check --no-lock keiba/supabase/functions/jra-track-weather-import/index.ts
+          deno check --no-lock keiba/supabase/functions/jra-horse-profile-pedigree-import/index.ts
+          deno check --no-lock keiba/supabase/functions/jra-horse-history-request/index.ts
       - name: Inspect live JRA official track-weather page (read only)
         run: |
           set -euo pipefail
