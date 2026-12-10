@@ -292,7 +292,7 @@ function yakuDirectionHints(tiles){
 }
 function estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks){
  if(!h.han)return null;
- const han=h.han+(h.extraHan||0)+kita,base=h.limit?8000:basePoints(han,h.fu,h.limit);
+ const han=h.han+(h.extraHan||0)+kita,base=h.limit?basePoints(13,0,h.limit):basePoints(han,h.fu,h.limit);
  const payments=calcPayments(base,seat,isTsumo,players,from,honba,han,h.fu,h.limit);
  return {han,fu:h.fu,limit:h.limit,payments,total:payments.reduce((sum,p)=>sum+p.amount,0)+sticks};
 }
