@@ -33,5 +33,6 @@ test("race detail is evidence-first and does not request or render prediction or
   assert.doesNotMatch(detail,/リアルタイム3着以内評価ランキング|展開・ペース予測|ゴールデンルート適性|推奨買い目|期待値分析/);
   assert.doesNotMatch(detail,/top3Res|top3Predictions|recsRes|ledgerRes|paces|routes/);
   assert.match(detail,/公式出走表、過去走、調教、血統照合、ラップ、オッズ、確定結果/);
-  assert.match(detail,/data-load-full-history|JRA公式の全走取得は個別依頼/);
+  assert.match(engine,/data-load-full-history/);
+  assert.match(engine,/DB内全走を表示/);
 });
