@@ -30,3 +30,14 @@ jobs:
           echo "HTTP $http_code"
           test "$http_code" = "200"
           echo "$body" | jq -e '.status == "success" and .dates_completed == 1 and .evaluated_date == "2026-12-06" and any(.summary.daily_results[]; .date == "2026-12-06" and .races >= 30 and .identity_coverage_pct >= 99)'
+          deferred="$(curl --silent --show-error --write-out '\n%{http_code}' \
+            --request POST \
+            --header 'Content-Type: application/json' \
+            --data '{}' \
+            "$FUNCTION_URL")"
+          deferred_body="$(printf '%s' "$deferred" | sed '$d')"
+          deferred_code="$(printf '%s' "$deferred" | tail -n 1)"
+          echo "$deferred_body"
+          echo "HTTP $deferred_code"
+          test "$deferred_code" = "200"
+          echo "$deferred_body" | jq -e '.status == "data_pending" and .pending_profile_records > 0 and .summary.races >= 390'
