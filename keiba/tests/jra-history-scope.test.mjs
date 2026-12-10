@@ -6,6 +6,7 @@ const app=await readFile(new URL("../app.js",import.meta.url),"utf8");
 const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
 const importer=await readFile(new URL("../supabase/functions/jra-horse-profile-pedigree-import/index.ts",import.meta.url),"utf8");
 const analysis=await readFile(new URL("../jra-analysis-engine.js",import.meta.url),"utf8");
+const conditionEngine=await readFile(new URL("../app.js",import.meta.url),"utf8");
 
 test("routine horse-form display retrieves no more than five verified prior starts per horse",()=>{
   assert.match(app,/\.eq\("horse_id",horseId\)\.lt\("race_date",race\.race_date\)[\s\S]*?\.limit\(5\)/);
@@ -38,4 +39,8 @@ test("a single JRA race date drives both the race list and daily-bias analysis",
 
 test("position evidence appears when at least two comparable verified starts exist",()=>{
   assert.match(app,/x\.positionEvidenceCount\?/);
+});
+
+test("daily-bias condition signals pass the baseline rate expected by the matcher",()=>{
+  assert.match(conditionEngine,/top3Rate,baseline,baselineRate:baseline,delta:top3Rate-baseline/);
 });
