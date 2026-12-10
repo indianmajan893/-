@@ -68,15 +68,18 @@ jobs:
             // Historical top-three audit must load through the public read-only summary RPC.
             await page.waitForFunction(() => document.querySelector('#backtest-summary')?.innerText.includes('検証対象'), null, {timeout:45000});
             const backtestSummary = await page.locator('#backtest-summary').innerText();
-            if (!backtestSummary.includes('390レース') || !backtestSummary.includes('5,300頭')) {
-              throw new Error('Historical verified backtest summary missing expected coverage: ' + backtestSummary.slice(0,500));
+            if (!/\d+レース/.test(backtestSummary) || !/\d[\d,]*頭/.test(backtestSummary) ||
+                !backtestSummary.includes('12開催日')) {
+              throw new Error('Historical complete-day backtest summary missing expected counts: ' + backtestSummary.slice(0,500));
             }
             const historyDetails = page.locator('#ticket-backtest-summary details');
             await historyDetails.first().waitFor({state:'attached',timeout:15000});
             await historyDetails.first().locator('summary').click();
             const historyTable = await historyDetails.first().innerText();
-            if (!historyTable.includes('2025-08-02') || !historyTable.includes('2026-12-06')) {
-              throw new Error('Per-meeting backtest details are incomplete');
+            if (!historyTable.includes('2025-08-02') || !historyTable.includes('2026-12-06') ||
+                historyTable.includes('2025-04-05') || historyTable.includes('2025-08-03') ||
+                historyTable.includes('2025-09-06')) {
+              throw new Error('Per-meeting backtest must show complete dates and exclude partial cards');
             }
             const resultCaveat = await page.locator('#ticket-backtest-summary').innerText();
             if (!resultCaveat.includes('不採用') || !resultCaveat.includes('買い目')) {
@@ -85,7 +88,7 @@ jobs:
 
             await page.locator('#race-list .race-item').first().click();
             await page.getByText('確定払戻金（全8券種・JRA公式）').waitFor({state:'visible',timeout:45000});
-            console.log('BROWSER_SMOKE_OK races=' + count + ' date_only_calendar=ok non_meeting_disabled=ok weekend_merge=ok historical_top3=390races payouts_section=visible');
+            console.log('BROWSER_SMOKE_OK races=' + count + ' date_only_calendar=ok non_meeting_disabled=ok weekend_merge=ok historical_top3=complete_days_only payouts_section=visible');
             await browser.close();
           })().catch(e => { console.error(e); process.exit(1); });
           EOF
