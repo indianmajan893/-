@@ -262,7 +262,7 @@ export function parseJraMeasurementRecords(input) {
 
 export function parseJraTrackConditionTimestamp(statusText,meetingDate) {
   const s=normalizeJraText(statusText);
-  const m=s.match(/馬場状態\s*[（(](\d{1,2})月(\d{1,2})日[^）)]*(正午|午前|午後)(?:\d{1,2}時)?現在/);
+  const m=s.match(/馬場状態\s*[（(](\d{1,2})月(\d{1,2})日[\s\S]{0,40}?(正午|午前|午後)(?:\s*\d{1,2}時)?現在/);
   if(!m)return null;
   const refYear=Number(String(meetingDate).slice(0,4)),refMonth=Number(String(meetingDate).slice(5,7));
   if(!Number.isFinite(refYear)||!Number.isFinite(refMonth))return null;
