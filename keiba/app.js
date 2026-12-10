@@ -780,58 +780,62 @@
   async function runBacktest(){
     const btn=$("run-backtest-btn");btn.disabled=true;btn.textContent="検証中…";
     try{
-      $("backtest-status").textContent="過去走の時系列特徴量を計算しています…";
-      const response=await fetch(SUPABASE_URL+"/functions/v1/jra-backtest-runner",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({min_expected_roi:0.15})});
+      $("backtest-status").textContent="JRA公式CNAMEで全過去開催日の時系列評価を再計算しています…";
+      const response=await fetch(SUPABASE_URL+"/functions/v1/jra-backtest-runner",{
+        method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},
+        body:JSON.stringify({min_expected_roi:0.15})
+      });
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"バックテストに失敗しました。");
-      $("backtest-status").textContent="検証完了 · Run #"+data.run.id+" · "+data.run.model_version;
+      const summary=data.summary||{};
+      $("backtest-status").textContent=
+        "検証完了 · "+Number(data.dates_completed||0)+"/"+Number(data.dates_requested||0)+"開催日 · "+
+        Number(summary.races||0)+"レース · 公式照合 "+Number(summary.identity_coverage_pct||0).toFixed(1)+"%"+
+        (data.failures?.length?" · 一部未完了":"");
       await loadBacktest();
     }catch(e){console.error(e);$("backtest-status").textContent="バックテストエラー · "+e.message;}
     finally{btn.disabled=false;btn.textContent="時系列バックテストを実行";}
   }
   async function loadBacktest(){
     if(!db)return;
-    const {data,error}=await db.from("backtest_runs").select("*").order("id",{ascending:false}).limit(1).maybeSingle();
+    const {data,error}=await db.rpc("get_jra_backtest_v3_summary_v2");
     if(error)throw error;
-    if(!data){$("backtest-summary").innerHTML='<div class="empty-state">バックテスト履歴はまだありません。</div>';return;}
-    const m=data.metrics||{},fmt=v=>v===null||v===undefined?"—":Number(v).toFixed(3);
-    const roi=m.roi_percent===null||m.roi_percent===undefined?"未算出（払戻修復待ち）":Number(m.roi_percent).toFixed(1)+"%";
-    const brier=Number(m.model_brier_score_win_matched??m.model_brier_score_win_odds_subset??m.model_brier_score_odds_subset??m.brier_score),market=Number(m.market_brier_win_matched??m.market_brier_score_win??m.market_brier_score);
-    const comparison=Number.isFinite(brier)&&Number.isFinite(market)?(brier<market?"市場基準より改善":"市場基準より未改善"):"比較待ち";
+    if(!data||!Number(data.races)){
+      $("backtest-summary").innerHTML='<div class="empty-state">JRA公式個体照合に基づく時系列評価はまだありません。</div>';
+      $("ticket-backtest-summary").innerHTML='<div class="empty-state">過去開催日の公式結果・プロフィール履歴を確認後、評価を実行します。</div>';
+      return;
+    }
+    const pct=v=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":(Number(v)*100).toFixed(1)+"%";
+    const num=v=>Number(v||0).toLocaleString("ja-JP");
+    const fixed=(v,n=3)=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":Number(v).toFixed(n);
+    const model1=pct(data.model_top1_top3_rate),random=pct(data.random_top1_top3_baseline);
+    const matchedModel=pct(data.model_top1_top3_rate_full_market),matchedMarket=pct(data.market_top1_top3_rate_full_market);
+    const modelBrier=fixed(data.model_top3_brier_full_market),marketBrier=fixed(data.market_top3_brier_full_market);
     const cards=[
-      ["検証対象",Number(m.races||0).toLocaleString("ja-JP")+"レース",data.test_start+"〜"+data.test_end],
-      ["出走馬",Number(m.runners||0).toLocaleString("ja-JP")+"頭","オッズ取得 "+Number(m.odds_covered||0).toLocaleString("ja-JP")+"頭 · 完全オッズ "+Number(m.odds_races||0)+"レース"],
-      ["確定オッズ代理ROI",roi,Number(m.recommended_tickets||0)+"券 · 事前オッズ時刻未検証。実戦成績ではありません"],
-      ["モデルBrier",fmt(m.model_brier_score_win_matched??m.model_brier_score_win_odds_subset??m.model_brier_score_odds_subset??m.brier_score),"完全オッズ取得レースで市場と同条件"],
-      ["全レースBrier",fmt(m.brier_score),Number(m.races||0)+"レース / "+Number(m.runners||0)+"頭"],
-      ["市場Brier",fmt(m.market_brier_score_win??m.market_brier_score),comparison],
-      ["本命勝率（同一"+Number(m.matched_market_races||0)+"R）",Number.isFinite(Number(m.model_top1_win_rate_matched))?(Number(m.model_top1_win_rate_matched)*100).toFixed(1)+"% / 市場 "+(Number(m.market_top1_win_rate_matched)*100).toFixed(1)+"%":"—","モデル1位馬と市場1位馬の勝率"],
-      ["本命3着内率（同一"+Number(m.matched_market_races||0)+"R）",Number.isFinite(Number(m.model_top1_top3_rate_matched))?(Number(m.model_top1_top3_rate_matched)*100).toFixed(1)+"% / 市場 "+(Number(m.market_top1_top3_rate_matched)*100).toFixed(1)+"%":"—","本命馬の複勝圏精度"],
-      ["3着内確率Brier",fmt(m.model_brier_top3_matched)+" / 市場 "+fmt(m.market_brier_top3_matched),"小さいほど確率予測が良い"],
-      ["参考ROI（代理）",m.odds_proxy_threshold_015_roi_percent===undefined?"—":Number(m.odds_proxy_threshold_015_roi_percent).toFixed(1)+"%","535券・2日分のみ／確定オッズ×100円の概算。実回収率ではありません"],
-      ["払戻データ",Number(m.payout_rows||0).toLocaleString("ja-JP")+"組合せ","JRA公式払戻 "+Number(m.races||0)+"レース分を正規化"],
-      ["採用判定",String(data.notes||"").startsWith("REJECTED")?"不採用":"要確認","本命精度が市場を下回るため、現時点で買い目には使用しません"]
+      ["検証対象",num(data.races)+"レース",num(data.run_count)+"開催日 · "+esc(data.date_start)+"〜"+esc(data.date_end)],
+      ["出走馬",num(data.runners)+"頭","JRA公式結果との照合済み出走レコード"],
+      ["JRA公式個体照合",num(data.identity_verified_runners)+"頭 / "+pct(Number(data.identity_coverage_pct)/100),"馬プロフィールCNAMEで同一個体と確認済み"],
+      ["本人の過去走あり",num(data.prior_history_covered_runners)+"頭 / "+pct(Number(data.prior_history_coverage_pct)/100),"対象レース日より前の本人履歴が存在"],
+      ["モデル1位馬の3着内率",model1+" · ランダム "+random,"全390レース。差 "+(Number(data.model_top1_vs_random_delta)>=0?"+":"")+(Number(data.model_top1_vs_random_delta)*100).toFixed(2)+"ポイント"],
+      ["モデル上位3頭の3着内枠率",pct(data.model_top3_slots_hit_rate),"上位3頭に実際の3着以内馬が何頭入ったか"],
+      ["市場1番人気の3着内率",matchedMarket,"最終オッズが全馬分そろった "+num(data.full_market_races)+"レースのみ"],
+      ["同じ36レースのモデル1位",matchedModel,"市場1番人気 "+matchedMarket],
+      ["3着内確率Brier（同じ36R）",modelBrier+" / 市場 "+marketBrier,"小さいほど実際の3着内結果との誤差が小さい"],
+      ["確率合計チェック",fixed(data.average_top3_probability_sum,6),"各レースで全馬の3着内確率合計が3になることを確認"],
+      ["評価状態","不採用・診断専用","校正済み確率ではありません。買い目・投資判断には使用しません"]
     ];
-    $("backtest-summary").innerHTML=cards.map(x=>'<article class="source-card"><strong>'+esc(x[0])+'</strong><p>'+esc(x[1])+'</p><span class="source-state">'+esc(x[2])+'</span></article>').join("");
-    const ticketRes=await db.from("backtest_ticket_summary").select("*").eq("run_id",data.id).order("strategy_name").order("bet_type");
-    if(ticketRes.error)throw ticketRes.error;
-    const ticketRows=ticketRes.data||[];
-    const detailRes=await db.from("backtest_tickets").select("race_key,strategy_name,stake_yen,payout_yen").eq("run_id",data.id);
-    if(detailRes.error)throw detailRes.error;
-    const detail=detailRes.data||[];
-    const modelKeys=new Set(detail.filter(x=>x.strategy_name==="model_rank").map(x=>x.race_key));
-    const marketKeys=new Set(detail.filter(x=>x.strategy_name==="market_rank").map(x=>x.race_key));
-    const matchedKeys=new Set([...modelKeys].filter(k=>marketKeys.has(k)));
-    const matchedRoi=strategy=>{
-      const rows=detail.filter(x=>x.strategy_name===strategy&&matchedKeys.has(x.race_key));
-      const stake=rows.reduce((a,x)=>a+Number(x.stake_yen||0),0),payout=rows.reduce((a,x)=>a+Number(x.payout_yen||0),0);
-      return stake?((payout/stake)*100).toFixed(1)+"%":"—";
-    };
-    $("ticket-backtest-summary").innerHTML=ticketRows.length?
-      '<h3>8券種・モデル順位と市場順位の比較</h3><div style="overflow:auto"><table class="bet-table"><thead><tr><th>戦略</th><th>券種</th><th>購入券</th><th>的中</th><th>回収率</th><th>払戻</th></tr></thead><tbody>'+
-      ticketRows.map(r=>'<tr><td>'+ (r.strategy_name==="model_rank"?"モデル順位":"市場順位") +'</td><td>'+esc(BET_LABELS[r.bet_type]||r.bet_type)+'</td><td>'+r.tickets+'</td><td>'+r.hits+'</td><td>'+Number(r.roi_percent||0).toFixed(1)+'%</td><td>¥'+Number(r.payout_yen||0).toLocaleString("ja-JP")+'</td></tr>').join("")+
-      '</tbody></table></div><p class="subtle">固定点数の順位比較です。モデル順位 '+modelKeys.size+'レース／市場順位 '+marketKeys.size+'レース。共通'+matchedKeys.size+'レースではモデル '+matchedRoi("model_rank")+'、市場 '+matchedRoi("market_rank")+'。EV最適化済みの買い目ではありません。</p>':
-      '<div class="empty-state">この検証回の8券種集計はまだありません。バックテストを実行すると公式払戻で集計します。</div>';
+    $("backtest-summary").innerHTML=cards.map(x=>
+      '<article class="source-card"><strong>'+esc(x[0])+'</strong><p>'+esc(x[1])+'</p><span class="source-state">'+esc(x[2])+'</span></article>'
+    ).join("");
+    const daily=Array.isArray(data.daily_results)?data.daily_results:[];
+    const dailyTable=daily.length?
+      '<details class="bias-detail" style="grid-column:1/-1"><summary>開催日ごとの実績を見る（'+daily.length+'開催日）</summary><div style="overflow:auto"><table class="bet-table"><thead><tr><th>開催日</th><th>レース</th><th>頭数</th><th>公式個体照合</th><th>本人履歴あり</th><th>モデル1位3着内</th><th>上位3頭枠率</th><th>ランダム基準</th><th>市場比較</th></tr></thead><tbody>'+
+      daily.map(d=>'<tr><td>'+esc(d.date)+'</td><td>'+num(d.races)+'</td><td>'+num(d.runners)+'</td><td>'+pct(Number(d.identity_coverage_pct)/100)+' ('+num(d.identity_verified_runners)+')</td><td>'+pct(Number(d.prior_history_coverage_pct)/100)+' ('+num(d.prior_history_runners)+')</td><td>'+pct(d.model_top1_top3_rate)+'</td><td>'+pct(d.model_top3_slots_hit_rate)+'</td><td>'+pct(d.random_top1_top3_baseline)+'</td><td>'+(Number(d.market_full_odds_races)>0?"市場比較 "+num(d.market_full_odds_races)+"R":"オッズ不足")+'</td></tr>').join("")+
+      '</tbody></table></div></details>':'';
+    $("ticket-backtest-summary").innerHTML=
+      '<div class="subtle">開催日ごとの評価結果を表示しています。父・母父・本人履歴はJRA公式個体照合済みデータだけを使用し、対象レース当日以降の結果を学習に混ぜていません。</div>'+
+      '<div class="source-card"><strong>現状の結論</strong><p>モデル1位馬の3着内率はランダム基準とほぼ同じ水準です。最終オッズ比較が可能な36レースでは、市場1番人気を大きく下回りました。</p><span class="source-state">現行ロジックは不採用。評価結果を見て後付けで重みを調整せず、本人履歴・血統履歴の回収を進めて独立期間で再検証します。</span></div>'+dailyTable+
+      '<p class="notice">オッズはJRA最終オッズであり、発走前時刻を確認できたオッズではありません。Brier値や3着内確率の合計整合性が正しくても、確率校正済み・期待値プラスを意味しません。現段階では買い目を生成しません。</p>';
   }
   async function refresh(){
     try{await loadRaceList();await loadDbTotals();await loadSources();await loadDailyBias();await loadDailyMainPickPerformance();await loadGoldenRouteDay();await loadBetPerformance();await loadBacktest();$("last-updated").textContent="画面更新 "+new Date().toLocaleTimeString("ja-JP");setStatus("DB接続正常",true);}
