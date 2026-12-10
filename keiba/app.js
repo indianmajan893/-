@@ -442,14 +442,14 @@
     }
     const rankLabel={4:"★",3:"◎",2:"〇",1:"▲"};
     const rankName={4:"全条件一致",3:"高一致",2:"複数条件一致",1:"部分一致"};
-    el.innerHTML='<div class="subtle" style="grid-column:1/-1">当日基準を上回り、標本条件を満たした好条件だけを照合。冷えた条件は加点しません。血統・脚質・枠・過去のコーナー位置の4分類で評価し、同じ分類の複数一致は二重加点しません。</div>'+ranked.map(x=>{
+    el.innerHTML='<div class="subtle" style="grid-column:1/-1">当日基準を上回り、標本条件を満たした好条件だけを照合。冷えた条件は加点しません。血統・脚質・枠・過去の過去走の脚質・コーナー位置を含む4分類で評価し、同じ分類の複数一致は二重加点しません。</div>'+ranked.map(x=>{
       const e=x.entry;
       const detail=x.details.map(s=>{
         const rate=Number(s.top3Rate).toFixed(1),base=Number(s.baselineRate).toFixed(1),delta=Number(s.delta).toFixed(1);
         return '<li><strong>'+esc(s.category)+'：'+esc(s.condition)+'</strong>（3着内 '+rate+'% / 基準 '+base+'% / 差 '+(Number(s.delta)>=0?"+":"")+delta+'pt、'+s.runners+'頭・'+s.sampleRaces+'レース）</li>';
       }).join("");
       const stage=e.entry_stage==="registered"?"特別登録（出走未確定）":e.entry_stage==="provisional"?"出馬表・枠順確定前":"JRA出馬表";
-      return '<article class="source-card condition-match-card"><div class="condition-match-head"><strong>'+esc(x.race.venue_name)+' '+esc(x.race.race_no)+'R · '+esc(e.horse_number??"馬番未確定")+'. '+esc(e.horse_name)+'</strong><span class="condition-rank rank-'+x.count+'">'+rankLabel[x.count]+'</span></div><span class="source-state">'+stage+' · '+rankName[x.count]+' · '+x.count+'/4条件</span><details><summary>一致した条件と実測根拠を見る</summary><ul>'+detail+'</ul>'+(x.positionEvidence?'<p class="source-state">コーナー位置は同競馬場・同芝ダート・近い距離の確認済み過去走'+x.positionEvidenceCount+'件を照合。</p>':"")+'</details></article>';
+      return '<article class="source-card condition-match-card"><div class="condition-match-head"><strong>'+esc(x.race.venue_name)+' '+esc(x.race.race_no)+'R · '+esc(e.horse_number??"馬番未確定")+'. '+esc(e.horse_name)+'</strong><span class="condition-rank rank-'+x.count+'">'+rankLabel[x.count]+'</span></div><span class="source-state">'+stage+' · '+rankName[x.count]+' · '+x.count+'/4条件</span><details><summary>一致した条件と実測根拠を見る</summary><ul>'+detail+'</ul>'+(x.positionEvidence?'<p class="source-state">脚質は同芝ダート・近い距離の確認済み過去走、コーナー位置は同競馬場・同芝ダート・近い距離の確認済み過去走'+x.positionEvidenceCount+'件を照合。</p>':"")+'</details></article>';
     }).join("");
   }
   async function loadDailyBias(){
@@ -514,7 +514,7 @@
     let positionHistoryRows=[];
     if(verifiedIds.length){
       const historyRes=await db.from("verified_horse_race_history")
-        .select("race_key,horse_id,race_date,venue_name,surface,distance_m,field_size,corner_positions")
+        .select("race_key,horse_id,race_date,venue_name,surface,distance_m,field_size,corner_positions,running_style")
         .in("horse_id",verifiedIds).lt("race_date",day)
         .order("race_date",{ascending:false}).limit(5000);
       if(historyRes.error)console.warn("Condition-match position history unavailable:",historyRes.error);
