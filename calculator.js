@@ -108,6 +108,7 @@ function calcPayments(base,seat,isTsumo,players,from,honba,han,fu,limit){
  }
  if(players===3){
   const mangan = !!limit || han>=5 || (han===4&&fu>=40) || (han===3&&fu>=70);
+  const limitMultiplier = limit ? ({"yakuman":1,"double-yakuman":2,"triple-yakuman":3,"quadruple-yakuman":4}[limit] || 1) : 1;
   const tier = limit ? 5 : han>=13?5 : han>=11?4 : han>=8?3 : han>=6?2 : mangan?1 : 0;
   const sanmaChildPayments = [
    null,
@@ -127,15 +128,15 @@ function calcPayments(base,seat,isTsumo,players,from,honba,han,fu,limit){
     24000
    ];
    if(tier>0){
-    for(const s of ["south","west"])payments.push({seat:s,amount:dealerTsumo[tier]+100*honba});
+    for(const s of ["south","west"])payments.push({seat:s,amount:dealerTsumo[tier]*limitMultiplier+100*honba});
    }else{
     for(const s of ["south","west"])payments.push({seat:s,amount:ceil100(base*3)+100*honba});
    }
   }else{
    const other=["east","south","west"].find(s=>s!==seat&&s!=="east");
    if(tier>0){
-    payments.push({seat:"east",amount:sanmaChildPayments[tier][0]+100*honba});
-    payments.push({seat:other,amount:sanmaChildPayments[tier][1]+100*honba});
+    payments.push({seat:"east",amount:sanmaChildPayments[tier][0]*limitMultiplier+100*honba});
+    payments.push({seat:other,amount:sanmaChildPayments[tier][1]*limitMultiplier+100*honba});
    }else{
     payments.push({seat:"east",amount:ceil100(base*2.5)+100*honba});
     payments.push({seat:other,amount:ceil100(base*1.5)+100*honba});
@@ -235,6 +236,7 @@ function updateOpponentOptions(select, selfWind, three) {
 function updatePlayerOptions(){
  const three=$("players").value==="3";
  const seat=$("seat"),dealerPosition=$("dealerPosition");
+ [...seat.options].forEach(o=>o.hidden=three&&o.value==="3");
  [...dealerPosition.options].forEach(o=>o.hidden=three&&o.value==="3");
  if(three&&Number(seat.value)>2)seat.value="0";
  if(three&&Number(dealerPosition.value)>2)dealerPosition.value="0";
