@@ -95,6 +95,9 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
   const hasOpenSequence = melds.some(m => m.type === "run");
   const closed = melds.every(m => m.type === "ankan");
   const noMelds = melds.length === 0;
+  const openTripletMelds = melds.filter(m => ["triplet", "daiminkan", "shouminkan"].includes(m.type)).length;
+  const concealedTripletCount = Math.max(0, tripletCount - openTripletMelds);
+  const kanCount = melds.filter(m => ["ankan", "daiminkan", "shouminkan"].includes(m.type)).length;
   const fixedTiles = melds.flatMap(m => m.tiles || []);
   const fixedOutsideTiles = fixedTiles.some(t => t[1] === "z" || Number(t[0]) === 1 || Number(t[0]) === 9);
   const fixedSuits = [...new Set(fixedTiles.filter(t => t[1] !== "z").map(t => t[1]))];
@@ -148,6 +151,13 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
       const name = index >= 31 ? ({ 31: "白", 32: "發", 33: "中" })[index] : ({ 27: "東", 28: "南", 29: "西", 30: "北" })[index];
       add(name + "（役牌）", `${name}が${counts[index]}枚。刻子にすれば1翻`, 1, 30, 62 + Math.min(1, counts[index] - 2) * 15);
     }
+  }
+
+  if (concealedTripletCount >= 3) {
+    add("三暗刻", `暗刻相当が${concealedTripletCount}組。鳴いていない刻子を維持する`, 2, 50, 55 + concealedTripletCount * 10);
+  }
+  if (concealedTripletCount >= 4 && melds.every(m => m.type === "ankan")) {
+    add("四暗刻", "4組すべてを暗刻にし、雀頭で和了する形", 13, 0, 92, { limit: "yakuman" });
   }
 
   // Sequence-oriented targets.
@@ -205,6 +215,37 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
       45 + (terminalHonorCount - 10) * 6 + pairCount * 3, { extraHan: tripletCount >= 1 ? 2 : 0 });
   }
 
+  // Honor, terminal and kans yaku are judged from the actual locked tile groups.
+  const windIndexes = [27, 28, 29, 30];
+  const windTriplets = windIndexes.filter(i => counts[i] >= 3).length;
+  const windPairs = windIndexes.filter(i => counts[i] >= 2).length;
+  const dragonPairs = dragonIndexes.filter(i => counts[i] >= 2).length;
+  const dragonTriplets = dragonIndexes.filter(i => counts[i] >= 3).length;
+  const dragonKindsPresent = dragonIndexes.filter(i => counts[i] > 0).length;
+  if (dragonTriplets === 3) add("大三元", "白・發・中の3種類すべてが刻子", 13, 0, 100, { limit: "yakuman" });
+  else if (dragonKindsPresent === 3 && dragonTriplets >= 1 && dragonPairs >= 2) {
+    add("小三元", `三元牌3種類を保有し、刻子${dragonTriplets}組・対子候補${dragonPairs}組`, 2, 40, 67, { extraHan: 2 });
+  }
+  if (windTriplets === 4) add("大四喜", "東・南・西・北の4種類すべてが刻子", 13, 0, 100, { limit: "double-yakuman" });
+  else if (windTriplets === 3 && windPairs === 4) {
+    add("小四喜", "風牌3種類が刻子、残る1種類が雀頭候補", 13, 0, 92, { limit: "double-yakuman" });
+  }
+  if (suitCounts.m + suitCounts.p + suitCounts.s === 0) {
+    add("字一色", "手牌が字牌のみで構成", 13, 0, 100, { limit: "yakuman" });
+  }
+  if (honorCount === 0 && terminalHonorCount === total) {
+    add("清老頭", "数牌の1・9だけで構成", 13, 0, 100, { limit: "yakuman" });
+  }
+  if (kanCount >= 4) add("四槓子", "槓が4組", 13, 0, 100, { limit: "yakuman" });
+  else if (kanCount === 3) add("三槓子", "槓が3組", 2, 50, 88);
+
+  let bestSanshokuDoukou = 0;
+  for (let rank = 0; rank < 9; rank++) {
+    const count = [0, 1, 2].filter(suit => counts[suit * 9 + rank] >= 3).length;
+    bestSanshokuDoukou = Math.max(bestSanshokuDoukou, count);
+  }
+  if (bestSanshokuDoukou >= 2) add("三色同刻", `同じ数字の刻子が${bestSanshokuDoukou}色にある`, 2, 40, 48 + bestSanshokuDoukou * 18);
+
   // Kokushi and other special hands.
   const orphanIndexes = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
   const orphanUnique = orphanIndexes.filter(i => counts[i] > 0).length;
@@ -214,9 +255,6 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
     add("国士無双", `么九牌・字牌13種類のうち${orphanUnique}種類を保有`, 13, 0,
       35 + orphanUnique * 5 + (orphanPair ? 8 : 0), { limit: "yakuman" });
   }
-  const dragonPairs = dragonIndexes.filter(i => counts[i] >= 2).length;
-  if (dragonPairs >= 2) add("小三元", `三元牌の対子が${dragonPairs}種類。残り1種類を刻子にする`, 2, 40, 55 + dragonPairs * 12, { extraHan: 2 });
-
   const greenIndexes = [19, 20, 21, 23, 25, 32];
   const greenCount = greenIndexes.reduce((sum, i) => sum + counts[i], 0);
   if (greenCount === total && total >= 10) add("緑一色", "緑一色に使える牌だけで構成", 13, 0, 100, { limit: "yakuman" });
