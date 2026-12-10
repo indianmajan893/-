@@ -644,12 +644,12 @@
       const cushion=s.cushionValue===null?"":'クッション値 '+s.cushionValue+(s.cushionMeasuredAt?'（'+new Date(s.cushionMeasuredAt).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tokyo"})+'）':"");
       const moisture=s.moistureFinishLine===null&&s.moistureFourthCorner===null?"含水率 未取得":
         '含水率 ゴール前 '+(s.moistureFinishLine===null?"—":s.moistureFinishLine+"%")+' / 4コーナー '+(s.moistureFourthCorner===null?"—":s.moistureFourthCorner+"%");
-      const rainfall=s.rainfallMm===null?"雨量 未取得":"雨量 "+s.rainfallMm+"mm";
+      const rainfall=s.rainfallMm===null?"雨量 未取得":"雨量 "+s.rainfallMm+"mm";\n      const weatherStatus=s.weatherObservationKind==="forecast"?"週間予報":s.weatherObservationKind==="observed"?"週間実績":"天候区分未確認";
       const sprinkling=s.surface==="turf"&&s.sprinkling!==null?"散水 "+s.sprinkling:null;
       const note=s.measurementNotes.length?s.measurementNotes.join(" / "):"";
       const times=[s.cushionMeasuredAt,s.moistureMeasuredAt].filter(Boolean).map(x=>new Date(x).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}));
       const src=s.sourceUrl;
-      return '<article class="source-card"><strong>'+esc(s.race_date)+' · '+esc(s.venue_name)+' · '+surface+(s.course_variant&&s.course_variant!=="ALL"?' · JRA '+esc(s.course_variant)+'コース':"")+'</strong><p>馬場状態：'+esc(s.going||"未取得")+'<br>天候：'+esc(s.weather||"未取得")+'</p><span class="source-state">'+esc(cushion||"クッション値 未取得")+'</span><span class="source-state">'+esc(moisture)+'</span><span class="source-state">'+esc(rainfall)+(sprinkling?" · "+esc(sprinkling):"")+'</span>'+(times.length?'<span class="source-state">測定 '+esc([...new Set(times)].join(" / "))+'</span>':"")+(note?'<span class="source-state">'+esc(note)+'</span>':"")+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">JRA公式データ</a>':"")+'</article>';
+      return '<article class="source-card"><strong>'+esc(s.race_date)+' · '+esc(s.venue_name)+' · '+surface+(s.course_variant&&s.course_variant!=="ALL"?' · JRA '+esc(s.course_variant)+'コース':"")+'</strong><p>馬場状態：'+esc(s.going||"未取得")+'<br>天候：'+esc(s.weather||"未取得")+' · '+esc(weatherStatus)+'</p><span class="source-state">'+esc(cushion||"クッション値 未取得")+'</span><span class="source-state">'+esc(moisture)+'</span><span class="source-state">'+esc(rainfall)+(sprinkling?" · "+esc(sprinkling):"")+'</span>'+(times.length?'<span class="source-state">測定 '+esc([...new Set(times)].join(" / "))+'</span>':"")+(note?'<span class="source-state">'+esc(note)+'</span>':"")+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">JRA公式データ</a>':"")+'</article>';
     });
     const trackCards=[...trackNoteCards,...officialWeatherCards];
     $("daily-track-notes").innerHTML=trackCards.length?trackCards.join(""):'<div class="empty-state">選択日のJRA公式馬場情報・測定履歴がまだありません。</div>';
