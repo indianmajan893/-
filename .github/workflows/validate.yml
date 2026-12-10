@@ -48,6 +48,15 @@ jobs:
           deno-version: v2.x
       - name: Type-check the JRA track-weather Edge Function
         run: deno check --no-lock keiba/supabase/functions/jra-track-weather-import/index.ts
+      - name: Inspect live JRA official track-weather page (read only)
+        run: |
+          set -euo pipefail
+          preview="$(mktemp)"
+          curl --fail --silent --show-error --retry 2 --retry-delay 3 --max-time 90 \
+            "https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-track-weather-import?preview=1" \
+            --output "$preview"
+          jq -e '.status == "preview" and (.page_count > 0)' "$preview"
+          jq -r '.pages[] | "venue=" + (.venue // "unparsed") + " date=" + (.meetingDate // "unparsed") + " cushion=" + ((.parsed.cushionValue // "unparsed")|tostring) + " cushion_time=" + ((.parsed.cushionTime // "unparsed")|tostring) + " moisture=" + ((.parsed.moisture // {})|tojson) + " moisture_time=" + ((.parsed.moistureTime // "unparsed")|tostring) + " weekly_rows=" + ((.parsed.weeklyRows|length)|tostring)' "$preview"
       - name: Run JRA analysis engine regression tests
         run: node --experimental-default-type=module --test keiba/tests/jra-analysis-engine.test.mjs keiba/tests/jra-condition-match-engine.test.mjs keiba/tests/jra-history-scope.test.mjs keiba/tests/jra-track-weather.test.mjs
       - name: Verify required app files
