@@ -59,6 +59,8 @@ function htmlDiagnostics(html:string,url:string):any{
   const $=load(html);
   const bodyText=normalizeJraText($("body").text());
   const title=normalizeJraText($("title").text());
+  const babaNode=$("#baba").first();
+  const currentCourse=babaNode.attr("data-current-course")||null;
   const tables=$("table").toArray().map((table:any)=>$(table).find("tr").toArray()
     .map((tr:any)=>$(tr).find("th,td").toArray().map((cell:any)=>cellText($,cell)))
     .filter((cells:string[])=>cells.some(Boolean))).filter((rows:string[][])=>rows.length);
@@ -123,7 +125,7 @@ function htmlDiagnostics(html:string,url:string):any{
   const tableDiagnostics=tables.filter(rows=>normalizeJraText(rows.flat().join(" ")).match(/ゴール前|4コーナー|雨量|散水|天候/))
     .slice(0,8);
   return {
-    url,title,venue:page.venue,meetingDate:page.meetingDate,
+    url,title,venue:page.venue,meetingDate:page.meetingDate,currentCourse,
     parsed:{weather:page.weather,turfGoing:page.turfGoing,dirtGoing:page.dirtGoing,
       cushionValue:page.cushionValue,cushionTime:page.cushionTime,
       moisture:page.moisture,moistureTime:page.moistureTime,
