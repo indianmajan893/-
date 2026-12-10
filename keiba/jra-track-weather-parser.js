@@ -160,7 +160,7 @@ function parseCushionValue(section,svgTexts,scripts) {
     const m=s.match(/(?:クッション値|測定値)\s*[:：=]?\s*(\d{1,2}\.\d{1,2})/);
     if(m){
       const n=Number(m[1]);
-      if(n>=5 && n<=20 && ![7,8,10,12].includes(n))return n;
+      if(n>=5 && n<=20)return n;
     }
   }
   return null;
