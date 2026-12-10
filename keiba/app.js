@@ -780,7 +780,7 @@
   async function runBacktest(){
     const btn=$("run-backtest-btn");btn.disabled=true;btn.textContent="検証中…";
     try{
-      $("backtest-status").textContent="JRA公式CNAMEで全過去開催日の時系列評価を再計算しています…";
+      $("backtest-status").textContent="未評価のJRA開催日を1日分、公式CNAMEの時系列基準で評価しています…";
       const response=await fetch(SUPABASE_URL+"/functions/v1/jra-backtest-runner",{
         method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},
         body:JSON.stringify({min_expected_roi:0.15})
@@ -788,13 +788,12 @@
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"バックテストに失敗しました。");
       const summary=data.summary||{};
-      $("backtest-status").textContent=
-        "検証完了 · "+Number(data.dates_completed||0)+"/"+Number(data.dates_requested||0)+"開催日 · "+
-        Number(summary.races||0)+"レース · 公式照合 "+Number(summary.identity_coverage_pct||0).toFixed(1)+"%"+
-        (data.failures?.length?" · 一部未完了":"");
+      $("backtest-status").textContent=data.status==="idle"?
+        "登録済みの全開催日は評価済みです · "+Number(summary.races||0)+"レース · 公式個体照合 "+Number(summary.identity_coverage_pct||0).toFixed(1)+"%":
+        "評価完了 · "+esc(data.evaluated_date||"開催日不明")+" · "+Number(summary.races||0)+"レース累計 · 公式個体照合 "+Number(summary.identity_coverage_pct||0).toFixed(1)+"%";
       await loadBacktest();
     }catch(e){console.error(e);$("backtest-status").textContent="バックテストエラー · "+e.message;}
-    finally{btn.disabled=false;btn.textContent="時系列バックテストを実行";}
+    finally{btn.disabled=false;btn.textContent="未評価の開催日を1日分評価";}
   }
   async function loadBacktest(){
     if(!db)return;
