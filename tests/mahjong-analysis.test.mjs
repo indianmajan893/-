@@ -95,4 +95,11 @@ assert.equal(rankDiscardCandidates(candidates,"tenpai")[0].discard,"1m","tenpai 
 assert.equal(rankDiscardCandidates(candidates,"value")[0].discard,"2m","value mode should favor high-value yaku potential");
 assert.equal(rankDiscardCandidates(candidates,"balanced")[0].discard,"3m","balanced mode should combine distance, ukeire and yaku potential");
 
+const akaTie = [
+  {discard:"0p",sh:1,outs:8,goalValue:60,estimatedValue:12000},
+  {discard:"5p",sh:1,outs:8,goalValue:60,estimatedValue:12000}
+];
+assert.equal(rankDiscardCandidates(akaTie,"value")[0].discard,"5p",
+  "when every metric ties, retain aka-dora and discard the ordinary five");
+
 console.log("Mahjong analysis tests passed: shanten, Chiitoitsu/Toitoi separation, Honitsu/Chinitsu, Tanyao, Kokushi and all three strategies.");
