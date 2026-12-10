@@ -290,11 +290,26 @@ const tileSortKey = code => tileIndex(code)+(code[0]==="0"?0.1:0);
 function yakuDirectionHints(tiles){
  return analyzeYakuTargets(tiles,state.melds,$("round").value,selectedSeatWind());
 }
-function estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,redDora=0){
+function doraSuccessor(indicator,players){
+ let rank=Number(indicator[0]);const suit=indicator[1];
+ if(rank===0)rank=5;
+ if(suit==="z"){
+  if(rank<=4)return `${rank===4?1:rank+1}z`;
+  return `${rank===7?5:rank+1}z`;
+ }
+ if(players===3&&suit==="m"&&(rank===1||rank===9))return rank===1?"9m":"1m";
+ return `${rank===9?1:rank+1}${suit}`;
+}
+function countIndicatorDora(tiles,indicators,players){
+ const targets=indicators.map(indicator=>tileIndex(doraSuccessor(indicator,players)));
+ return tiles.reduce((count,tile)=>count+targets.filter(target=>target===tileIndex(tile)).length,0);
+}
+function estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,redDora=0,doraCount=0,uraCount=0){
  if(!h.han)return null;
- const han=h.han+(h.extraHan||0)+kita+redDora,base=h.limit?basePoints(13,0,h.limit):basePoints(han,h.fu,h.limit);
+ const bonusHan=h.limit?0:kita+redDora+doraCount+uraCount;
+ const han=h.han+(h.extraHan||0)+bonusHan,base=h.limit?basePoints(13,0,h.limit):basePoints(han,h.fu,h.limit);
  const payments=calcPayments(base,seat,isTsumo,players,from,honba,han,h.fu,h.limit);
- return {han,fu:h.fu,limit:h.limit,payments,total:payments.reduce((sum,p)=>sum+p.amount,0)+sticks,redDora};
+ return {han,fu:h.fu,limit:h.limit,payments,total:payments.reduce((sum,p)=>sum+p.amount,0)+sticks,redDora,doraCount,uraCount};
 }
 function waitShapeTypes(tiles,wait,openCount){
  const counts=Array(34).fill(0);tiles.forEach(t=>counts[tileIndex(t)]++);const wi=tileIndex(wait);counts[wi]++;const found=new Set(),need=4-openCount;
@@ -311,12 +326,12 @@ function waitShapeTypes(tiles,wait,openCount){
  for(let p=0;p<34;p++)if(counts[p]>=2){counts[p]-=2;groups(counts.slice(),0,p===wi,p===wi?"単騎待ち":"");counts[p]+=2;}
  return [...found];
 }
-function scoreDiscardWait(after,wait,players,seat,from,isTsumo,dora,kita,honba,sticks){
+function scoreDiscardWait(after,wait,players,seat,from,isTsumo,dora,ura,kita,honba,sticks){
  const openMelds=state.melds.map(({type,tiles,from:meldFrom})=>type==="ankan"?createMeld({type,tiles}):createMeld({type,tiles,from:meldFrom})),closed=state.melds.every(m=>m.type==="ankan");
  let best=null;
  for(const riichi of [false,...(closed?[true]:[])]){
   try{
-   const gs=createGameState({roundWind:$("round").value,seatWind:seat,doraIndicators:dora,uradoraIndicators:[],isRiichi:riichi,isDoubleRiichi:false,isIppatsu:false,isHaitei:false,isHoutei:false,isRinshan:false,isChankan:false,isTenhou:false,isChiihou:false,honbaCount:honba,ruleset:{akaDora:{manzu:players===4?1:0,pinzu:1,souzu:1},openTanyao:true,doubleWindPairFu:4,kiriageMangan:false,kazoeYakuman:true}});
+   const gs=createGameState({roundWind:$("round").value,seatWind:seat,doraIndicators:dora,uradoraIndicators:ura,isRiichi:riichi,isDoubleRiichi:false,isIppatsu:false,isHaitei:false,isHoutei:false,isRinshan:false,isChankan:false,isTenhou:false,isChiihou:false,honbaCount:honba,ruleset:{akaDora:{manzu:players===4?1:0,pinzu:1,souzu:1},openTanyao:true,doubleWindPairFu:4,kiriageMangan:false,kazoeYakuman:true}});
    const winningTile=isTsumo?{tile:wait,isTsumo:true}:{tile:wait,from},analysis=calculate({closedTiles:after,openMelds,winningTile,gameState:gs});
    if(!analysis.valid||!analysis.handInterpretations?.length)continue;
    const score=[...analysis.handInterpretations].sort((a,b)=>(b.basicPoints||0)-(a.basicPoints||0)||b.han-a.han)[0],han=score.han+kita,base=score.limit?score.basicPoints:basePoints(han,score.fu,score.limit);
@@ -339,28 +354,28 @@ function analyzeDiscards(){
  const analysisTiles=[...state.hand,state.win],meldTiles=state.melds.flatMap(m=>m.tiles);
  if([...analysisTiles,...meldTiles].some(t=>players===3&&t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8)){result.innerHTML='<p class="calc-error">三麻で使用できない二萬〜八萬が含まれています。</p>';return;}
  if(players===3&&[...analysisTiles,...meldTiles].includes("0m")){result.innerHTML='<p class="calc-error">三麻では赤五萬を使用できません。</p>';return;}
- let dora=[],kita=players===3?Number($("kita").value||0):0;
- try{dora=parseTileList($("dora").value||"");}catch(e){result.innerHTML='<p class="calc-error">'+esc(e.message)+'</p>';return;}
+ let dora=[],ura=[],kita=players===3?Number($("kita").value||0):0;
+ try{dora=parseTileList($("dora").value||"");ura=parseTileList($("ura").value||"");}catch(e){result.innerHTML='<p class="calc-error">'+esc(e.message)+'</p>';return;}
  if(!Number.isInteger(kita)||kita<0||kita>4){result.innerHTML='<p class="calc-error">北抜き枚数は0〜4枚で指定してください。</p>';return;}
- const known=[...analysisTiles,...meldTiles,...dora,...Array(kita).fill("4z")],visible=Array(34).fill(0);known.forEach(t=>visible[tileIndex(t)]++);
+ const known=[...analysisTiles,...meldTiles,...dora,...ura,...Array(kita).fill("4z")],visible=Array(34).fill(0);known.forEach(t=>visible[tileIndex(t)]++);
  if(visible.some(n=>n>4)){result.innerHTML='<p class="calc-error">手牌・鳴き面子・ドラ表示牌・北抜き枚数を含め、同じ種類の牌は4枚までです。</p>';return;}
  const honba=Number($("honba").value||0),sticks=Number($("sticks").value||0)*1000,legal=Array.from({length:34},(_,i)=>i).filter(i=>!(players===3&&i>=1&&i<=7));
  const candidates=[...new Set(analysisTiles)].map(discard=>{
   const after=analysisTiles.slice();after.splice(after.indexOf(discard),1);
   const sh=shantenOf(after,state.melds.length),ukeire=[];let outs=0;
   for(const i of legal){const remain=4-visible[i];if(remain<=0)continue;const nextSh=shantenOf(after.concat(indexCode(i)),state.melds.length);if(nextSh<sh){ukeire.push({code:indexCode(i),remain,shanten:nextSh});outs+=remain;}}
-  const scored=sh===0?ukeire.map(w=>({...w,shapes:waitShapeTypes(after,w.code,state.melds.length),score:scoreDiscardWait(after,w.code,players,seat,from,isTsumo,dora,kita,honba,sticks)})):[];
+  const scored=sh===0?ukeire.map(w=>({...w,shapes:waitShapeTypes(after,w.code,state.melds.length),score:scoreDiscardWait(after,w.code,players,seat,from,isTsumo,dora,ura,kita,honba,sticks)})):[];
   const bestScore=scored.reduce((best,w)=>w.score&&(!best||w.score.total>best.total)?w.score:best,null);
-  return {discard,sh,outs,ukeire,scored,bestScore,redDora:after.filter(t=>t[0]==="0").length,hints:sh>0?yakuDirectionHints(after):[]};
+  const scoreTiles=[...after,...meldTiles];return {discard,sh,outs,ukeire,scored,bestScore,redDora:after.filter(t=>t[0]==="0").length,doraCount:countIndicatorDora(scoreTiles,dora,players),uraCount:countIndicatorDora(scoreTiles,ura,players),hints:sh>0?yakuDirectionHints(after):[]};
  }).map(c=>{
-  const estimates=c.hints.map(h=>estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,c.redDora)).filter(Boolean);
+  const estimates=c.hints.map(h=>estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,c.redDora,c.doraCount,c.uraCount)).filter(Boolean);
   c.estimatedValue=Math.max(c.bestScore?.total||0,...estimates.map(e=>e.total));
   const handValue=c.bestScore?Math.min(100,c.bestScore.total/400):0;
   const routeValues=c.hints.map(h=>h.potential*(0.5+Math.min(6,h.han+(h.extraHan||0))*0.08));
   c.goalValue=Math.max(handValue,...routeValues,0);
   return c;
  }).sort((a,b)=>compareDiscardCandidates(a,b,state.strategy));
-const bestSh=candidates[0]?.sh,bestOuts=candidates[0]?.outs,fmtPoints=n=>Number(n||0).toLocaleString()+"点";
+const fmtPoints=n=>Number(n||0).toLocaleString()+"点";
  const strategyNames={tenpai:"聴牌重視",value:"打点重視",balanced:"バランス型"};
  const strategyDescriptions={tenpai:"最小シャンテン数を最優先し、同じシャンテンなら実際に残る受け入れ枚数で比較します。",value:"対子・刻子・順子・色のまとまりから、現実的に狙える役の構成適合度と翻数を優先します。",balanced:"シャンテン数を軸に、受け入れ枚数と狙える役の現実性・打点を合わせて評価します。"};
  const strategyTop=candidates[0];
@@ -376,12 +391,12 @@ const bestSh=candidates[0]?.sh,bestOuts=candidates[0]?.outs,fmtPoints=n=>Number(
   if(c.sh===0){
    target='<div class="discard-yaku-target"><strong>目指せる役・点数（待ち牌別）</strong>'+c.scored.map(w=>'<div class="discard-wait-score"><div>'+tileFace(w.code)+'<span>残り'+w.remain+'枚</span><span>'+(w.shapes.join("・")||"待ち形判定中")+'</span></div>'+renderScore(w.score)+'</div>').join("")+'</div>';
   }else{
-   target='<div class="discard-yaku-target"><strong>目指せる役と完成時の点数目安</strong><div class="discard-hints">'+c.hints.slice(0,4).map(h=>{const e=estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,c.redDora);return '<span><b>'+esc(h.name)+'</b><small>'+esc(h.desc)+'</small><small>構成適合度の目安 '+Math.round(h.potential)+'/100</small>'+(e?'<em>'+ (h.limit?"役満":e.han+"翻 "+e.fu+"符")+(e.redDora?" · 赤ドラ"+e.redDora+"枚":"")+' · '+fmtPoints(e.total)+'</em>':'')+'</span>';}).join("")+'</div><p class="discard-score-note">'+c.sh+'シャンテン時点の仮目標です。役の方向性を成立させるために必要な複合役を含む概算です。完成形の符・追加役・ドラ・待ち牌により実際の点数は変わります。</p></div>';
+   target='<div class="discard-yaku-target"><strong>目指せる役と完成時の点数目安</strong><div class="discard-hints">'+c.hints.slice(0,4).map(h=>{const e=estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,c.redDora,c.doraCount,c.uraCount);return '<span><b>'+esc(h.name)+'</b><small>'+esc(h.desc)+'</small><small>構成適合度の目安 '+Math.round(h.potential)+'/100</small>'+(e?'<em>'+ (h.limit?"役満":e.han+"翻 "+e.fu+"符")+(e.redDora?" · 赤ドラ"+e.redDora+"枚":"")+' · '+fmtPoints(e.total)+'</em>':'')+'</span>';}).join("")+'</div><p class="discard-score-note">'+c.sh+'シャンテン時点の仮目標です。役の方向性を成立させるために必要な複合役を含む概算です。完成形の符・追加役・ドラ・待ち牌により実際の点数は変わります。</p></div>';
   }
-  return '<article class="discard-option '+(c.sh===bestSh&&c.outs===bestOuts?"discard-best":"")+'"><div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">'+tileFace(c.discard)+'</strong></div><div class="discard-stats"><strong>'+(c.sh===0?"テンパイ":c.sh+"シャンテン")+'</strong><span>受け入れ '+c.outs+'枚</span>'+(c.bestScore?'<em>最高 '+fmtPoints(c.bestScore.total)+'</em>':"")+'</div></div><div class="discard-waits"><span>'+(c.sh===0?"待ち牌":"受け入れ牌")+'</span><div>'+waits+'</div></div>'+target+'</article>';
+  return '<article class="discard-option '+(c===strategyTop?"discard-best":"")+'"><div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">'+tileFace(c.discard)+'</strong></div><div class="discard-stats"><strong>'+(c.sh===0?"テンパイ":c.sh+"シャンテン")+'</strong><span>受け入れ '+c.outs+'枚</span>'+(c.bestScore?'<em>最高 '+fmtPoints(c.bestScore.total)+'</em>':"")+'</div></div><div class="discard-waits"><span>'+(c.sh===0?"待ち牌":"受け入れ牌")+'</span><div>'+waits+'</div></div>'+target+'</article>';
  }).join("");
    const topYaku=strategyTop.hints?.[0]?.name||strategyTop.bestScore?.yaku?.[0]?.name||"役の方向性は未確定";
-  result.innerHTML='<div class="discard-summary"><strong>'+strategyNames[state.strategy]+'</strong>の推奨：<strong>'+tileFace(strategyTop.discard)+'</strong>を切る · '+(strategyTop.sh===0?"テンパイ":strategyTop.sh+"シャンテン")+' · 受け入れ '+strategyTop.outs+'枚 · 目標役 '+esc(topYaku)+' · 打点目安 '+(strategyTop.estimatedValue?fmtPoints(strategyTop.estimatedValue):"未算出")+'</div><p class="discard-score-note">'+strategyDescriptions[state.strategy]+'</p><div class="discard-list">'+cards+'</div><p class="help-text">※テンパイ時は和了牌ごとに役・翻・符・支払いを計算します。シャンテン時の役候補・構成適合度は牌姿からの方向性評価であり、和了確率や確定した完成予測ではありません。実際の完成形・待ち・鳴き・ドラ・局条件で点数は変わります。裏ドラ・一発・海底など未確定要素は含みません。</p>';
+  result.innerHTML='<div class="discard-summary"><strong>'+strategyNames[state.strategy]+'</strong>の推奨：<strong>'+tileFace(strategyTop.discard)+'</strong>を切る · '+(strategyTop.sh===0?"テンパイ":strategyTop.sh+"シャンテン")+' · 受け入れ '+strategyTop.outs+'枚 · 目標役 '+esc(topYaku)+' · 打点目安 '+(strategyTop.estimatedValue?fmtPoints(strategyTop.estimatedValue):"未算出")+'</div><p class="discard-score-note">'+strategyDescriptions[state.strategy]+'</p><div class="discard-list">'+cards+'</div><p class="help-text">※テンパイ時は和了牌ごとに役・翻・符・支払いを計算します。シャンテン時の役候補・構成適合度は牌姿からの方向性評価です。入力済みのドラ・裏ドラ・赤ドラ・北抜きは概算に反映します。相手の捨て牌など未入力の公開情報は受け入れ枚数に反映されません。</p>';
 }
 function setup(){
  buildPalette();renderTiles();
