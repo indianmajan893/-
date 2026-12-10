@@ -1,5 +1,5 @@
 import { calculate, createGameState, createMeld } from "https://esm.sh/riichi-score@3.0.0";
-import { analyzeYakuTargets, compareDiscardCandidates, countIndicatorDora, doraSuccessor, indexCode, shantenOf, tileIndex } from "./mahjong-analysis.js";
+import { analyzeYakuTargets, compareDiscardCandidates, countIndicatorDora, doraSuccessor, indexCode, shantenOf, tileIndex } from "./mahjong-analysis.js?v=20261248";
 
 const $ = (id) => document.getElementById(id);
 const state = { hand: [], win: null, target: "hand", melds: [], strategy: "balanced" };
