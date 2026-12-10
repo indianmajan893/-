@@ -817,11 +817,11 @@
       ["出走馬",num(data.runners)+"頭","JRA公式結果との照合済み出走レコード"],
       ["JRA公式個体照合",num(data.identity_verified_runners)+"頭 / "+pct(Number(data.identity_coverage_pct)/100),"馬プロフィールCNAMEで同一個体と確認済み"],
       ["本人の過去走あり",num(data.prior_history_covered_runners)+"頭 / "+pct(Number(data.prior_history_coverage_pct)/100),"対象レース日より前の本人履歴が存在"],
-      ["モデル1位馬の3着内率",model1+" · ランダム "+random,"全390レース。差 "+(Number(data.model_top1_vs_random_delta)>=0?"+":"")+(Number(data.model_top1_vs_random_delta)*100).toFixed(2)+"ポイント"],
+      ["モデル1位馬の3着内率",model1+" · ランダム "+random,"全"+num(data.races)+"レース。差 "+(Number(data.model_top1_vs_random_delta)>=0?"+":"")+(Number(data.model_top1_vs_random_delta)*100).toFixed(2)+"ポイント"],
       ["モデル上位3頭の3着内枠率",pct(data.model_top3_slots_hit_rate),"上位3頭に実際の3着以内馬が何頭入ったか"],
       ["市場1番人気の3着内率",matchedMarket,"最終オッズが全馬分そろった "+num(data.full_market_races)+"レースのみ"],
-      ["同じ36レースのモデル1位",matchedModel,"市場1番人気 "+matchedMarket],
-      ["3着内確率Brier（同じ36R）",modelBrier+" / 市場 "+marketBrier,"小さいほど実際の3着内結果との誤差が小さい"],
+      ["市場比較対象のモデル1位",matchedModel,"市場1番人気 "+matchedMarket],
+      ["3着内確率Brier（同一市場比較）",modelBrier+" / 市場 "+marketBrier,"小さいほど実際の3着内結果との誤差が小さい"],
       ["確率合計チェック",fixed(data.average_top3_probability_sum,6),"各レースで全馬の3着内確率合計が3になることを確認"],
       ["評価状態","不採用・診断専用","校正済み確率ではありません。買い目・投資判断には使用しません"]
     ];
@@ -834,8 +834,8 @@
       daily.map(d=>'<tr><td>'+esc(d.date)+'</td><td>'+num(d.races)+'</td><td>'+num(d.runners)+'</td><td>'+pct(Number(d.identity_coverage_pct)/100)+' ('+num(d.identity_verified_runners)+')</td><td>'+pct(Number(d.prior_history_coverage_pct)/100)+' ('+num(d.prior_history_runners)+')</td><td>'+pct(d.model_top1_top3_rate)+'</td><td>'+pct(d.model_top3_slots_hit_rate)+'</td><td>'+pct(d.random_top1_top3_baseline)+'</td><td>'+(Number(d.market_full_odds_races)>0?"市場比較 "+num(d.market_full_odds_races)+"R":"オッズ不足")+'</td></tr>').join("")+
       '</tbody></table></div></details>':'';
     $("ticket-backtest-summary").innerHTML=
-      '<div class="subtle">開催日ごとの評価結果を表示しています。父・母父・本人履歴はJRA公式個体照合済みデータだけを使用し、対象レース当日以降の結果を学習に混ぜていません。</div>'+
-      '<div class="source-card"><strong>現状の結論</strong><p>モデル1位馬の3着内率はランダム基準とほぼ同じ水準です。最終オッズ比較が可能な36レースでは、市場1番人気を大きく下回りました。</p><span class="source-state">現行ロジックは不採用。評価結果を見て後付けで重みを調整せず、本人履歴・血統履歴の回収を進めて独立期間で再検証します。</span></div>'+dailyTable+
+      '<div class="subtle">JRA公式開催日キューと競馬場ごとの全レース数が一致した開催日だけを評価対象にしています。未完了の開催日は除外。父・母父・本人履歴はJRA公式個体照合済みデータだけを使用し、対象レース当日以降の結果を学習に混ぜていません。</div>'+
+      '<div class="source-card"><strong>現状の結論</strong><p>完全開催日の12日・336レースでは、モデル1位馬の3着内率は24.1%でランダム基準22.9%を1.2ポイント上回りました。ただし、対象馬のうち本人の過去走を使えたのは3.9%です。最終オッズ比較が可能な36レースでは、市場1番人気を大きく下回りました。</p><span class="source-state">現行ロジックは不採用。評価結果を見て後付けで重みを調整せず、本人履歴・血統履歴の回収を進めて独立期間で再検証します。</span></div>'+dailyTable+
       '<p class="notice">オッズはJRA最終オッズであり、発走前時刻を確認できたオッズではありません。Brier値や3着内確率の合計整合性が正しくても、確率校正済み・期待値プラスを意味しません。現段階では買い目を生成しません。</p>';
   }
   async function refresh(){
