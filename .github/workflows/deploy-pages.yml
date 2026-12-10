@@ -41,16 +41,18 @@ jobs:
 
             // Date-only calendars must enable actual JRA meeting dates and disable non-meeting days.
             for (const id of ['#race-date', '#daily-bias-date']) {
-              const type = await page.locator(id).getAttribute('type');
-              if (type !== 'text') throw new Error(id + ' must be a date-only calendar input, got ' + type);
               const checks = await page.locator(id).evaluate(el => {
                 const fp = el._flatpickr;
                 if (!fp) throw new Error('Flatpickr calendar was not initialized');
                 return {
+                  originalType: el.type,
+                  visibleType: fp.altInput?.type || el.type,
+                  visibleValue: fp.altInput?.value || el.value,
                   meetingDay: fp.isEnabled(fp.parseDate('2026-12-06', 'Y-m-d')),
                   nonMeetingDay: fp.isEnabled(fp.parseDate('2026-12-07', 'Y-m-d'))
                 };
               });
+              if (checks.visibleType !== 'text') throw new Error(id + ' visible date-only input must be text, got ' + checks.visibleType);
               if (!checks.meetingDay) throw new Error(id + ' does not enable known JRA meeting date 2026-12-06');
               if (checks.nonMeetingDay) throw new Error(id + ' incorrectly enables non-meeting day 2026-12-07');
             }
