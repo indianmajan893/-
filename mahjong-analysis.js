@@ -190,6 +190,8 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
       if (copies > 0) runsByStart.push({ suit, start, copies });
     }
   }
+  if (closed) add("門前リーチ", "門前を維持してテンパイ後にリーチを宣言するルート", 1, 30, 54);
+
   if (closed && tripletCount === 0 && sequencePotential >= 4) {
     const valuePair = valueHonorIndexes.some(index => counts[index] >= 2);
     if (!valuePair) add("平和", "門前で順子中心。役牌以外の雀頭と両面待ちを作る方向", 1, 30,
