@@ -1,7 +1,7 @@
 import { calculate, createGameState, createMeld } from "https://esm.sh/riichi-score@3.0.0";
 
 const $ = (id) => document.getElementById(id);
-const state = { hand: [], win: null, target: "hand", melds: [] };
+const state = { hand: [], win: null, target: "hand", melds: [], strategy: "balanced" };
 const WIND_ORDER = ["east", "south", "west", "north"];
 const WIND_NAMES = { east:"東家", south:"南家", west:"西家", north:"北家" };
 function selectedSeatWind() {
@@ -394,8 +394,21 @@ function analyzeDiscards(){
   const scored=sh===0?ukeire.map(w=>({...w,score:scoreDiscardWait(after,w.code,players,seat,from,isTsumo,dora,kita,honba,sticks)})):[];
   const bestScore=scored.reduce((best,w)=>w.score&&(!best||w.score.total>best.total)?w.score:best,null);
   return {discard,sh,outs,ukeire,scored,bestScore,hints:sh>0?yakuDirectionHints(after):[]};
- }).sort((a,b)=>a.sh-b.sh||b.outs-a.outs||(b.bestScore?.total||0)-(a.bestScore?.total||0)||tileSortKey(a.discard)-tileSortKey(b.discard));
+ }).map(c=>{
+  const estimates=c.hints.map(h=>estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks)).filter(Boolean);
+  c.estimatedValue=Math.max(c.bestScore?.total||0,...estimates.map(e=>e.total));
+  return c;
+ }).sort((a,b)=>{
+  const tie=tileSortKey(a.discard)-tileSortKey(b.discard);
+  if(state.strategy==="tenpai")return a.sh-b.sh||b.outs-a.outs||b.estimatedValue-a.estimatedValue||tie;
+  if(state.strategy==="value")return b.estimatedValue-a.estimatedValue||a.sh-b.sh||b.outs-a.outs||tie;
+  const rank=c=>-(c.sh*10000)+Math.log1p(c.outs)*250+Math.log1p(c.estimatedValue)*85;
+  return rank(b)-rank(a)||a.sh-b.sh||b.outs-a.outs||tie;
+ });
  const bestSh=candidates[0]?.sh,bestOuts=candidates[0]?.outs,fmtPoints=n=>Number(n||0).toLocaleString()+"点";
+ const strategyNames={tenpai:"聴牌重視",value:"打点重視",balanced:"バランス型"};
+ const strategyDescriptions={tenpai:"シャンテン数を最優先し、同じ距離なら受け入れ枚数が多い候補を上位にします。",value:"成立可能な役・翻数・点数の推定を優先します。遠い高打点候補も上位になる場合があります。",balanced:"シャンテン数・受け入れ枚数・完成時の打点目安を合わせて評価します。"};
+ const strategyTop=candidates[0];
  const renderScore=s=>{
   if(!s)return '<p class="discard-no-score">この和了方法・条件では役が成立しません。別の待ちやリーチの有無で変わります。</p>';
   const limit=s.limit?({yakuman:"役満","double-yakuman":"二倍役満","triple-yakuman":"三倍役満","quadruple-yakuman":"四倍役満"})[s.limit]||"役満":s.han+"翻 "+s.fu+"符";
@@ -412,7 +425,7 @@ function analyzeDiscards(){
   }
   return '<article class="discard-option '+(c.sh===bestSh&&c.outs===bestOuts?"discard-best":"")+'"><div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">'+tileFace(c.discard)+'</strong></div><div class="discard-stats"><strong>'+(c.sh===0?"テンパイ":c.sh+"シャンテン")+'</strong><span>受け入れ '+c.outs+'枚</span>'+(c.bestScore?'<em>最高 '+fmtPoints(c.bestScore.total)+'</em>':"")+'</div></div><div class="discard-waits"><span>'+(c.sh===0?"待ち牌":"受け入れ牌")+'</span><div>'+waits+'</div></div>'+target+'</article>';
  }).join("");
- result.innerHTML='<div class="discard-summary">おすすめ候補：<strong>'+(bestSh===0?"テンパイ":bestSh+"シャンテン")+'</strong> · '+(bestSh===0?"待ち牌":"受け入れ")+' '+(bestOuts||0)+'枚'+(bestTotal?' · 最高見込み '+fmtPoints(bestTotal):"")+'</div><div class="discard-list">'+cards+'</div><p class="help-text">※テンパイ候補は完成する待ち牌ごとに役・翻・符・支払いを計算しています。門前手はリーチあり／なしのうち高い方を表示します。裏ドラ・一発・海底など未確定の要素は含めません。三麻は設定済みのツモ損なし支払いを使用します。1シャンテン以上は役の方向性のみの推定で、点数は未確定です。</p>';
+ result.innerHTML='<div class="discard-summary"><strong>'+strategyNames[state.strategy]+'</strong>の推奨：<strong>'+tileFace(strategyTop.discard)+'</strong>を切る · '+(strategyTop.sh===0?"テンパイ":strategyTop.sh+"シャンテン")+' · 受け入れ '+strategyTop.outs+'枚 · 打点目安 '+(strategyTop.estimatedValue?fmtPoints(strategyTop.estimatedValue):"未算出")+'</div><p class="discard-score-note">'+strategyDescriptions[state.strategy]+'</p><div class="discard-list">'+cards+'</div><p class="help-text">※テンパイ候補は和了牌ごとに役・翻・符・支払いを計算。1シャンテン以上の役・打点は現在の牌姿からの方向性推定で、確定した完成予測ではありません。裏ドラ・一発・海底など未確定要素は含みません。三麻は設定済みのツモ損なし支払いを使用します。</p>';
 }
 function setup(){
  buildPalette();renderTiles();
@@ -421,6 +434,11 @@ function setup(){
  $("clearHand").addEventListener("click",()=>{state.hand=[];state.win=null;renderTiles();clearError();});
  $("addMeld").addEventListener("click",addMeld);
  $("calculate").addEventListener("click",calculateHand);
+ document.querySelectorAll("[data-discard-strategy]").forEach(button=>button.addEventListener("click",()=>{
+  state.strategy=button.dataset.discardStrategy;
+  document.querySelectorAll("[data-discard-strategy]").forEach(b=>{b.classList.toggle("active",b===button);b.setAttribute("aria-pressed",String(b===button));});
+  if(!$("discardResult").hidden)analyzeDiscards();
+ }));
  $("analyzeDiscards").onclick=()=>{
   const output=$("discardResult");
   output.hidden=false;
