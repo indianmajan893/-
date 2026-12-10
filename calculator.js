@@ -290,11 +290,11 @@ const tileSortKey = code => tileIndex(code)+(code[0]==="0"?0.1:0);
 function yakuDirectionHints(tiles){
  return analyzeYakuTargets(tiles,state.melds,$("round").value,selectedSeatWind());
 }
-function estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks){
+function estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,redDora=0){
  if(!h.han)return null;
- const han=h.han+(h.extraHan||0)+kita,base=h.limit?basePoints(13,0,h.limit):basePoints(han,h.fu,h.limit);
+ const han=h.han+(h.extraHan||0)+kita+redDora,base=h.limit?basePoints(13,0,h.limit):basePoints(han,h.fu,h.limit);
  const payments=calcPayments(base,seat,isTsumo,players,from,honba,han,h.fu,h.limit);
- return {han,fu:h.fu,limit:h.limit,payments,total:payments.reduce((sum,p)=>sum+p.amount,0)+sticks};
+ return {han,fu:h.fu,limit:h.limit,payments,total:payments.reduce((sum,p)=>sum+p.amount,0)+sticks,redDora};
 }
 function waitShapeTypes(tiles,wait,openCount){
  const counts=Array(34).fill(0);tiles.forEach(t=>counts[tileIndex(t)]++);const wi=tileIndex(wait);counts[wi]++;const found=new Set(),need=4-openCount;
@@ -350,9 +350,9 @@ function analyzeDiscards(){
   for(const i of legal){const remain=4-visible[i];if(remain<=0)continue;const nextSh=shantenOf(after.concat(indexCode(i)),state.melds.length);if(nextSh<sh){ukeire.push({code:indexCode(i),remain,shanten:nextSh});outs+=remain;}}
   const scored=sh===0?ukeire.map(w=>({...w,shapes:waitShapeTypes(after,w.code,state.melds.length),score:scoreDiscardWait(after,w.code,players,seat,from,isTsumo,dora,kita,honba,sticks)})):[];
   const bestScore=scored.reduce((best,w)=>w.score&&(!best||w.score.total>best.total)?w.score:best,null);
-  return {discard,sh,outs,ukeire,scored,bestScore,hints:sh>0?yakuDirectionHints(after):[]};
+  return {discard,sh,outs,ukeire,scored,bestScore,redDora:after.filter(t=>t[0]==="0").length,hints:sh>0?yakuDirectionHints(after):[]};
  }).map(c=>{
-  const estimates=c.hints.map(h=>estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks)).filter(Boolean);
+  const estimates=c.hints.map(h=>estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,c.redDora)).filter(Boolean);
   c.estimatedValue=Math.max(c.bestScore?.total||0,...estimates.map(e=>e.total));
   const handValue=c.bestScore?Math.min(100,c.bestScore.total/400):0;
   const routeValues=c.hints.map(h=>h.potential*(0.5+Math.min(6,h.han+(h.extraHan||0))*0.08));
@@ -375,7 +375,7 @@ const bestSh=candidates[0]?.sh,bestOuts=candidates[0]?.outs,fmtPoints=n=>Number(
   if(c.sh===0){
    target='<div class="discard-yaku-target"><strong>目指せる役・点数（待ち牌別）</strong>'+c.scored.map(w=>'<div class="discard-wait-score"><div>'+tileFace(w.code)+'<span>残り'+w.remain+'枚</span><span>'+(w.shapes.join("・")||"待ち形判定中")+'</span></div>'+renderScore(w.score)+'</div>').join("")+'</div>';
   }else{
-   target='<div class="discard-yaku-target"><strong>目指せる役と完成時の点数目安</strong><div class="discard-hints">'+c.hints.slice(0,4).map(h=>{const e=estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks);return '<span><b>'+esc(h.name)+'</b><small>'+esc(h.desc)+'</small><small>構成適合度の目安 '+Math.round(h.potential)+'/100</small>'+(e?'<em>'+ (h.limit?"役満":e.han+"翻 "+e.fu+"符")+' · '+fmtPoints(e.total)+'</em>':'')+'</span>';}).join("")+'</div><p class="discard-score-note">'+c.sh+'シャンテン時点の仮目標です。役の方向性を成立させるために必要な複合役を含む概算です。完成形の符・追加役・ドラ・待ち牌により実際の点数は変わります。</p></div>';
+   target='<div class="discard-yaku-target"><strong>目指せる役と完成時の点数目安</strong><div class="discard-hints">'+c.hints.slice(0,4).map(h=>{const e=estimateYakuHint(h,players,seat,from,isTsumo,kita,honba,sticks,c.redDora);return '<span><b>'+esc(h.name)+'</b><small>'+esc(h.desc)+'</small><small>構成適合度の目安 '+Math.round(h.potential)+'/100</small>'+(e?'<em>'+ (h.limit?"役満":e.han+"翻 "+e.fu+"符")+(e.redDora?" · 赤ドラ"+e.redDora+"枚":"")+' · '+fmtPoints(e.total)+'</em>':'')+'</span>';}).join("")+'</div><p class="discard-score-note">'+c.sh+'シャンテン時点の仮目標です。役の方向性を成立させるために必要な複合役を含む概算です。完成形の符・追加役・ドラ・待ち牌により実際の点数は変わります。</p></div>';
   }
   return '<article class="discard-option '+(c.sh===bestSh&&c.outs===bestOuts?"discard-best":"")+'"><div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">'+tileFace(c.discard)+'</strong></div><div class="discard-stats"><strong>'+(c.sh===0?"テンパイ":c.sh+"シャンテン")+'</strong><span>受け入れ '+c.outs+'枚</span>'+(c.bestScore?'<em>最高 '+fmtPoints(c.bestScore.total)+'</em>':"")+'</div></div><div class="discard-waits"><span>'+(c.sh===0?"待ち牌":"受け入れ牌")+'</span><div>'+waits+'</div></div>'+target+'</article>';
  }).join("");
