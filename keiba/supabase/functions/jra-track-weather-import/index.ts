@@ -244,39 +244,70 @@ async function pageRows(page:any,captureAt:string){
   }
   return rows;
 }
+async function readJraHtml(url:string,referer:string){
+  const parsed=new URL(url);
+  if(parsed.hostname!=="www.jra.go.jp")throw new Error("Blocked non-JRA dynamic data URL: "+url);
+  const response=await fetch(url,{signal:AbortSignal.timeout(15000),headers:{
+    "User-Agent":UA,"Accept":"text/html,application/xhtml+xml","Accept-Language":"ja-JP,ja;q=0.9","Referer":referer
+  }});
+  if(!response.ok)throw new Error("JRA dynamic file HTTP "+response.status+" for "+url);
+  const text=new TextDecoder("shift_jis").decode(await response.arrayBuffer());
+  return {text,status:response.status,url:response.url||url};
+}
+function inspectDataHtml(html:string){
+  const $=load(html);
+  const units=$(".unit").toArray().map((unit:any)=>{
+    const $u=$(unit);
+    const values:any={};
+    for(const name of ["time","cushion","turf","dirt","g","4c","img","rain"]){
+      const child=$u.children("."+name).first();
+      if(child.length)values[name]=normalizeJraText(child.text()).slice(0,200);
+    }
+    const parent=$u.parent();
+    return {parentId:parent.attr("id")||parent.attr("class")||null,values,text:normalizeJraText($u.text()).slice(0,500)};
+  }).slice(0,80);
+  const ids=$("[id]").toArray().map((el:any)=>$(el).attr("id")).filter(Boolean).slice(0,120);
+  return {title:normalizeJraText($("title").text()),length:html.length,unitCount:$(".unit").length,ids,units};
+}
+async function inspectJraAjax(cname:string,referer:string){
+  const url=BASE+"/JRADB/accessJ.html";
+  const response=await fetch(url,{method:"POST",signal:AbortSignal.timeout(15000),headers:{
+    "User-Agent":UA,"Accept":"application/json, text/javascript, */*; q=0.01",
+    "Content-Type":"application/x-www-form-urlencoded; charset=UTF-8",
+    "X-Requested-With":"XMLHttpRequest","Origin":BASE,"Referer":referer
+  },body:"CNAME="+encodeURIComponent(cname)});
+  const textBody=new TextDecoder("shift_jis").decode(await response.arrayBuffer());
+  let parsed:any=null;
+  try{parsed=JSON.parse(textBody);}catch{}
+  return {url,status:response.status,contentType:response.headers.get("content-type"),raw:textBody.slice(0,5000),json:parsed};
+}
 async function inspectPages(){
   const urls=await discoverTrackPages();
   const previews:any[]=[];
   for(const url of urls){
     const fetched=await fetchJraPage(url,ROOT);
     const info:any=htmlDiagnostics(fetched.html,fetched.url);
-    const dataAssets:any[]=[];
-    for(const kind of ["cushion","moist"]){
-      const dataUrl=new URL("_data_"+kind+".html",fetched.url).toString();
+    const scriptUrl=new URL("_js/baba2025.js",fetched.url).toString();
+    const script=await readJraHtml(scriptUrl,fetched.url);
+    const cnameMatch=script.text.match(/data\s*:\s*\{\s*CNAME\s*:\s*['"]([^'"]+)['"]/);
+    const cname=cnameMatch?.[1]||null;
+    const currentCourseAssignments=[...script.text.matchAll(/_curRC\s*=\s*([^;\n]+)/g)]
+      .slice(0,30).map((m:any)=>normalizeJraText(m[1]).slice(0,180));
+    const courseFunctionAt=script.text.indexOf("function set_course_condition");
+    const scriptCore=courseFunctionAt>=0?script.text.slice(courseFunctionAt,courseFunctionAt+7000):"";
+    const dynamic:any={scriptUrl,scriptStatus:script.status,cname,currentCourseAssignments,scriptCore:scriptCore.slice(0,6000)};
+    for(const file of ["_data_cushion.html","_data_moist.html"]){
       try{
-        const dataPage=await fetchJraPage(dataUrl,fetched.url);
-        const $data=load(dataPage.html);
-        const containers=$data("[id]").toArray().filter((el:any)=>$data(el).children(".unit").length>0)
-          .slice(0,100).map((el:any)=>({
-            id:$data(el).attr("id"),unitCount:$data(el).children(".unit").length,
-            outerHtml:$data(el).html()?.slice(0,6000)||""
-          }));
-        dataAssets.push({kind,url:dataUrl,status:200,length:dataPage.html.length,containers});
-      }catch(e){dataAssets.push({kind,url:dataUrl,error:String(e).slice(0,400)});}
+        const data=await readJraHtml(new URL(file,fetched.url).toString(),fetched.url);
+        dynamic[file]={status:data.status,...inspectDataHtml(data.text)};
+      }catch(e){dynamic[file]={error:String(e).slice(0,500)};}
     }
-    const scriptMatches:any[]=[];
-    for(const asset of info.externalScripts||[]){
-      if(!/jra\.go\.jp/.test(asset.src)||!/(?:\.js|\.cgi)(?:\?|$)/i.test(asset.src))continue;
-      try{
-        const response=await fetch(asset.src,{signal:AbortSignal.timeout(12000),headers:{"User-Agent":UA,"Referer":fetched.url}});
-        if(!response.ok)continue;
-        const text=await response.text();
-        const matches=[...text.matchAll(/クッション値|含水率|cushion_list|moist_list|_curRC|set_course_condition|get_cushion_data|get_moist_data|kaisai_info|_data_cushion|_data_moist|\.json|\.csv|ajax|fetch\(/ig)].slice(0,90);
-        if(matches.length)scriptMatches.push({url:asset.src,status:response.status,length:text.length,
-          snippets:matches.slice(0,50).map((m:any)=>({at:m.index,text:text.slice(Math.max(0,m.index-260),Math.min(text.length,m.index+700))}))});
-      }catch(e){scriptMatches.push({url:asset.src,error:String(e).slice(0,200)});}
+    if(cname){
+      try{dynamic.accessJ=await inspectJraAjax(cname,fetched.url);}
+      catch(e){dynamic.accessJ={error:String(e).slice(0,500)};}
     }
-    previews.push({...info,dataAssets,scriptAssetMatches:scriptMatches});
+    info.dynamicSources=dynamic;
+    previews.push(info);
     await sleep(350);
   }
   return {status:"preview",version:VERSION,source:ROOT,page_count:previews.length,pages:previews};
