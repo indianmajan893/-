@@ -77,7 +77,7 @@ jobs:
           echo "$response"
           echo "$response" | jq -e '.status == "started" or .status == "queue_empty" or ((.error // "") | test("Daily .* limit reached|Wait 15 seconds"))'
 
-  # The claim RPC prioritizes JST today/yesterday (earlier day first), then imports older backlog chronologically.
+  # The claim RPC prioritizes JST today/yesterday (earlier day first), then imports older backlog chronologically. Each leased venue-day is imported as one six-race request; the JRA importer still fetches pages in groups of three and enforces its 10-second request cooldown.
   import-race-day:
     needs: discover-month
     if: always() && (github.event.schedule == '0,20,40 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'discover'))
