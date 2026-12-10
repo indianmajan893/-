@@ -95,6 +95,13 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
   const hasOpenSequence = melds.some(m => m.type === "run");
   const closed = melds.every(m => m.type === "ankan");
   const noMelds = melds.length === 0;
+  const fixedTiles = melds.flatMap(m => m.tiles || []);
+  const fixedOutsideTiles = fixedTiles.some(t => t[1] === "z" || Number(t[0]) === 1 || Number(t[0]) === 9);
+  const fixedSuits = [...new Set(fixedTiles.filter(t => t[1] !== "z").map(t => t[1]))];
+  const flushMeldCompatible = fixedSuits.length <= 1 && (!fixedSuits.length || fixedSuits[0] === dominantSuit);
+  const chinitsuMeldCompatible = fixedTiles.every(t => t[1] === dominantSuit);
+  const chantaMeldCompatible = melds.every(m => m.type !== "run" ||
+    (m.tiles || []).some(t => t[1] === "z" || Number(t[0]) === 1 || Number(t[0]) === 9));
   let adjacentLinks = 0;
   let gapLinks = 0;
   for (const base of [0, 9, 18]) {
@@ -112,16 +119,16 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
   };
 
   // Tanyao is viable only when the number of terminal/honor tiles is small enough to shed.
-  if (terminalHonorCount <= 3 && simpleCount >= 8) {
+  if (!fixedOutsideTiles && terminalHonorCount <= 3 && simpleCount >= 8) {
     add("断么九", `么九牌・字牌が${terminalHonorCount}枚。2〜8の数牌を中心に残す`, 1, 30, 88 - terminalHonorCount * 13);
   }
 
   // Flush routes are evaluated from suit concentration, not merely the existence of one suit.
-  if (dominantCount >= 6 && dominantCount + honorCount >= 9 && otherSuitCount <= 4) {
+  if (flushMeldCompatible && dominantCount >= 6 && dominantCount + honorCount >= 9 && otherSuitCount <= 4) {
     add("混一色", `${dominantSuit === "m" ? "萬子" : dominantSuit === "p" ? "筒子" : "索子"}${dominantCount}枚＋字牌${honorCount}枚に集中。別色は${otherSuitCount}枚`, closed ? 3 : 2,
       30, 44 + (dominantCount + honorCount - 9) * 7 - otherSuitCount * 5);
   }
-  if (dominantCount >= 8 && honorCount === 0 && otherSuitCount <= 5) {
+  if (chinitsuMeldCompatible && dominantCount >= 8 && honorCount === 0 && otherSuitCount <= 5) {
     add("清一色", `同一色が${dominantCount}枚。別色${otherSuitCount}枚を整理する一色手ルート`, closed ? 6 : 5,
       30, 43 + (dominantCount - 8) * 8 - otherSuitCount * 5);
   }
@@ -186,7 +193,7 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
   if (bestIttsu >= 2) add("一気通貫", `同一色で123・456・789のうち${bestIttsu}ブロックが揃っている`, closed ? 2 : 1, 30, 42 + bestIttsu * 17);
 
   // Outside-hand routes require substantial terminal/honor density and sequence capacity.
-  if (terminalHonorCount >= 6 && sequencePotential >= 2 && terminalHonorCount < total) {
+  if (chantaMeldCompatible && terminalHonorCount >= 6 && sequencePotential >= 2 && terminalHonorCount < total) {
     const hasHonors = honorCount > 0;
     add(hasHonors ? "混全帯么九" : "純全帯么九",
       `么九牌・字牌が${terminalHonorCount}枚。各面子に么九牌を含む形へ寄せる`,
