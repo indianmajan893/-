@@ -20,7 +20,7 @@ test("track observations combine latest official measurements with weekly weathe
 });
 
 test("Sunday includes Saturday turf evidence only when going, weather, sprinkling and measured values remain stable",()=>{
-  const saturday={course_variant:"A",surface:"turf",going:"良",weather:"晴",rainfallMm:0,sprinkling:"なし",cushionValue:10.1,moistureFinishLine:9.5,moistureFourthCorner:11.1};
+  const saturday={course_variant:"A",surface:"turf",course_variant:"A",going:"良",weather:"晴",weatherObservationKind:"observed",rainfallMm:0,sprinkling:"なし",cushionValue:10.1,moistureFinishLine:9.5,moistureFourthCorner:11.1};
   const sunday={...saturday,cushionValue:10.4,moistureFinishLine:10.0,moistureFourthCorner:11.8};
   assert.equal(sameDailyTrackCondition(sunday,saturday),true);
   assert.equal(TRACK_STABILITY_LIMITS.cushionValue,0.5);
@@ -37,7 +37,7 @@ test("different going, rain, unknown measurements or larger changes block Saturd
 });
 
 test("dirt conditions compare measured moisture and rainfall without turf cushion or sprinkling fields",()=>{
-  const saturday={course_variant:"B",surface:"dirt",going:"稍重",weather:"晴",rainfallMm:0,moistureFinishLine:8.0,moistureFourthCorner:8.5};
+  const saturday={course_variant:"B",surface:"dirt",course_variant:"B",going:"稍重",weather:"晴",weatherObservationKind:"observed",rainfallMm:0,moistureFinishLine:8.0,moistureFourthCorner:8.5};
   const sunday={...saturday,moistureFinishLine:8.8,moistureFourthCorner:9.2};
   assert.equal(sameDailyTrackCondition(sunday,saturday),true);
   assert.equal(sameDailyTrackCondition({...sunday,rainfallMm:1.0},saturday),false);
@@ -63,8 +63,15 @@ test("official A/B/C course observations never merge and weekend carry-over requ
 });
 
 test("unknown, ALL or missing course codes cannot be treated as the same JRA official course",()=>{
-  const sample={surface:"turf",going:"良",weather:"晴",rainfallMm:0,sprinkling:"なし",cushionValue:10,moistureFinishLine:9,moistureFourthCorner:10};
+  const sample={surface:"turf",course_variant:"A",going:"良",weather:"晴",weatherObservationKind:"observed",rainfallMm:0,sprinkling:"なし",cushionValue:10,moistureFinishLine:9,moistureFourthCorner:10};
   assert.equal(sameDailyTrackCondition({...sample,course_variant:"ALL"},{...sample,course_variant:"ALL"}),false);
   assert.equal(sameDailyTrackCondition({...sample,course_variant:"UNKNOWN"},{...sample,course_variant:"UNKNOWN"}),false);
   assert.equal(sameDailyTrackCondition(sample,{...sample,course_variant:"A"}),false);
+});
+
+test("weekly forecasts are displayed as forecasts but never justify Saturday carry-over",()=>{
+  const saturday={course_variant:"A",surface:"turf",going:"良",weather:"晴",weatherObservationKind:"observed",
+    rainfallMm:0,sprinkling:"なし",cushionValue:10,moistureFinishLine:9,moistureFourthCorner:10};
+  const sunday={...saturday,weatherObservationKind:"forecast"};
+  assert.equal(sameDailyTrackCondition(sunday,saturday),false);
 });
