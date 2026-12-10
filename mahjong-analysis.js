@@ -33,6 +33,10 @@ export function countIndicatorDora(tiles, indicators, players = 4) {
     count + targets.filter(target => target === tileIndex(tile)).length, 0);
 }
 
+export function countAkaDora(tiles) {
+  return tiles.reduce((count, tile) => count + (tile[0] === "0" ? 1 : 0), 0);
+}
+
 export function shantenOf(tiles, openCount = 0) {
   const counts = Array(34).fill(0);
   for (const tile of tiles) counts[tileIndex(tile)]++;
