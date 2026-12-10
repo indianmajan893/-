@@ -1,0 +1,235 @@
+const WIND_VALUE = { east: 1, south: 2, west: 3, north: 4 };
+
+export function tileIndex(code) {
+  const rank = Number(code[0]);
+  const suit = code[1];
+  const offset = suit === "m" ? 0 : suit === "p" ? 9 : suit === "s" ? 18 : 27;
+  return offset + (rank === 0 ? 4 : rank - 1);
+}
+
+export function indexCode(index) {
+  return index < 27
+    ? `${index % 9 + 1}${["m", "p", "s"][Math.floor(index / 9)]}`
+    : `${index - 26}z`;
+}
+
+export function shantenOf(tiles, openCount = 0) {
+  const counts = Array(34).fill(0);
+  for (const tile of tiles) counts[tileIndex(tile)]++;
+  let best = 8;
+  const memo = new Set();
+
+  function dfs(i, melds, taatsu, pair) {
+    while (i < 34 && counts[i] === 0) i++;
+    if (i >= 34) {
+      const usableTaatsu = Math.min(taatsu, Math.max(0, 4 - openCount - melds));
+      best = Math.min(best, 8 - 2 * (openCount + melds) - usableTaatsu - pair);
+      return;
+    }
+    const key = counts.join("") + "|" + i + "|" + melds + "|" + taatsu + "|" + pair;
+    if (memo.has(key)) return;
+    memo.add(key);
+
+    counts[i]--; dfs(i, melds, taatsu, pair); counts[i]++;
+    if (counts[i] >= 3) {
+      counts[i] -= 3; dfs(i, melds + 1, taatsu, pair); counts[i] += 3;
+    }
+    if (i < 27 && i % 9 <= 6 && counts[i + 1] && counts[i + 2]) {
+      counts[i]--; counts[i + 1]--; counts[i + 2]--;
+      dfs(i, melds + 1, taatsu, pair);
+      counts[i]++; counts[i + 1]++; counts[i + 2]++;
+    }
+    if (counts[i] >= 2) {
+      counts[i] -= 2; dfs(i, melds, taatsu, pair === 0 ? 1 : pair); counts[i] += 2;
+      if (taatsu < 4) {
+        counts[i] -= 2; dfs(i, melds, taatsu + 1, pair); counts[i] += 2;
+      }
+    }
+    if (taatsu < 4 && i < 27) {
+      if (i % 9 <= 7 && counts[i + 1]) {
+        counts[i]--; counts[i + 1]--; dfs(i, melds, taatsu + 1, pair); counts[i]++; counts[i + 1]++;
+      }
+      if (i % 9 <= 6 && counts[i + 2]) {
+        counts[i]--; counts[i + 2]--; dfs(i, melds, taatsu + 1, pair); counts[i]++; counts[i + 2]++;
+      }
+    }
+  }
+
+  dfs(0, 0, 0, 0);
+  if (openCount === 0) {
+    const pairs = counts.reduce((n, c) => n + (c >= 2 ? 1 : 0), 0);
+    const distinct = counts.reduce((n, c) => n + (c > 0 ? 1 : 0), 0);
+    best = Math.min(best, 6 - pairs + Math.max(0, 7 - distinct));
+    const orphans = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+    const unique = orphans.filter(i => counts[i] > 0).length;
+    const hasPair = orphans.some(i => counts[i] >= 2);
+    best = Math.min(best, 13 - unique - (hasPair ? 1 : 0));
+  }
+  return best;
+}
+
+const clamp = value => Math.max(0, Math.min(100, value));
+
+export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWind = "east") {
+  const all = [...tiles, ...melds.flatMap(m => m.tiles || [])];
+  const counts = Array(34).fill(0);
+  all.forEach(tile => counts[tileIndex(tile)]++);
+  const total = all.length || 1;
+  const suitCounts = {
+    m: counts.slice(0, 9).reduce((a, b) => a + b, 0),
+    p: counts.slice(9, 18).reduce((a, b) => a + b, 0),
+    s: counts.slice(18, 27).reduce((a, b) => a + b, 0)
+  };
+  const honorCount = counts.slice(27).reduce((a, b) => a + b, 0);
+  const sortedSuits = Object.entries(suitCounts).sort((a, b) => b[1] - a[1]);
+  const dominantSuit = sortedSuits[0][0];
+  const dominantCount = sortedSuits[0][1];
+  const otherSuitCount = total - dominantCount - honorCount;
+  const terminalHonorCount = counts.reduce((sum, count, index) => {
+    const terminal = index < 27 ? index % 9 === 0 || index % 9 === 8 : true;
+    return sum + (terminal ? count : 0);
+  }, 0);
+  const simpleCount = total - terminalHonorCount;
+  const pairCount = counts.filter(n => n >= 2).length;
+  const tripletCount = counts.filter(n => n >= 3).length;
+  const hasOpenSequence = melds.some(m => m.type === "run");
+  const closed = melds.every(m => m.type === "ankan");
+  const noMelds = melds.length === 0;
+  let adjacentLinks = 0;
+  let gapLinks = 0;
+  for (const base of [0, 9, 18]) {
+    for (let r = 0; r < 8; r++) if (counts[base + r] && counts[base + r + 1]) adjacentLinks++;
+    for (let r = 0; r < 7; r++) if (counts[base + r] && counts[base + r + 2]) gapLinks++;
+  }
+  const sequencePotential = adjacentLinks + gapLinks * 0.55;
+  const valueWindRanks = [...new Set([WIND_VALUE[roundWind], WIND_VALUE[seatWind]])].map(n => 26 + n);
+  const dragonIndexes = [31, 32, 33];
+  const valueHonorIndexes = [...new Set([...valueWindRanks, ...dragonIndexes])];
+  const targets = [];
+  const add = (name, desc, han, fu, potential, extra = {}) => {
+    const score = clamp(potential);
+    if (score >= 42) targets.push({ name, desc, han, fu, potential: score, ...extra });
+  };
+
+  // Tanyao is viable only when the number of terminal/honor tiles is small enough to shed.
+  if (terminalHonorCount <= 3 && simpleCount >= 8) {
+    add("断么九", `么九牌・字牌が${terminalHonorCount}枚。2〜8の数牌を中心に残す`, 1, 30, 88 - terminalHonorCount * 13);
+  }
+
+  // Flush routes are evaluated from suit concentration, not merely the existence of one suit.
+  if (dominantCount >= 6 && dominantCount + honorCount >= 9 && otherSuitCount <= 4) {
+    add("混一色", `${dominantSuit === "m" ? "萬子" : dominantSuit === "p" ? "筒子" : "索子"}${dominantCount}枚＋字牌${honorCount}枚に集中。別色は${otherSuitCount}枚`, closed ? 3 : 2,
+      30, 44 + (dominantCount + honorCount - 9) * 7 - otherSuitCount * 5);
+  }
+  if (dominantCount >= 8 && honorCount === 0 && otherSuitCount <= 5) {
+    add("清一色", `同一色が${dominantCount}枚。別色${otherSuitCount}枚を整理する一色手ルート`, closed ? 6 : 5,
+      30, 43 + (dominantCount - 8) * 8 - otherSuitCount * 5);
+  }
+
+  // Chiitoitsu and Toitoi are intentionally separated: pairs alone do not make a Toitoi route.
+  if (noMelds && pairCount >= 4) {
+    add("七対子", `対子${pairCount}組。刻子手ではなく7種類の対子を完成させるルート`, 2, 25,
+      43 + (pairCount - 4) * 13);
+  }
+  if (!hasOpenSequence && tripletCount >= 1 && pairCount >= 2) {
+    add("対々和", `すでに刻子${tripletCount}組・対子${pairCount}組。順子を作らず刻子4組＋雀頭を目指すルート`, 2, 40,
+      48 + tripletCount * 17 + Math.max(0, pairCount - 2) * 5 - Math.max(0, sequencePotential - 3) * 5);
+  }
+
+  for (const index of valueHonorIndexes) {
+    if (counts[index] >= 2) {
+      const name = index >= 31 ? ({ 31: "白", 32: "發", 33: "中" })[index] : ({ 27: "東", 28: "南", 29: "西", 30: "北" })[index];
+      add(name + "（役牌）", `${name}が${counts[index]}枚。刻子にすれば1翻`, 1, 30, 62 + Math.min(1, counts[index] - 2) * 15);
+    }
+  }
+
+  // Sequence-oriented targets.
+  const runsByStart = [];
+  for (let suit = 0; suit < 3; suit++) {
+    const base = suit * 9;
+    for (let start = 0; start <= 6; start++) {
+      const copies = Math.min(counts[base + start], counts[base + start + 1], counts[base + start + 2]);
+      if (copies > 0) runsByStart.push({ suit, start, copies });
+    }
+  }
+  if (closed && tripletCount === 0 && sequencePotential >= 4) {
+    const valuePair = valueHonorIndexes.some(index => counts[index] >= 2);
+    if (!valuePair) add("平和", "門前で順子中心。役牌以外の雀頭と両面待ちを作る方向", 1, 30,
+      44 + Math.min(5, sequencePotential) * 8);
+  }
+  const repeatedRun = runsByStart.some(run => {
+    const base = run.suit * 9 + run.start;
+    return counts[base] >= 2 && counts[base + 1] >= 2 && counts[base + 2] >= 2;
+  });
+  if (closed && repeatedRun) add("一盃口", "同じ順子を2組作れる牌構成", 1, 30, 68);
+
+  let bestSanshoku = 0;
+  for (let start = 0; start <= 6; start++) {
+    const complete = [0, 1, 2].filter(suit => {
+      const base = suit * 9 + start;
+      return counts[base] && counts[base + 1] && counts[base + 2];
+    }).length;
+    if (complete > bestSanshoku) bestSanshoku = complete;
+  }
+  if (bestSanshoku >= 2) add("三色同順", `同じ数字並びの順子が${bestSanshoku}色に見える`, 2, 30, 45 + bestSanshoku * 15);
+
+  let bestIttsu = 0;
+  for (let suit = 0; suit < 3; suit++) {
+    const base = suit * 9;
+    const bands = [
+      counts[base] && counts[base + 1] && counts[base + 2],
+      counts[base + 3] && counts[base + 4] && counts[base + 5],
+      counts[base + 6] && counts[base + 7] && counts[base + 8]
+    ].filter(Boolean).length;
+    bestIttsu = Math.max(bestIttsu, bands);
+  }
+  if (bestIttsu >= 2) add("一気通貫", `同一色で123・456・789のうち${bestIttsu}ブロックが揃っている`, closed ? 2 : 1, 30, 42 + bestIttsu * 17);
+
+  // Outside-hand routes require substantial terminal/honor density and sequence capacity.
+  if (terminalHonorCount >= 6 && sequencePotential >= 2 && terminalHonorCount < total) {
+    const hasHonors = honorCount > 0;
+    add(hasHonors ? "混全帯么九" : "純全帯么九",
+      `么九牌・字牌が${terminalHonorCount}枚。各面子に么九牌を含む形へ寄せる`,
+      hasHonors ? (closed ? 2 : 1) : (closed ? 3 : 2), 30,
+      38 + terminalHonorCount * 4 + Math.min(3, sequencePotential) * 3);
+  }
+  if (terminalHonorCount >= 10 && pairCount >= 2 && sequencePotential < 4) {
+    add("混老頭", `么九牌・字牌が${terminalHonorCount}枚で対子が${pairCount}組。刻子系との複合を目指す`, 2, 40,
+      45 + (terminalHonorCount - 10) * 6 + pairCount * 3, { extraHan: tripletCount >= 1 ? 2 : 0 });
+  }
+
+  // Kokushi and other special hands.
+  const orphanIndexes = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+  const orphanUnique = orphanIndexes.filter(i => counts[i] > 0).length;
+  const orphanPair = orphanIndexes.some(i => counts[i] >= 2);
+  if (noMelds && orphanUnique >= 9) {
+    add("国士無双", `么九牌・字牌13種類のうち${orphanUnique}種類を保有`, 13, 0,
+      35 + orphanUnique * 5 + (orphanPair ? 8 : 0), { limit: "yakuman" });
+  }
+  const dragonPairs = dragonIndexes.filter(i => counts[i] >= 2).length;
+  if (dragonPairs >= 2) add("小三元", `三元牌の対子が${dragonPairs}種類。残り1種類を刻子にする`, 2, 40, 55 + dragonPairs * 12, { extraHan: 2 });
+
+  const greenIndexes = [19, 20, 21, 23, 25, 32];
+  const greenCount = greenIndexes.reduce((sum, i) => sum + counts[i], 0);
+  if (greenCount === total && total >= 10) add("緑一色", "緑一色に使える牌だけで構成", 13, 0, 100, { limit: "yakuman" });
+
+  return targets.sort((a, b) => b.potential * (0.5 + Math.min(6, b.han + (b.extraHan || 0)) * 0.08) -
+    a.potential * (0.5 + Math.min(6, a.han + (a.extraHan || 0)) * 0.08));
+}
+
+export function compareDiscardCandidates(a, b, strategy = "balanced") {
+  const tie = (a.discard < b.discard ? -1 : a.discard > b.discard ? 1 : 0);
+  if (strategy === "tenpai") {
+    return a.sh - b.sh || b.outs - a.outs || b.goalValue - a.goalValue || tie;
+  }
+  if (strategy === "value") {
+    return b.goalValue - a.goalValue || b.estimatedValue - a.estimatedValue ||
+      a.sh - b.sh || b.outs - a.outs || tie;
+  }
+  const rank = c => -c.sh * 100 + Math.log1p(c.outs) * 18 + c.goalValue * 0.6;
+  return rank(b) - rank(a) || a.sh - b.sh || b.outs - a.outs || tie;
+}
+
+export function rankDiscardCandidates(candidates, strategy = "balanced") {
+  return [...candidates].sort((a, b) => compareDiscardCandidates(a, b, strategy));
+}
