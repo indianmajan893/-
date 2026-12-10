@@ -107,12 +107,15 @@
     let verifiedHistoryRows=[],verifiedHistoryError=null;
     const verifiedHorseIds=[...new Set(entries.filter(e=>e.horse_id&&e.horse_id_identity_verified).map(e=>e.horse_id))];
     if(verifiedHorseIds.length){
-      const historyQuery=await db.from("verified_horse_race_history")
-        .select("race_key,horse_id,horse_name,race_date,venue_name,surface,distance_m,field_size,finish_position,finish_status,final_3f_ms,corner_positions,running_style,gate_number,jockey_name,carried_weight,sire_name,damsire_name,pedigree_verified,source_url")
-        .in("horse_id",verifiedHorseIds).lt("race_date",race.race_date)
-        .order("race_date",{ascending:false}).limit(5000);
-      if(historyQuery.error){verifiedHistoryError=historyQuery.error.message;console.warn("Verified JRA history unavailable",historyQuery.error);}
-      else verifiedHistoryRows=historyQuery.data||[];
+      const historyResults=await Promise.all(verifiedHorseIds.map(horseId=>
+        db.from("verified_horse_race_history")
+          .select("race_key,horse_id,horse_name,race_date,venue_name,surface,distance_m,field_size,finish_position,finish_status,final_3f_ms,corner_positions,running_style,gate_number,jockey_name,carried_weight,sire_name,damsire_name,pedigree_verified,source_url")
+          .eq("horse_id",horseId).lt("race_date",race.race_date)
+          .order("race_date",{ascending:false}).limit(5)
+      ));
+      const failed=historyResults.find(x=>x.error);
+      if(failed){verifiedHistoryError=failed.error.message;console.warn("Verified JRA five-start history unavailable",failed.error);}
+      else verifiedHistoryRows=historyResults.flatMap(x=>x.data||[]);
     }
     const trainingSinceDate=new Date(race.race_date+"T00:00:00Z");trainingSinceDate.setUTCDate(trainingSinceDate.getUTCDate()-45);
     const trainingSince=trainingSinceDate.toISOString().slice(0,10);
@@ -171,7 +174,26 @@
       <div class="section-title">確定結果</div><div class="subtle">${resultRes.data?"確定結果データあり":"未確定または結果未取得"}</div>
       <div class="section-title">確定払戻金（全8券種・JRA公式）</div>
       ${payouts.length?'<div class="subtle">100円あたりの公式払戻金です。複数的中組合せはすべて表示します。</div><div style="overflow:auto"><table class="bet-table"><thead><tr><th>券種</th><th>的中組合せ</th><th>払戻金</th><th>人気</th></tr></thead><tbody>'+payouts.map(x=>'<tr><td>'+esc(BET_LABELS[x.bet_type]||x.bet_type)+'</td><td>'+esc(x.selection)+'</td><td>¥'+Number(x.payout_yen).toLocaleString("ja-JP")+'</td><td>'+(x.popularity?esc(x.popularity)+'人気':'—')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state">公式払戻データ未登録です。未発売・該当なしとは判定せず、取得待ちとして扱います。</div>'}`;
-    if(window.JRAAnalysisEngine)window.JRAAnalysisEngine.mount({race,entries,history:verifiedHistoryRows,error:verifiedHistoryError});
+    if(window.JRAAnalysisEngine)window.JRAAnalysisEngine.mount({
+      race,entries,history:verifiedHistoryRows,error:verifiedHistoryError,
+      onLoadAllHistory:async horseId=>{
+        const allRows=[];
+        for(let offset=0;offset<10000;offset+=1000){
+          const page=await db.from("verified_horse_race_history")
+            .select("race_key,horse_id,horse_name,race_date,venue_name,surface,distance_m,going,field_size,finish_position,finish_status,finish_time_ms,final_3f_ms,corner_positions,running_style,gate_number,jockey_name,carried_weight,source_url")
+            .eq("horse_id",horseId).lt("race_date",race.race_date)
+            .order("race_date",{ascending:false}).range(offset,offset+999);
+          if(page.error)throw page.error;
+          allRows.push(...(page.data||[]));
+          if((page.data||[]).length<1000)break;
+        }
+        const master=await db.from("horses").select("profile").eq("horse_id",horseId).maybeSingle();
+        if(master.error)throw master.error;
+        const profile=master.data?.profile||{};
+        return {rows:allRows,complete:profile.jra_career_history_complete===true,
+          expectedStarts:profile.jra_career_history_expected_starts??null};
+      }
+    });
     if(finalOdds.length){
       let activeType=finalOddsTypes[0],showAll=false;
       const renderFinalOdds=()=>{
