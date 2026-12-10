@@ -6,7 +6,7 @@ on:
       - ".github/workflows/jra-public-data-backfill.yml"
   schedule:
     - cron: "15,45 * * * *"
-    - cron: "0,20,40 * * * *"
+    - cron: "10,25,40,55 * * * *"
     - cron: "*/5 * * * *"
     - cron: "0 * * * *"
   workflow_dispatch:
@@ -77,10 +77,10 @@ jobs:
           echo "$response"
           echo "$response" | jq -e '.status == "started" or .status == "queue_empty" or ((.error // "") | test("Daily .* limit reached|Wait 15 seconds"))'
 
-  # The claim RPC prioritizes JST today/yesterday (earlier day first), then imports older backlog chronologically. Each leased venue-day is imported as one six-race request; the JRA importer still fetches pages in groups of three and enforces its 10-second request cooldown.
+  # The claim RPC prioritizes JST today/yesterday (earlier day first), then imports older backlog chronologically. Each leased venue-day is imported as one six-race request; the JRA importer still fetches pages in groups of three and enforces its 10-second request cooldown. The backfill job now runs four times per hour (96/day), below the 120/day backfill cap and 200/day JRA HTML-import cap.
   import-race-day:
     needs: discover-month
-    if: always() && (github.event.schedule == '0,20,40 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'discover'))
+    if: always() && (github.event.schedule == '10,25,40,55 * * * *' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task != 'discover'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
