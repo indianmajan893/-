@@ -467,9 +467,9 @@ function setup(){
    output.innerHTML='<p class="calc-error">分析中にエラーが発生しました：'+esc(error?.message||error)+'。牌の入力を確認して、もう一度お試しください。</p>';
   }
  };
- $("players").addEventListener("change",updatePlayerOptions);
- $("seat").addEventListener("change",updatePlayerOptions);
- $("dealerPosition").addEventListener("change",updatePlayerOptions);
+ $("players").addEventListener("change",()=>updatePlayerOptions("players"));
+ $("seat").addEventListener("change",()=>updatePlayerOptions("seat"));
+ $("selfRole").addEventListener("change",()=>updatePlayerOptions("role"));
  $("winType").addEventListener("change",updatePlayerOptions);
  $("meldType").addEventListener("change",updatePlayerOptions);
  $("doubleRiichi").addEventListener("change",()=>{if($("doubleRiichi").checked)$("riichi").checked=true;});
