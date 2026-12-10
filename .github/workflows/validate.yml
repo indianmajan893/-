@@ -32,6 +32,10 @@ jobs:
         run: node --experimental-default-type=module --test tests/*.test.mjs
       - name: Check KEIBA EDGE script syntax
         run: node --check keiba/app.js
+      - name: Check JRA analysis engine syntax
+        run: node --experimental-default-type=module --check keiba/jra-analysis-engine.js
+      - name: Run JRA analysis engine regression tests
+        run: node --experimental-default-type=module --test keiba/tests/jra-analysis-engine.test.mjs
       - name: Verify required app files
         run: |
           test -s index.html
@@ -42,6 +46,7 @@ jobs:
           test -s calculator.css
           test -s keiba/index.html
           test -s keiba/app.js
+          test -s keiba/jra-analysis-engine.js
           test -s keiba/styles.css
           grep -q 'href="./style.css' index.html
           grep -q 'src="./game.js' index.html
