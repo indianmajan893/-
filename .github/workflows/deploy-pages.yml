@@ -58,7 +58,7 @@ jobs:
             }
 
             // Sunday 2026-12-06 must include Saturday only where the saved JRA going condition matches.
-            await page.locator('#daily-bias-date').selectOption('2026-12-06');
+            await page.locator('#daily-bias-date').evaluate(el => el._flatpickr.setDate('2026-12-06', true));
             await page.waitForFunction(() => document.querySelector('#daily-bias-summary')?.innerText.includes('2026-12-06'), null, {timeout:45000});
             const dailySummary = await page.locator('#daily-bias-summary').innerText();
             if (!dailySummary.includes('条件一致分を統合')) throw new Error('Expected matched Saturday conditions to be merged on 2026-12-06');
