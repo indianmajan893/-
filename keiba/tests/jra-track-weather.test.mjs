@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseJraTrackPage,normalizeJraText} from "../jra-track-weather-parser.js";
+import {parseJraTrackPage,normalizeJraText} from "../supabase/functions/jra-track-weather-import/jra-track-weather-parser.js";
 
 const fixture={
   url:"https://www.jra.go.jp/keiba/baba/index.html",
