@@ -56,8 +56,8 @@ jobs:
           curl --fail --silent --show-error --retry 2 --retry-delay 3 --max-time 90 \
             "https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-track-weather-import?preview=1" \
             --output "$preview"
-          jq -e '.status == "preview" and (.page_count > 0)' "$preview"
-          jq -c '.pages[] | {url,venue,meetingDate,currentCourse,parsed,dynamicMeasurements}' "$preview"
+          jq -e '.status == "preview" and (.page_count >= 3) and all(.pages[]; .venue != null and .meetingDate != null and .currentCourse != null and .dynamicMeasurements.courseCode == .currentCourse and (.dynamicMeasurements.records | length) >= 3 and (.dynamicMeasurements.errors | length) == 0)' "$preview"
+          jq -c '.pages[] | {venue,meetingDate,currentCourse,cushionRows:(.dynamicMeasurements.records|map(select(.recordType=="cushion_measurement"))|length),moistureRows:(.dynamicMeasurements.records|map(select(.recordType=="moisture_measurement"))|length),sampleRecords:(.dynamicMeasurements.records[0:3]),errors:.dynamicMeasurements.errors}' "$preview"
       - name: Run JRA analysis engine regression tests
         run: node --experimental-default-type=module --test keiba/tests/jra-analysis-engine.test.mjs keiba/tests/jra-condition-match-engine.test.mjs keiba/tests/jra-history-scope.test.mjs keiba/tests/jra-track-weather.test.mjs keiba/tests/jra-track-consistency.test.mjs
       - name: Verify required app files
