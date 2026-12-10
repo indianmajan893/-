@@ -59,3 +59,29 @@ test("one observation is insufficient to match course position",()=>{
   assert.deepEqual(engine.rank([entry],new Map([["R1",race]]),
     new Map([["R1",[signal("position","前方（前20〜40%）")]]]),history),[]);
 });
+
+test("all four independent criteria produce the top ★ rank; bloodline still counts once",()=>{
+  const entry={race_key:"R1",horse_id:"H5",horse_number:5,pedigree_verified:true,
+    sire_name:"父A",damsire_name:"母父A",gate_number:2};
+  const history=new Map([["H5",[
+    {race_date:"2026-11-30",venue_name:"中山",surface:"turf",distance_m:1600,field_size:10,running_style:"先行",corner_positions:{positions:[2,3,3,4]}},
+    {race_date:"2026-11-23",venue_name:"中山",surface:"turf",distance_m:1800,field_size:12,running_style:"先行",corner_positions:{positions:[3,3,4,4]}}
+  ]]]);
+  const signals=new Map([["R1",[
+    signal("sire","父A"),signal("damsire","母父A"),
+    signal("style","先行"),signal("gate","内"),
+    signal("position","前方（前20〜40%）")
+  ]]]);
+  const result=engine.rank([entry],new Map([["R1",race]]),signals,history);
+  assert.equal(result.length,1);
+  assert.equal(result[0].count,4);
+  assert.equal(result[0].rank,"★");
+});
+
+test("two independent positive criteria produce 〇",()=>{
+  const entry={race_key:"R1",horse_id:"H6",horse_number:6,pedigree_verified:true,sire_name:"父A",gate_number:2};
+  const signals=new Map([["R1",[signal("sire","父A"),signal("gate","内")]]]);
+  const result=engine.rank([entry],new Map([["R1",race]]),signals,new Map());
+  assert.equal(result[0].count,2);
+  assert.equal(result[0].rank,"〇");
+});
