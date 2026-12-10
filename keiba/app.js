@@ -33,7 +33,7 @@
     if(!dates.length)throw new Error("JRA中央競馬の開催日がまだ登録されていません");
     const selected=dates.includes(preferredDate)?preferredDate:dates[0];
     const enableDates=[...dates];
-    for(const id of ["race-date","daily-bias-date"]){
+    for(const id of ["race-date"]){
       const control=$(id);if(!control)continue;
       if(control._flatpickr)control._flatpickr.destroy();
       window.flatpickr(control,{
@@ -193,16 +193,6 @@
         return {rows:allRows,complete:profile.jra_career_history_complete===true,
           expectedStarts:profile.jra_career_history_expected_starts??null};
       },
-      onRequestFullHistory:async horseId=>{
-        const sessionResult=await db.auth.getSession();
-        if(!sessionResult.data?.session){
-          const login=await db.auth.signInAnonymously();
-          if(login.error)throw new Error("全走取得依頼には匿名ログインが必要です。SupabaseのAnonymous Sign-Ins設定を確認してください。 "+login.error.message);
-        }
-        const response=await db.functions.invoke("jra-horse-history-request",{body:{horse_id:horseId}});
-        if(response.error)throw response.error;
-        return response.data;
-      }
     });
     if(finalOdds.length){
       let activeType=finalOddsTypes[0],showAll=false;
@@ -493,7 +483,7 @@
   }
   async function loadDailyBias(){
     if(!db)return;
-    const day=$("daily-bias-date")?.value||$("race-date").value||jstDate();
+    const day=$("race-date")?.value||jstDate();
     const selectedVenue=$("daily-bias-venue-filter")?.value||"";
     const dateObj=new Date(day+"T00:00:00Z");
     const isSunday=dateObj.getUTCDay()===0;
@@ -905,7 +895,6 @@
     $("venue-filter").addEventListener("change",()=>{renderRaces();loadDailyBias().catch(e=>console.error(e));});
     $("status-filter").addEventListener("change",renderRaces);
     $("race-date").addEventListener("change",refresh);
-    $("daily-bias-date").addEventListener("change",()=>loadDailyBias().catch(e=>console.error(e)));
     $("daily-bias-venue-filter").addEventListener("change",()=>loadDailyBias().catch(e=>console.error(e)));
     $("daily-bias-sort").addEventListener("change",()=>loadDailyBias().catch(e=>console.error(e)));
     $("refresh-btn").addEventListener("click",refresh);
