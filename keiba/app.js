@@ -644,7 +644,8 @@
       const cushion=s.cushionValue===null?"":'クッション値 '+s.cushionValue+(s.cushionMeasuredAt?'（'+new Date(s.cushionMeasuredAt).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tokyo"})+'）':"");
       const moisture=s.moistureFinishLine===null&&s.moistureFourthCorner===null?"含水率 未取得":
         '含水率 ゴール前 '+(s.moistureFinishLine===null?"—":s.moistureFinishLine+"%")+' / 4コーナー '+(s.moistureFourthCorner===null?"—":s.moistureFourthCorner+"%");
-      const rainfall=s.rainfallMm===null?"雨量 未取得":"雨量 "+s.rainfallMm+"mm";\n      const weatherStatus=s.weatherObservationKind==="forecast"?"週間予報":s.weatherObservationKind==="observed"?"週間実績":"天候区分未確認";
+      const rainfall=s.rainfallMm===null?"雨量 未取得":"雨量 "+s.rainfallMm+"mm";
+      const weatherStatus=s.weatherObservationKind==="forecast"?"週間予報":s.weatherObservationKind==="observed"?"週間実績":"天候区分未確認";
       const sprinkling=s.surface==="turf"&&s.sprinkling!==null?"散水 "+s.sprinkling:null;
       const note=s.measurementNotes.length?s.measurementNotes.join(" / "):"";
       const times=[s.cushionMeasuredAt,s.moistureMeasuredAt].filter(Boolean).map(x=>new Date(x).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}));
