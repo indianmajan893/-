@@ -157,3 +157,11 @@ JRA公開情報を先行し、提供元・取得時刻・公開時刻・利用�
 - The race detail can display all career rows already stored. It reports whether JRA's listed start count matches the stored complete career, and never marks partial results as complete.
 - A horse with five or fewer total starts may be marked complete when the JRA profile's expected start count matches every parsed row. Horses with more than five starts remain partial until an explicit full-history request completes.
 - Full-history retrieval is not initiated for every runner in a field.
+
+
+## JRA clock and opposition evidence
+- Routine race detail uses five recent verified starts. Each start is compared with JRA official finish times from the exact same venue, surface, distance, going and recorded course variant.
+- S/A+/A/A-/B+/B/B-/C is a relative same-condition clock percentile only. The comparison pool must include at least five races and fifty runners; otherwise the clock rank remains withheld.
+- A combined last-five clock rank is shown only when at least three of the five starts have an eligible comparison pool. Best single-run clock rank and last-five median rank remain separate.
+- Historical opposition strength uses opponents' verified time history strictly before the historical race start. It is displayed only when at least five opponents are time-rated and coverage is at least sixty percent of the field; otherwise it is marked as insufficient evidence.
+- These are descriptive evidence fields, not win/place probabilities or class-adjusted ability scores. Missing values are not inferred.
