@@ -22,18 +22,16 @@ test("all stored career rows can be displayed on demand",()=>{
   assert.match(app,/onRequestFullHistory:async horseId/);
 });
 
-test("JRA profile importer stores all parsable career rows, not only five",()=>{
-  assert.match(importer,/function parseOfficialCareerRows\([^)]*capturedAt:string,historyMode:"recent5"\|"full"\)/);
-  assert.match(importer,/const storedRows=historyMode==="full"\?rows:rows\.slice\(0,5\)/);
-  assert.match(importer,/return \{rows:storedRows,availableRows,expectedStarts,tableFound:true\}/);
-  assert.match(importer,/historyMode:"recent5"\|"full"/);
-  assert.match(importer,/historyMode==="full"\?rows:rows\.slice\(0,5\)/);
-  assert.match(importer,/payload\.history_mode==="full"/);
-  assert.match(importer,/\.upsert\(career\.rows/);
-  assert.match(importer,/select\("race_key",\{count:"exact",head:true\}\)\.eq\("horse_id",horseId\)/);
+test("JRA profile importer stores every parsable career row while UI queries remain five-start",()=>{
+  assert.match(importer,/function parseOfficialCareerRows\\([^)]*capturedAt:string\\)/);
+  assert.match(importer,/return \\{rows,availableRows,expectedStarts,tableFound:true\\}/);
+  assert.doesNotMatch(importer,/rows\\.slice\\(0,5\\)|historyMode|recent5/);
+  assert.match(importer,/\\.upsert\\(career\\.rows/);
+  assert.match(importer,/select\\("race_key",\\{count:"exact",head:true\\}\\)\\.eq\\("horse_id",horseId\\)/);
   assert.match(importer,/jra_career_history_complete:careerComplete/);
   assert.match(importer,/stored_records:storedRecordCount/);
-  assert.match(importer,/previousComplete=oldProfile\.jra_career_history_complete===true/);
+  assert.match(importer,/previousComplete=oldProfile\\.jra_career_history_complete===true/);
+  assert.match(app,/\\.limit\\(5\\)/);
 });
 
 test("a single JRA race date drives both the race list and daily-bias analysis",()=>{
