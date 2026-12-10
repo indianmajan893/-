@@ -20,35 +20,37 @@
   }
   async function loadAvailableRaceDates(preferredDate){
     if(!db)throw new Error("Supabaseクライアントが初期化されていません");
-    const dateStats=new Map();
+    if(typeof window.flatpickr!=="function")throw new Error("日付カレンダーの読み込みに失敗しました");
+    const datesSet=new Set();
     for(let offset=0;offset<100000;offset+=1000){
-      const page=await db.from("races").select("race_date,venue_name").order("race_date",{ascending:false}).range(offset,offset+999);
+      const page=await db.from("races").select("race_date").order("race_date",{ascending:false}).range(offset,offset+999);
       if(page.error)throw page.error;
       const rows=page.data||[];
-      for(const row of rows){
-        if(!row.race_date)continue;
-        if(!dateStats.has(row.race_date))dateStats.set(row.race_date,{count:0,venues:new Set()});
-        const item=dateStats.get(row.race_date);item.count++;
-        if(row.venue_name)item.venues.add(row.venue_name);
-      }
+      for(const row of rows)if(row.race_date)datesSet.add(String(row.race_date));
       if(rows.length<1000)break;
     }
-    const dates=[...dateStats.keys()].sort((a,b)=>b.localeCompare(a));
+    const dates=[...datesSet].sort((a,b)=>b.localeCompare(a));
     if(!dates.length)throw new Error("JRA中央競馬の開催日がまだ登録されていません");
-    const formatDate=day=>new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",weekday:"short"}).format(new Date(day+"T00:00:00+09:00"));
-    const grouped=new Map();
-    for(const day of dates){
-      const year=day.slice(0,4);
-      if(!grouped.has(year))grouped.set(year,[]);
-      const item=dateStats.get(day);
-      const venues=[...item.venues].sort((a,b)=>a.localeCompare(b,"ja")).join("・");
-      grouped.get(year).push('<option value="'+esc(day)+'">'+esc(formatDate(day))+' · '+esc(venues)+' · '+item.count+'R</option>');
-    }
-    const html=[...grouped.entries()].map(([year,options])=>'<optgroup label="'+year+'年">'+options.join("")+'</optgroup>').join("");
     const selected=dates.includes(preferredDate)?preferredDate:dates[0];
+    const enableDates=[...dates];
     for(const id of ["race-date","daily-bias-date"]){
       const control=$(id);if(!control)continue;
-      control.innerHTML=html;control.value=selected;
+      if(control._flatpickr)control._flatpickr.destroy();
+      window.flatpickr(control,{
+        mode:"single",
+        dateFormat:"Y-m-d",
+        altInput:true,
+        altFormat:"Y年m月d日（D）",
+        locale:window.flatpickr.l10ns.ja,
+        enable:enableDates,
+        defaultDate:selected,
+        allowInput:false,
+        clickOpens:true,
+        disableMobile:true,
+        monthSelectorType:"static",
+        onReady:(_,__,instance)=>{instance.input.readOnly=true;if(instance.altInput)instance.altInput.readOnly=true;}
+      });
+      control.value=selected;
     }
     return selected;
   }
