@@ -200,7 +200,7 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
       hasHonors ? (closed ? 2 : 1) : (closed ? 3 : 2), 30,
       38 + terminalHonorCount * 4 + Math.min(3, sequencePotential) * 3);
   }
-  if (terminalHonorCount >= 10 && pairCount >= 2 && sequencePotential < 4) {
+  if (!hasOpenSequence && terminalHonorCount >= 10 && pairCount >= 2 && sequencePotential < 4) {
     add("混老頭", `么九牌・字牌が${terminalHonorCount}枚で対子が${pairCount}組。刻子系との複合を目指す`, 2, 40,
       45 + (terminalHonorCount - 10) * 6 + pairCount * 3, { extraHan: tripletCount >= 1 ? 2 : 0 });
   }
