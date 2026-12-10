@@ -77,7 +77,8 @@ jobs:
           test -s keiba/jra-condition-match-engine.js
           test -s keiba/jra-track-consistency.js
           test -s keiba/supabase/functions/jra-track-weather-import/jra-track-weather-parser.js
-          test -s keiba/supabase/functions/jra-track-weather-import/index.ts\n          test -s keiba/supabase/migrations/20261210_allow_jra_track_measurement_observation_kinds.sql
+          test -s keiba/supabase/functions/jra-track-weather-import/index.ts
+          test -s keiba/supabase/migrations/20261210_allow_jra_track_measurement_observation_kinds.sql
           test -s keiba/supabase/functions/jra-horse-profile-pedigree-import/index.ts
           test -s keiba/supabase/functions/jra-horse-history-request/index.ts
           test -s keiba/styles.css
