@@ -264,7 +264,10 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
 }
 
 export function compareDiscardCandidates(a, b, strategy = "balanced") {
-  const tie = (a.discard < b.discard ? -1 : a.discard > b.discard ? 1 : 0);
+  // When every other metric ties, keep aka-dora and discard the ordinary five first.
+  const redPenalty = candidate => candidate.discard[0] === "0" ? 1 : 0;
+  const tie = redPenalty(a) - redPenalty(b) ||
+    (a.discard < b.discard ? -1 : a.discard > b.discard ? 1 : 0);
   if (strategy === "tenpai") {
     return a.sh - b.sh || b.outs - a.outs || b.goalValue - a.goalValue || tie;
   }
