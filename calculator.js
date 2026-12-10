@@ -29,11 +29,17 @@ const yakuNames = {
 };
 const tileFace = code => {
  const rank=Number(code[0])||5,s=code[1];
- const positions=s==="z"
-  ?({1:[0,0],2:[1,0],3:[2,0],4:[3,0],5:[4,0],6:[5,0],7:[6,0]})[rank]
-  :({m:[rank-1,1],s:[rank-1,2],p:[rank-1,3]})[s];
- if(!positions)return '<span class="tile-art tile-art-fallback">?</span>';
- return `<span class="tile-art" style="--tile-col:${positions[0]};--tile-row:${positions[1]}" aria-hidden="true"></span>`;
+ let col,row;
+ if(s==="z"){
+  if(rank<1||rank>7)return '<span class="tile-art tile-art-fallback">?</span>';
+  col=rank-1;row=0;
+ }else{
+  row=({m:1,s:2,p:3})[s];
+  if(row===undefined||rank<0||rank>9)return '<span class="tile-art tile-art-fallback">?</span>';
+  col=rank===0?4:rank<=4?rank-1:rank;
+ }
+ const x=(col/9*100).toFixed(3),y=(row/3*100).toFixed(3);
+ return `<span class="tile-art" style="background-position:${x}% ${y}%" aria-hidden="true"></span>`;
 };
 const tileName = code => {
  const rank=Number(code[0]),s=code[1];
