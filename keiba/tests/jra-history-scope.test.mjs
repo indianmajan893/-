@@ -22,9 +22,9 @@ test("all stored career rows can be displayed on demand",()=>{
   assert.match(app,/onRequestFullHistory:async horseId/);
 });
 
-test("JRA profile importer stores every parsable career row while UI queries remain five-start",()=>{
+test("routine profile imports store five recent starts; explicit requests store all parsable rows",()=>{
   assert.ok(importer.includes("function parseOfficialCareerRows("));
-  assert.ok(importer.includes("function parseOfficialCareerRows("));
+  assert.ok(importer.includes("return {rows:storedRows,availableRows,expectedStarts,tableFound:true}"));
   assert.ok(importer.includes('historyMode:"recent5"|"full"'));
   assert.ok(importer.includes('const storedRows=historyMode==="full"?rows:rows.slice(0,5)'));
   assert.ok(importer.includes('const historyMode: "recent5"|"full" = payload.history_mode==="full"?"full":"recent5"'));
