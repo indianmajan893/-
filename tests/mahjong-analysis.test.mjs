@@ -36,6 +36,25 @@ const tanyao = [
 ];
 assert.ok(analyzeYakuTargets(tanyao).some(x => x.name === "断么九"), "simple-only hand should show Tanyao");
 
+const lockedTerminalRun = analyzeYakuTargets(
+  ["2m","3m","4m","3m","4m","5m","4p","5p","6p","6s"],
+  [{type:"run",tiles:["1m","2m","3m"]}]
+);
+assert.ok(!lockedTerminalRun.some(x => x.name === "断么九"), "a fixed terminal-containing chi must block Tanyao");
+
+const lockedOffSuitRun = analyzeYakuTargets(
+  ["1m","2m","3m","4m","5m","6m","7m","8m","1z","1z"],
+  [{type:"run",tiles:["1p","2p","3p"]}]
+);
+assert.ok(!lockedOffSuitRun.some(x => x.name === "混一色" || x.name === "清一色"), "a fixed chi in another suit must block a flush route");
+
+const lockedMiddleRun = analyzeYakuTargets(
+  ["1m","9m","1s","9s","1p","9p","1z","1z","2z","2z"],
+  [{type:"run",tiles:["2p","3p","4p"]}]
+);
+assert.ok(!lockedMiddleRun.some(x => x.name === "混全帯么九" || x.name === "純全帯么九" || x.name === "混老頭"),
+  "a fixed middle chi must block Chanta/Junchan/Honroutou routes");
+
 const regularTenpai = [
   "1m","2m","3m","4m","5m","6m","7p","8p","9p","2s","3s","4s","5z"
 ];
