@@ -11,7 +11,7 @@
 .calc-settings-grid input, .calc-settings-grid select,
 .calc-meld-form input, .calc-meld-form select {
   background: #f4eee2;
-  color: #171719;
+  color: #000;
   border-color: #a59b8b;
 }
 .score-hero {
@@ -44,7 +44,7 @@
   border-bottom: 4px solid #b9ad98;
   border-radius: 7px;
   background: linear-gradient(110deg, #fffdf5 0%, #f2ead9 100%);
-  color: #171719;
+  color: #000;
   box-shadow: 0 3px 5px rgba(0,0,0,.24), inset 1px 0 rgba(255,255,255,.9);
   font-family: "Noto Sans JP", sans-serif;
   transition: transform .12s ease, box-shadow .12s ease;
@@ -286,7 +286,7 @@
 
 .discard-hints em{font-style:normal;color:#f0d38c;font-size:12px;font-weight:800}
 
-.discard-strategy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 12px}.discard-strategy button{min-height:42px;border:1px solid rgba(211,178,111,.4);border-radius:8px;background:#202725;color:#e7dfcf;font-weight:800;cursor:pointer}.discard-strategy button.active{background:linear-gradient(135deg,#8b692e,#c49a4e);border-color:#e5c477;color:#171719;box-shadow:0 0 0 2px rgba(214,173,85,.18)}.discard-strategy button:focus-visible{outline:2px solid #f3d68c;outline-offset:2px}@media(max-width:420px){.discard-strategy{gap:4px}.discard-strategy button{font-size:12px;padding:5px 2px}}
+.discard-strategy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 12px}.discard-strategy button{min-height:42px;border:1px solid rgba(211,178,111,.4);border-radius:8px;background:#202725;color:#e7dfcf;font-weight:800;cursor:pointer}.discard-strategy button.active{background:linear-gradient(135deg,#8b692e,#c49a4e);border-color:#e5c477;color:#000;box-shadow:0 0 0 2px rgba(214,173,85,.18)}.discard-strategy button:focus-visible{outline:2px solid #f3d68c;outline-offset:2px}@media(max-width:420px){.discard-strategy{gap:4px}.discard-strategy button{font-size:12px;padding:5px 2px}}
 
 /* Supplied mahjong artwork: shared sprite tiles for palette, hand and analysis */
 .tile-art{display:inline-block;flex:0 0 auto;width:34px;height:47px;background-image:url("./assets/mahjong-tiles.svg");background-size:1000% 400%;background-repeat:no-repeat;background-position:0 0;border-radius:3px;vertical-align:middle}
@@ -319,8 +319,8 @@
 /* 場風・本場は通常の入力欄と同じ黒文字・通常サイズに統一 */
 .calc-settings-grid #roundWrap select,
 .calc-settings-grid #honba{
-  color:#171719!important;
-  -webkit-text-fill-color:#171719!important;
+  color:#000!important;
+  -webkit-text-fill-color:#000!important;
   background:#f4eee2!important;
   border-color:#a59b8b!important;
   font-size:14px!important;
@@ -332,7 +332,7 @@
 }
 .calc-settings-grid #roundWrap select option,
 .calc-settings-grid #honba option{
-  color:#171719!important;
+  color:#000!important;
   background:#f4eee2!important;
   font-size:14px!important;
 }
