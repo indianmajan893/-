@@ -188,8 +188,8 @@ export function parseJraTrackPage(input) {
 
 export function parseJraMeasurementDateTime(label,referenceDate) {
   const s=normalizeJraText(label);
-  const m=s.match(/(\\d{1,2})月(\\d{1,2})日.*?(\\d{1,2})時(\\d{1,2})分/);
-  if(!m || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(referenceDate||"")))return null;
+  const m=s.match(/(\d{1,2})月(\d{1,2})日.*?(\d{1,2})時(\d{1,2})分/);
+  if(!m || !/^\d{4}-\d{2}-\d{2}$/.test(String(referenceDate||"")))return null;
   const refYear=Number(referenceDate.slice(0,4)),refMonth=Number(referenceDate.slice(5,7));
   const month=Number(m[1]),day=Number(m[2]),hour=Number(m[3]),minute=Number(m[4]);
   let year=refYear;
@@ -212,7 +212,7 @@ export function parseJraMeasurementRecords(input) {
   const venue=String(input?.venue||"").trim();
   const referenceDate=String(input?.meetingDate||"").trim();
   if(!/^[A-Z]$/.test(courseCode))return {records:[],errors:["JRA official current-course code is missing or invalid; measurement group was not guessed."]};
-  if(!venue || !/^\\d{4}-\\d{2}-\\d{2}$/.test(referenceDate))
+  if(!venue || !/^\d{4}-\d{2}-\d{2}$/.test(referenceDate))
     return {records:[],errors:["Official venue or meeting date is missing."]};
   const records=[],errors=[];
   for(const item of input?.cushionUnits||[]){
@@ -262,7 +262,7 @@ export function parseJraMeasurementRecords(input) {
 
 export function parseJraTrackConditionTimestamp(statusText,meetingDate) {
   const s=normalizeJraText(statusText);
-  const m=s.match(/馬場状態\\s*[（(](\\d{1,2})月(\\d{1,2})日[^）)]*(正午|午前|午後)(?:\\d{1,2}時)?現在/);
+  const m=s.match(/馬場状態\s*[（(](\d{1,2})月(\d{1,2})日[^）)]*(正午|午前|午後)(?:\d{1,2}時)?現在/);
   if(!m)return null;
   const refYear=Number(String(meetingDate).slice(0,4)),refMonth=Number(String(meetingDate).slice(5,7));
   if(!Number.isFinite(refYear)||!Number.isFinite(refMonth))return null;
