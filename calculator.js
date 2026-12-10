@@ -2,6 +2,14 @@ import { calculate, createGameState, createMeld } from "https://esm.sh/riichi-sc
 
 const $ = (id) => document.getElementById(id);
 const state = { hand: [], win: null, target: "hand", melds: [] };
+const WIND_ORDER = ["east", "south", "west", "north"];
+const WIND_NAMES = { east:"東家", south:"南家", west:"西家", north:"北家" };
+function selectedSeatWind() {
+ const count = Number($("players").value);
+ const self = Number($("seat").value);
+ const dealer = Number($("dealerPosition").value);
+ return WIND_ORDER[(self - dealer + count) % count];
+}
 const suits = [
   { suffix:"m", names:["一萬","二萬","三萬","四萬","五萬","六萬","七萬","八萬","九萬"] },
   { suffix:"p", names:["一筒","二筒","三筒","四筒","五筒","六筒","七筒","八筒","九筒"] },
@@ -124,6 +132,7 @@ function calcPayments(base,seat,isTsumo,players,from,honba,han,fu,limit){
  }
  if(players===3){
   const mangan = !!limit || han>=5 || (han===4&&fu>=40) || (han===3&&fu>=70);
+  const limitMultiplier = limit ? ({"yakuman":1,"double-yakuman":2,"triple-yakuman":3,"quadruple-yakuman":4}[limit] || 1) : 1;
   const tier = limit ? 5 : han>=13?5 : han>=11?4 : han>=8?3 : han>=6?2 : mangan?1 : 0;
   const sanmaChildPayments = [
    null,
@@ -143,15 +152,15 @@ function calcPayments(base,seat,isTsumo,players,from,honba,han,fu,limit){
     24000
    ];
    if(tier>0){
-    for(const s of ["south","west"])payments.push({seat:s,amount:dealerTsumo[tier]+100*honba});
+    for(const s of ["south","west"])payments.push({seat:s,amount:dealerTsumo[tier]*limitMultiplier+100*honba});
    }else{
     for(const s of ["south","west"])payments.push({seat:s,amount:ceil100(base*3)+100*honba});
    }
   }else{
    const other=["east","south","west"].find(s=>s!==seat&&s!=="east");
    if(tier>0){
-    payments.push({seat:"east",amount:sanmaChildPayments[tier][0]+100*honba});
-    payments.push({seat:other,amount:sanmaChildPayments[tier][1]+100*honba});
+    payments.push({seat:"east",amount:sanmaChildPayments[tier][0]*limitMultiplier+100*honba});
+    payments.push({seat:other,amount:sanmaChildPayments[tier][1]*limitMultiplier+100*honba});
    }else{
     payments.push({seat:"east",amount:ceil100(base*2.5)+100*honba});
     payments.push({seat:other,amount:ceil100(base*1.5)+100*honba});
@@ -170,7 +179,7 @@ function windLabel(w){return ({east:"東家",south:"南家",west:"西家",north:
 function calculateHand(){
  clearError();
  try{
-  const players=Number($("players").value),seat=$("seat").value,round=$("round").value;
+  const players=Number($("players").value),seat=selectedSeatWind(),round=$("round").value;
   const isTsumo=$("winType").value==="tsumo",from=$("from").value;
   if(players===3&&["north"].includes(seat))throw new Error("三麻に北家はありません。");
   if(players===3&&from==="north"&&!isTsumo)throw new Error("三麻に北家はありません。");
@@ -239,14 +248,26 @@ function setTarget(target){
  $("targetHand").classList.toggle("active-target",target==="hand");
  $("targetWin").classList.toggle("active-target",target==="win");
 }
+function updateOpponentOptions(select, selfWind, three) {
+ const options = WIND_ORDER.slice(1, three ? 3 : 4).map((_, i) => {
+  const wind = WIND_ORDER[(WIND_ORDER.indexOf(selfWind) + i + 1) % (three ? 3 : 4)];
+  return { value: wind, label: WIND_NAMES[wind] };
+ });
+ const previous = select.value;
+ select.innerHTML = options.map(o => `<option value="${o.value}">${o.label}</option>`).join("");
+ if (options.some(o => o.value === previous)) select.value = previous;
+}
 function updatePlayerOptions(){
  const three=$("players").value==="3";
- const seat=$("seat"),from=$("from"),meldFrom=$("meldFrom");
- [...seat.options].forEach(o=>o.hidden=three&&o.value==="north");
- [...from.options].forEach(o=>o.hidden=three&&o.value==="north");
- [...meldFrom.options].forEach(o=>o.hidden=three&&o.value==="north");
- if(three&&seat.value==="north")seat.value="east";
- if(three&&from.value==="north")from.value="south";
+ const seat=$("seat"),dealerPosition=$("dealerPosition");
+ [...seat.options].forEach(o=>o.hidden=three&&o.value==="3");
+ [...dealerPosition.options].forEach(o=>o.hidden=three&&o.value==="3");
+ if(three&&Number(seat.value)>2)seat.value="0";
+ if(three&&Number(dealerPosition.value)>2)dealerPosition.value="0";
+ const selfWind=selectedSeatWind();
+ $("seatWindStatus").textContent=`自風：${WIND_NAMES[selfWind]}（親の席から自動判定）`;
+ updateOpponentOptions($("from"),selfWind,three);
+ updateOpponentOptions($("meldFrom"),selfWind,three);
  $("fromWrap").hidden=$("winType").value==="tsumo";
  $("kitaWrap").hidden=!three;
  $("meldFromWrap").hidden=$("meldType").value==="ankan";
@@ -404,6 +425,8 @@ function setup(){
   }
  };
  $("players").addEventListener("change",updatePlayerOptions);
+ $("seat").addEventListener("change",updatePlayerOptions);
+ $("dealerPosition").addEventListener("change",updatePlayerOptions);
  $("winType").addEventListener("change",updatePlayerOptions);
  $("meldType").addEventListener("change",updatePlayerOptions);
  $("doubleRiichi").addEventListener("change",()=>{if($("doubleRiichi").checked)$("riichi").checked=true;});
