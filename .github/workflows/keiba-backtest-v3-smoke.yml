@@ -22,7 +22,7 @@ jobs:
           response="$(curl --silent --show-error --write-out '\n%{http_code}' \
             --request POST \
             --header 'Content-Type: application/json' \
-            --data '{"start_date":"2026-12-06","end_date":"2026-12-06","min_expected_roi":0.15}' \
+            --data '{"race_date":"2026-12-06","min_expected_roi":0.15}' \
             "$FUNCTION_URL")"
           body="$(printf '%s' "$response" | sed '$d')"
           http_code="$(printf '%s' "$response" | tail -n 1)"
