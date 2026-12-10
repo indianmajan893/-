@@ -28,20 +28,32 @@ async function fetchJraPage(url:string,referer=ROOT){
   const html=new TextDecoder("shift_jis").decode(await response.arrayBuffer());
   return {html,url:response.url||url};
 }
+function canonicalTrackUrl(value:string){
+  const url=new URL(value);
+  url.hash="";
+  url.search="";
+  if(url.pathname==="/keiba/baba/" || url.pathname==="/keiba/baba/index.html")
+    url.pathname="/keiba/baba/";
+  return url.toString();
+}
 async function discoverTrackPages(){
   const rootPage=await fetchJraPage(ROOT,BASE+"/");
   const $=load(rootPage.html);
-  const urls=new Set<string>();
-  urls.add(rootPage.url);
+  const urls=new Map<string,string>();
+  const add=(value:string)=>{
+    const canonical=canonicalTrackUrl(value);
+    if(!urls.has(canonical))urls.set(canonical,value);
+  };
+  add(rootPage.url);
   $("a[href]").each((_:number,a:any)=>{
     const href=$(a).attr("href")||"";
     try{
       const u=new URL(href,rootPage.url);
       if(u.hostname==="www.jra.go.jp"&&/^\/keiba\/baba\/index(?:\d+)?\.html$/.test(u.pathname))
-        urls.add(u.toString());
+        add(u.toString());
     }catch{}
   });
-  return [...urls].slice(0,10);
+  return [...urls.values()].slice(0,10);
 }
 function htmlDiagnostics(html:string,url:string){
   const $=load(html);
