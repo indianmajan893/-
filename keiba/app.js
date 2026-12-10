@@ -623,7 +623,7 @@
       const baseline=type==="pedigree"?Number(row.baseline_top3_rate_percent):Number(row.baseline_top3_rate)*100;
       const sampleRaces=Number(row.sample_races??races??0);
       if(!Number.isFinite(top3Rate)||!Number.isFinite(baseline))return;
-      signals.push({type,category,condition,matchType,matchValue,venue_name:row.venue_name,surface:row.surface,distance_m:row.distance_m,cornerNo:row.corner_no??null,runners,top3,top3Rate,baseline,delta:top3Rate-baseline,sampleRaces});
+      signals.push({type,category,condition,matchType,matchValue,venue_name:row.venue_name,surface:row.surface,distance_m:row.distance_m,cornerNo:row.corner_no??null,runners,top3,top3Rate,baseline,baselineRate:baseline,delta:top3Rate-baseline,sampleRaces});
     };
     for(const r of styles)addSignal("style","脚質",r.running_style,"style",r.running_style,r,styleRaceKeys.get([r.venue_name,r.surface,r.distance_m,r.running_style].join("|"))?.size||0);
     for(const r of gates)addSignal("gate","枠",r.gate_band,"gate",r.gate_band,r,gateRaceKeys.get([r.venue_name,r.surface,r.distance_m,r.gate_band].join("|"))?.size||0);
