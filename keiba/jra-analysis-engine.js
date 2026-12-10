@@ -60,19 +60,19 @@
       card("3着内確率モデル","未採用","校正・時系列検証で市場基準を上回るまで数値化しない")+
       '</div>'+
       (error?'<div class="notice">過去走の取得に失敗しました：'+esc(error)+'。順位付けは行いません。</div>':'')+
-      '<div style="overflow:auto"><table class="bet-table"><thead><tr><th>馬</th><th>過去走</th><th>直近3走の能力位置<br>(頭数補正)</th><th>730日半減期<br>加重評価</th><th>同芝/ダート</th><th>同競馬場・芝ダート</th><th>同場・±200m</th><th>最終出走</th><th>血統確認</th><th>全走履歴</th></tr></thead><tbody>'+
-      rows.map(({e,s,p})=>'<tr><td>'+esc(e.horse_number??"—")+'. '+esc(e.horse_name||"")+'</td><td>'+s.starts+'走'+(s.historyTruncated?'（取得上限）':'')+'</td><td>'+fmtPct(s.recent3Performance)+'</td><td>'+fmtPct(s.weightedPerformance)+'</td><td>'+s.sameSurfaceStarts+'走 · '+fmtPct(s.sameSurfaceTop3)+'</td><td>'+s.sameVenueSurfaceStarts+'走 · '+fmtPct(s.sameVenueSurfaceTop3)+'</td><td>'+s.nearCourseStarts+'走 · '+fmtPct(s.nearCourseTop3)+'</td><td>'+esc(s.latestStart||"履歴未取得")+'</td><td>'+(p?'父・母父JRA照合済み':'未照合')+'</td><td>'+(e.horse_id&&e.horse_id_identity_verified?'<button type="button" class="ghost-btn" data-load-full-history>全走取得</button><details class="full-history-details"><summary>取得履歴を表示</summary><div class="full-history-output"></div></details>':'公式個体照合待ち')+'</td></tr>').join("")+
+      '<div style="overflow:auto"><table class="bet-table"><thead><tr><th>馬</th><th>過去5走</th><th>直近3走の能力位置<br>(頭数補正)</th><th>730日半減期<br>加重評価</th><th>同芝/ダート</th><th>同競馬場・芝ダート</th><th>同場・±200m</th><th>最終出走</th><th>血統確認</th><th>全走履歴</th></tr></thead><tbody>'+
+      rows.map(({e,s,p})=>'<tr><td>'+esc(e.horse_number??"—")+'. '+esc(e.horse_name||"")+'</td><td>'+s.starts+'走'+(s.historyTruncated?'（取得上限）':'')+'</td><td>'+fmtPct(s.recent3Performance)+'</td><td>'+fmtPct(s.weightedPerformance)+'</td><td>'+s.sameSurfaceStarts+'走 · '+fmtPct(s.sameSurfaceTop3)+'</td><td>'+s.sameVenueSurfaceStarts+'走 · '+fmtPct(s.sameVenueSurfaceTop3)+'</td><td>'+s.nearCourseStarts+'走 · '+fmtPct(s.nearCourseTop3)+'</td><td>'+esc(s.latestStart||"履歴未取得")+'</td><td>'+(p?'父・母父JRA照合済み':'未照合')+'</td><td>'+(e.horse_id&&e.horse_id_identity_verified?'<button type="button" class="ghost-btn" data-load-full-history data-horse-id="'+esc(e.horse_id)+'">DB内全走を表示</button><details class="full-history-details"><summary>取得履歴を表示</summary><div class="full-history-output"></div></details>':'公式個体照合待ち')+'</td></tr>').join("")+
       '</tbody></table></div>'+
       '<p class="subtle">頭数補正評価＝(出走頭数−着順＋1)÷出走頭数。730日半減期の指数減衰平均。条件別3着内率は標本数とともに表示し、少数標本を適性確定に使いません。相手関係・時計補正・ラップ・馬場・調教・展開は個別の根拠として別途照合が必要です。</p>';
     root.insertBefore(panel,root.firstChild);
     if(typeof onLoadAllHistory==="function"){
       panel.querySelectorAll("[data-load-full-history]").forEach(button=>{
         button.addEventListener("click",async()=>{
-          const row=button.closest("tr"),horseNumber=row?.querySelector("td")?.textContent||"対象馬";
+          const row=button.closest("tr");
           const output=row?.querySelector(".full-history-output"),details=row?.querySelector(".full-history-details");
           button.disabled=true;button.textContent="取得中…";
           try{
-            const horseId=entries.find(e=>String(e.horse_number??"")+"."+String(e.horse_name||"")===horseNumber.trim())?.horse_id;
+            const horseId=button.dataset.horseId;
             const result=await onLoadAllHistory(horseId);
             const records=result.rows||[];
             const status=result.complete?"JRA公式プロフィール上の全走履歴を確認済み":
