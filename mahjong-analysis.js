@@ -127,7 +127,7 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
   }
 
   // Chiitoitsu and Toitoi are intentionally separated: pairs alone do not make a Toitoi route.
-  if (noMelds && pairCount >= 4) {
+  if (noMelds && tripletCount === 0 && pairCount >= 4) {
     add("七対子", `対子${pairCount}組。刻子手ではなく7種類の対子を完成させるルート`, 2, 25,
       43 + (pairCount - 4) * 13);
   }
@@ -201,8 +201,9 @@ export function analyzeYakuTargets(tiles, melds = [], roundWind = "east", seatWi
   // Kokushi and other special hands.
   const orphanIndexes = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
   const orphanUnique = orphanIndexes.filter(i => counts[i] > 0).length;
+  const orphanTotal = orphanIndexes.reduce((sum, i) => sum + counts[i], 0);
   const orphanPair = orphanIndexes.some(i => counts[i] >= 2);
-  if (noMelds && orphanUnique >= 9) {
+  if (noMelds && orphanTotal === total && orphanUnique >= 9) {
     add("国士無双", `么九牌・字牌13種類のうち${orphanUnique}種類を保有`, 13, 0,
       35 + orphanUnique * 5 + (orphanPair ? 8 : 0), { limit: "yakuman" });
   }
