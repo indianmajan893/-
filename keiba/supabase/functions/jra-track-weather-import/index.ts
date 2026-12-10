@@ -172,7 +172,8 @@ async function pageRows(page:any,captureAt:string,dynamicRecords:any[]) {
   };
   for(const record of dynamicRecords||[]){
     const daily=trackWeatherForDate(page,record.date);
-    const appliesStatus=statusTime?.date===record.date;
+    const appliesStatus=!!statusTime&&statusTime.date===record.date;
+    const statusMeasuredAt=appliesStatus&&statusTime?statusTime.timestamp:null;
     const going=appliesStatus?(record.surface==="turf"?page.parsed.turfGoing:page.parsed.dirtGoing):null;
     const values:any={
       race_date:record.date,
@@ -187,7 +188,7 @@ async function pageRows(page:any,captureAt:string,dynamicRecords:any[]) {
       moisture_fourth_corner_dirt:record.surface==="dirt"&&record.recordType==="moisture_measurement"?record.moistureFourthCorner:null,
       cushion_measured_at:record.recordType==="cushion_measurement"?record.measurementAt:null,
       moisture_measured_at:record.recordType==="moisture_measurement"?record.measurementAt:null,
-      track_condition_measured_at:appliesStatus?statusTime.timestamp:null,
+      track_condition_measured_at:statusMeasuredAt,
       going,
       rainfall_mm:daily?.rainfallMm??null,
       weather_condition:daily?.weather??null,
@@ -210,7 +211,7 @@ async function pageRows(page:any,captureAt:string,dynamicRecords:any[]) {
         measurement_note:record.note??null,
         weekly_weather:daily,
         track_condition:{date:appliesStatus?statusTime.date:null,
-          measured_at:appliesStatus?statusTime.timestamp:null,going},
+          measured_at:statusMeasuredAt,going},
         measurement_parser:VERSION
       }
     };
