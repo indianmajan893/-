@@ -315,3 +315,24 @@
 /* Compact selectors */
 .calc-settings-grid #roundWrap select,.calc-settings-grid #honba{height:42px!important;min-height:42px!important;padding:8px 10px!important;font-size:14px!important;line-height:1.2!important;font-weight:500!important;box-sizing:border-box!important;width:100%;max-width:100%}
 .calc-settings-grid #roundWrap{min-width:0}
+
+/* 場風・本場は通常の入力欄と同じ黒文字・通常サイズに統一 */
+.calc-settings-grid #roundWrap select,
+.calc-settings-grid #honba{
+  color:#171719!important;
+  -webkit-text-fill-color:#171719!important;
+  background:#f4eee2!important;
+  border-color:#a59b8b!important;
+  font-size:14px!important;
+  font-weight:500!important;
+  letter-spacing:normal!important;
+  text-shadow:none!important;
+  appearance:auto!important;
+  -webkit-appearance:menulist!important;
+}
+.calc-settings-grid #roundWrap select option,
+.calc-settings-grid #honba option{
+  color:#171719!important;
+  background:#f4eee2!important;
+  font-size:14px!important;
+}
