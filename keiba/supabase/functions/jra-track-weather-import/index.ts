@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { load } from "npm:cheerio@1.0.0";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
-import { parseJraTrackPage, normalizeJraText } from "./jra-track-weather-parser.js";
+import { parseJraTrackPage, normalizeJraText, parseJraMeasurementRecords, parseJraTrackConditionTimestamp } from "./jra-track-weather-parser.js";
 
 declare const EdgeRuntime:{waitUntil(promise:Promise<unknown>):void};
 const BASE="https://www.jra.go.jp";
@@ -152,69 +152,75 @@ function maintenanceNotes(text:string){
   return String(text||"").split(/(?=\d{1,2}月\d{1,2}日)/)
     .map(x=>normalizeJraText(x)).filter(x=>/芝コース|ダートコース|散水|芝刈|肥料|砂厚|クッション砂|整備/.test(x)).slice(0,30);
 }
-async function pageRows(page:any,captureAt:string){
+function trackWeatherForDate(page:any, date:string) {
+  const row=(page.parsed.weeklyRows||[]).find((x:any)=>x.date===date);
+  return row||null;
+}
+async function pageRows(page:any,captureAt:string,dynamicRecords:any[]) {
   const rows:any[]=[];
-  const date=page.parsed.meetingDate,venue=page.venue;
-  if(!date||!venue)return rows;
-  const moisture=page.parsed.moisture||{};
+  const meetingDate=page.meetingDate,venue=page.venue;
+  if(!meetingDate||!venue)return rows;
   const weeklyCutoff=page.parsed.weeklyCutoff?.timestamp||null;
   const weeklyCutoffDate=page.parsed.weeklyCutoff?.date||null;
   const notes=maintenanceNotes(page.sections.weekly||"");
-  const cushionTime=page.parsed.cushionTime;
-  const moistureTime=page.parsed.moistureTime;
-  const cushionAt=page.parsed.cushionValue!==null?parseJstDateTime(date,cushionTime):null;
-  const moistureAt=parseJstDateTime(date,moistureTime);
+  const statusTime=parseJraTrackConditionTimestamp(page.sections.status,meetingDate);
   const trackBase={
-    event_race_date:date,venue_page_url:page.url,venue_page_title:page.title,
+    event_race_date:meetingDate,venue_page_url:page.url,venue_page_title:page.title,
     page_capture_at:captureAt,weekly_cutoff_at:weeklyCutoff,
     weekly_cutoff_date:weeklyCutoffDate,maintenance_notes:notes,
-    parser:VERSION
+    official_course_code:page.currentCourse||null,parser:VERSION
   };
-  const surfaceValues=[
-    {surface:"turf",moisture:moisture.turf||null,going:page.parsed.turfGoing,
-      cushion:page.parsed.cushionValue,finishKey:"moisture_finish_line_turf",fourthKey:"moisture_fourth_corner_turf"},
-    {surface:"dirt",moisture:moisture.dirt||null,going:page.parsed.dirtGoing,
-      cushion:null,finishKey:"moisture_finish_line_dirt",fourthKey:"moisture_fourth_corner_dirt"}
-  ];
-  for(const item of surfaceValues){
-    const moistureValues=item.moisture;
-    const hasOfficial=!!(moistureValues&&(moistureValues.finishLine!==null||moistureValues.fourthCorner!==null))||
-      item.cushion!==null || !!item.going;
-    if(hasOfficial){
-      const values:any={
-        race_date:date,venue_name:venue,surface:item.surface,
-        observed_at:moistureAt||cushionAt||captureAt,
-        observation_kind:"official_measurement",
-        cushion_value:item.cushion,
-        [item.finishKey]:moistureValues?.finishLine??null,
-        [item.fourthKey]:moistureValues?.fourthCorner??null,
-        going:item.going,
-        source_id:"jra_official_track_info",source_url:page.url,
-        cushion_measured_at:cushionAt,
-        moisture_measured_at:moistureAt,
-        track_condition_measured_at:null,
-        report_cutoff_at:weeklyCutoff,
-        weather_condition:page.parsed.weather,
-        maintenance_notes:notes,
-        raw_payload:{
-          ...trackBase,record_type:"official_measurement",
-          measurement_time_labels:{cushion:cushionTime,moisture:moistureTime},
-          measurement_time_verified:{cushion:!!cushionAt,moisture:!!moistureAt},
-          moisture_measurement:moistureValues,
-          parsed_cushion_value:item.cushion,
-          cushion_section:page.sections.cushion,
-          parser_notes:item.cushion===null&&item.surface==="turf"?"Cushion value was not present as parseable text; it was not inferred from the chart scale.":null
-        }
-      };
-      values.snapshot_key=await snapshotKey({
-        record_type:"official_measurement",url:page.url,date,venue,surface:item.surface,
-        cushion:item.cushion,moisture:moistureValues,going:item.going,
-        cushionAt,moistureAt,weather:page.parsed.weather
-      });
-      rows.push(values);
-    }
+  for(const record of dynamicRecords||[]){
+    const daily=trackWeatherForDate(page,record.date);
+    const appliesStatus=statusTime?.date===record.date;
+    const going=appliesStatus?(record.surface==="turf"?page.parsed.turfGoing:page.parsed.dirtGoing):null;
+    const values:any={
+      race_date:record.date,
+      venue_name:venue,
+      surface:record.surface,
+      observed_at:record.measurementAt,
+      observation_kind:record.recordType,
+      cushion_value:record.recordType==="cushion_measurement"?record.cushionValue:null,
+      moisture_finish_line_turf:record.surface==="turf"&&record.recordType==="moisture_measurement"?record.moistureFinishLine:null,
+      moisture_fourth_corner_turf:record.surface==="turf"&&record.recordType==="moisture_measurement"?record.moistureFourthCorner:null,
+      moisture_finish_line_dirt:record.surface==="dirt"&&record.recordType==="moisture_measurement"?record.moistureFinishLine:null,
+      moisture_fourth_corner_dirt:record.surface==="dirt"&&record.recordType==="moisture_measurement"?record.moistureFourthCorner:null,
+      cushion_measured_at:record.recordType==="cushion_measurement"?record.measurementAt:null,
+      moisture_measured_at:record.recordType==="moisture_measurement"?record.measurementAt:null,
+      track_condition_measured_at:appliesStatus?statusTime.timestamp:null,
+      going,
+      rainfall_mm:daily?.rainfallMm??null,
+      weather_condition:daily?.weather??null,
+      sprinkling_status:record.surface==="turf"?(daily?.sprinkling??null):null,
+      report_cutoff_at:weeklyCutoff,
+      maintenance_notes:notes,
+      source_id:"jra_official_track_info",
+      source_url:record.sourceUrl||page.url,
+      raw_payload:{
+        ...trackBase,record_type:record.recordType,
+        measurement_date:record.date,measurement_time:record.time,
+        measurement_time_label:record.timeLabel,
+        official_source_url:record.sourceUrl||null,
+        official_course_code:record.courseCode,
+        cushion_value:record.cushionValue??null,
+        moisture_finish_line:record.moistureFinishLine??null,
+        moisture_fourth_corner:record.moistureFourthCorner??null,
+        finish_line_condition:record.finishLineCondition??null,
+        fourth_corner_condition:record.fourthCornerCondition??null,
+        measurement_note:record.note??null,
+        weekly_weather:daily,
+        track_condition:{date:appliesStatus?statusTime.date:null,
+          measured_at:appliesStatus?statusTime.timestamp:null,going},
+        measurement_parser:VERSION
+      }
+    };
+    values.snapshot_key=await snapshotKey({
+      record_type:record.recordType,source:record.sourceUrl||page.url,
+      date:record.date,venue,surface:record.surface,
+      measurementAt:record.measurementAt,courseCode:record.courseCode
+    });
+    rows.push(values);
   }
-  const maintenance=notes;
   for(const w of page.parsed.weeklyRows||[]){
     if(!w.date)continue;
     for(const surface of ["turf","dirt"]){
@@ -226,7 +232,7 @@ async function pageRows(page:any,captureAt:string){
         weather_condition:w.weather,
         sprinkling_status:surface==="turf"?w.sprinkling:null,
         report_cutoff_at:weeklyCutoff,
-        maintenance_notes:maintenance,
+        maintenance_notes:notes,
         source_id:"jra_official_track_info",source_url:page.url,
         raw_payload:{
           ...trackBase,record_type:"weekly_weather",weather_date:w.date,
