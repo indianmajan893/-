@@ -181,3 +181,16 @@ input:focus-visible, select:focus-visible {
 .full-history-output .bet-table{min-width:620px}
 .full-history-output .source-state{margin-bottom:7px}
 .full-history-output .ghost-btn{margin-top:8px}
+
+
+.clock-grade{display:inline-grid;place-items:center;min-width:27px;padding:2px 6px;border:1px solid #b6c7ba;border-radius:6px;background:#f1f5f1;color:#294c37;font-size:11px;font-weight:850;line-height:1.35}
+.clock-unrated{display:inline-block;color:#68756d;font-size:11px;font-weight:700}
+.clock-summary-detail{display:block;margin-top:3px;color:#64736a;font-size:10px;line-height:1.45}
+.clock-history-details{margin-top:5px;font-size:10px}
+.clock-history-details summary{cursor:pointer;color:#456353;font-weight:750}
+.clock-history-scroll{max-width:min(100%,850px);overflow-x:auto;margin-top:6px}
+.clock-evidence-table{border-collapse:collapse;min-width:760px;width:100%;font-size:10px}
+.clock-evidence-table th,.clock-evidence-table td{border-bottom:1px solid #dce4dd;padding:6px;text-align:left;vertical-align:top;white-space:normal}
+.clock-opposition{margin-top:3px;color:#42634e;font-size:10px;line-height:1.4}
+.clock-opposition.muted{color:#7b7168}
+.jra-evidence-panel .bet-table{min-width:1160px}
