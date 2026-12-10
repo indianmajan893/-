@@ -145,7 +145,7 @@ function pageRows(page:any,captureAt:string){
     const hasOfficial=!!(moistureValues&&(moistureValues.finishLine!==null||moistureValues.fourthCorner!==null))||
       item.cushion!==null || !!item.going;
     if(hasOfficial){
-      const values={
+      const values:any={
         race_date:date,venue_name:venue,surface:item.surface,
         observed_at:moistureAt||cushionAt||captureAt,
         observation_kind:"official_measurement",
@@ -182,7 +182,7 @@ function pageRows(page:any,captureAt:string){
   for(const w of page.parsed.weeklyRows||[]){
     if(!w.date)continue;
     for(const surface of ["turf","dirt"]){
-      const values={
+      const values:any={
         race_date:w.date,venue_name:venue,surface,
         observed_at:weeklyCutoff||captureAt,
         observation_kind:w.observationKind,
