@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#174c3a">
-  <title>KEIBA EDGE | 競馬期待値分析</title>
+  <title>KEIBA EDGE | 当日傾向・条件一致分析</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/ja.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="./jra-analysis-engine.js"></script>
+  <script defer src="./jra-analysis-engine.js"></script>\n  <script defer src="./jra-condition-match-engine.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -20,10 +20,10 @@
   </header>
   <main class="shell">
     <section class="hero">
-      <div><p class="eyebrow">RACE INTELLIGENCE PLATFORM</p><h1>期待値で、競馬を分析する。</h1><p class="hero-copy">全JRA開催・全券種を対象に、レース情報、馬の能力、展開、ラップ、馬場、オッズを統合する分析基盤。</p></div>
-      <div class="hero-chip"><span>ANALYSIS MODE</span><strong>全JRA / 8券種</strong><small>自動投票機能なし</small></div>
+      <div><p class="eyebrow">RACE INTELLIGENCE PLATFORM</p><h1>当日の傾向を、正確に見抜く。</h1><p class="hero-copy">開催中の実測データを素早く集計し、血統・脚質・枠順・位置取りなどの条件に合う馬を抽出。最終判断はあなた自身が行うための分析ツール。</p></div>
+      <div class="hero-chip"><span>ANALYSIS MODE</span><strong>当日傾向 / 条件一致</strong><small>予想・自動投票は主目的にしない</small></div>
     </section>
-    <nav class="section-nav" aria-label="ページ内ナビゲーション"><a href="#races">レース分析</a><a href="#daily-track">当日傾向</a><a href="#golden-route">ゴールデンルート</a><a href="#performance">収支・回収率</a><a href="#data-center">データ管理</a></nav>
+    <nav class="section-nav" aria-label="ページ内ナビゲーション"><a href="#races">レース分析</a><a href="#daily-track">当日傾向</a><a href="#data-center">データ管理</a></nav>
     <section class="stats-grid">
       <article class="stat-card"><span>対象日のレース</span><strong id="stat-races">--</strong><small>登録済みレース</small></article>
       <article class="stat-card"><span>結果登録済み</span><strong id="stat-analyzed">--</strong><small>JRA公式結果を登録したレース数</small></article>
@@ -45,7 +45,7 @@
       <div id="daily-bias-summary" class="source-grid"><div class="empty-state">当日確定レースのデータを確認しています。</div></div>
        <div class="section-title">当日の熱い条件・寒い条件</div><p class="subtle">同じ競馬場・芝ダート・距離の当日基準率と比較。3レース・15頭以上を満たした条件だけを表示し、当日の相対差であって馬場だけの因果関係とは断定しません。寒い条件は当日全出走馬の実績比較であり、実績馬限定の失敗率とは区別します。</p><div id="daily-bias-highlights" class="source-grid"><div class="empty-state">当日傾向を集計しています。</div></div>
        <div class="section-title">当日傾向との条件合致馬</div><p class="subtle">同じ競馬場・芝ダート・距離で、JRA公式照合済みの父・母父、確定した枠、取得済み脚質だけを照合します。未取得項目から一致を推測しません。</p><div id="daily-bias-matches" class="source-grid"><div class="empty-state">出走馬と当日傾向を照合しています。</div></div>
-      <div class="section-title">当日の本命馬・3着以内成績</div><p class="subtle">各レースの発走前に保存された本命評価と、JRA公式の確定着順を照合します。後から予測を上書きせず、確定したレースだけを集計します。</p><div id="daily-main-pick-performance" class="source-grid"><div class="empty-state">本命馬の当日成績を確認しています。</div></div>
+      <div class="section-title">参考：過去の評価検証</div><p class="subtle">各レースの発走前に保存された本命評価と、JRA公式の確定着順を照合します。後から予測を上書きせず、確定したレースだけを集計します。</p><div id="daily-main-pick-performance" class="source-grid"><div class="empty-state">本命馬の当日成績を確認しています。</div></div>
       <div class="section-title">公式馬場状態・天候／クッション値・含水率</div><div id="daily-track-notes" class="source-grid"><div class="empty-state">JRA公式の含水率・クッション値・馬場状態を確認しています。</div></div>
       <div class="section-title">最終コーナー位置から分類した脚質目安（当日・競馬場別）</div><p class="subtle">JRA公式の脚質分類ではありません。JRA公式の最終コーナー通過順位を頭数で補正して「逃げ・先行／好位／中団／後方」に分類した集計です。コーナー位置別の到達率も併せて確認してください。</p><div id="daily-style-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
       <div class="section-title">枠・馬番の内外傾向</div><div id="daily-gate-bias" class="source-grid"><div class="empty-state">データ未取得</div></div>
