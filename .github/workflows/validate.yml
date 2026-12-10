@@ -51,6 +51,8 @@ jobs:
           test -s keiba/app.js
           test -s keiba/jra-analysis-engine.js
           test -s keiba/jra-condition-match-engine.js
+          test -s keiba/supabase/functions/jra-horse-profile-pedigree-import/index.ts
+          test -s keiba/supabase/functions/jra-horse-history-request/index.ts
           test -s keiba/styles.css
           grep -q 'href="./style.css' index.html
           grep -q 'src="./game.js' index.html
