@@ -546,12 +546,15 @@
     const verifiedIds=[...new Set(entries.filter(e=>e.horse_id&&e.horse_id_identity_verified).map(e=>e.horse_id))];
     let positionHistoryRows=[];
     if(verifiedIds.length){
-      const historyRes=await db.from("verified_horse_race_history")
-        .select("race_key,horse_id,race_date,venue_name,surface,distance_m,field_size,corner_positions,running_style")
-        .in("horse_id",verifiedIds).lt("race_date",day)
-        .order("race_date",{ascending:false}).limit(5000);
-      if(historyRes.error)console.warn("Condition-match position history unavailable:",historyRes.error);
-      else positionHistoryRows=historyRes.data||[];
+      const historyResults=await Promise.all(verifiedIds.map(horseId=>
+        db.from("verified_horse_race_history")
+          .select("race_key,horse_id,race_date,venue_name,surface,distance_m,field_size,corner_positions,running_style")
+          .eq("horse_id",horseId).lt("race_date",day)
+          .order("race_date",{ascending:false}).limit(5)
+      ));
+      const failedHistory=historyResults.find(x=>x.error);
+      if(failedHistory)console.warn("Condition-match five-start history unavailable:",failedHistory.error);
+      else positionHistoryRows=historyResults.flatMap(x=>x.data||[]);
     }
     const historiesByHorse=new Map();
     for(const h of positionHistoryRows){
