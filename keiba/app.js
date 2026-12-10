@@ -193,6 +193,16 @@
         return {rows:allRows,complete:profile.jra_career_history_complete===true,
           expectedStarts:profile.jra_career_history_expected_starts??null};
       },
+      onRequestFullHistory:async horseId=>{
+        const sessionResult=await db.auth.getSession();
+        if(!sessionResult.data?.session){
+          const login=await db.auth.signInAnonymously();
+          if(login.error)throw new Error("全走取得依頼には匿名ログインが必要です。SupabaseのAnonymous Sign-Ins設定を確認してください。 "+login.error.message);
+        }
+        const response=await db.functions.invoke("jra-horse-history-request",{body:{horse_id:horseId}});
+        if(response.error)throw response.error;
+        return response.data;
+      }
     });
     if(finalOdds.length){
       let activeType=finalOddsTypes[0],showAll=false;
