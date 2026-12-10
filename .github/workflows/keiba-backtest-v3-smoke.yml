@@ -1,0 +1,32 @@
+name: KEIBA EDGE verified CNAME backtest runner smoke
+on:
+  push:
+    paths:
+      - ".github/workflows/keiba-backtest-v3-smoke.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: keiba-backtest-v3-smoke
+  cancel-in-progress: false
+jobs:
+  backtest-one-meeting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run one verified meeting through the public backtest runner
+        env:
+          FUNCTION_URL: https://kpnkegrmeqxrxwafnaka.supabase.co/functions/v1/jra-backtest-runner
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --write-out '\n%{http_code}' \
+            --request POST \
+            --header 'Content-Type: application/json' \
+            --data '{"start_date":"2026-12-06","end_date":"2026-12-06","min_expected_roi":0.15}' \
+            "$FUNCTION_URL")"
+          body="$(printf '%s' "$response" | sed '$d')"
+          http_code="$(printf '%s' "$response" | tail -n 1)"
+          echo "$body"
+          echo "HTTP $http_code"
+          test "$http_code" = "200"
+          echo "$body" | jq -e '.status == "success" and .dates_completed == 1 and .summary.races >= 30 and .summary.identity_coverage_pct >= 99'
