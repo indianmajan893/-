@@ -262,6 +262,58 @@ async function readJraHtml(url:string,referer:string){
   const text=new TextDecoder("shift_jis").decode(await response.arrayBuffer());
   return {text,status:response.status,url:response.url||url};
 }
+async function loadDynamicMeasurementRecords(page:any) {
+  const courseCode=String(page.currentCourse||"").trim().toUpperCase();
+  const venue=String(page.venue||"").trim();
+  const meetingDate=String(page.meetingDate||"").trim();
+  if(!/^[ABC]$/.test(courseCode))return {
+    courseCode,records:[],errors:["JRA current-course key is missing or invalid; measurement group was not selected."]
+  };
+  const cushionUrl=new URL("_data_cushion.html",page.url).toString();
+  const moistureUrl=new URL("_data_moist.html",page.url).toString();
+  const [cushionPage,moisturePage]=await Promise.all([
+    readJraHtml(cushionUrl,page.url),readJraHtml(moistureUrl,page.url)
+  ]);
+  const $c=load(cushionPage.text),$m=load(moisturePage.text);
+  const groupId="rc"+courseCode;
+  const cushionGroup=$c("#"+groupId);
+  const moistureGroup=$m("#"+groupId);
+  if(!cushionGroup.length || !moistureGroup.length)throw new Error(
+    "JRA official measurement group #"+groupId+" missing in cushion or moisture source."
+  );
+  const cushionUnits=cushionGroup.children(".unit").toArray().map((unit:any)=>({
+    timeLabel:normalizeJraText($c(unit).children(".time").first().text()),
+    value:normalizeJraText($c(unit).children(".cushion").first().text())
+  }));
+  const moistureUnits=moistureGroup.children(".unit").toArray().map((unit:any)=>{
+    const $u=$m(unit);
+    const readSurface=(name:string)=>{
+      const $surface=$u.children("."+name).first();
+      const $finish=$surface.children(".mg").first();
+      const $fourth=$surface.children(".m4c").first();
+      return {
+        finishLine:normalizeJraText($finish.text()),
+        fourthCorner:normalizeJraText($fourth.text()),
+        finishLineCondition:$finish.attr("data-condition")||null,
+        fourthCornerCondition:$fourth.attr("data-condition")||null
+      };
+    };
+    return {
+      timeLabel:normalizeJraText($u.children(".time").first().text()),
+      turf:readSurface("turf"),dirt:readSurface("dirt"),
+      note:normalizeJraText($u.children(".moist_caution").text())
+    };
+  });
+  const parsed=parseJraMeasurementRecords({
+    courseCode,venue,meetingDate,cushionUnits,moistureUnits,
+    cushionSourceUrl:cushionUrl,moistureSourceUrl:moistureUrl
+  });
+  return {
+    courseCode,cushionSourceUrl:cushionUrl,moistureSourceUrl:moistureUrl,
+    cushionSourceCount:cushionUnits.length,moistureSourceCount:moistureUnits.length,
+    records:parsed.records,errors:parsed.errors
+  };
+}
 function inspectDataHtml(html:string){
   const $=load(html);
   const units=$(".unit").toArray().map((unit:any)=>{
@@ -295,28 +347,26 @@ async function inspectPages(){
   for(const url of urls){
     const fetched=await fetchJraPage(url,ROOT);
     const info:any=htmlDiagnostics(fetched.html,fetched.url);
-    const scriptUrl=new URL("_js/baba2025.js",fetched.url).toString();
-    const script=await readJraHtml(scriptUrl,fetched.url);
-    const cnameMatch=script.text.match(/data\s*:\s*\{\s*CNAME\s*:\s*['"]([^'"]+)['"]/);
-    const cname=cnameMatch?.[1]||null;
-    const currentCourseAssignments=[...script.text.matchAll(/_curRC\s*=\s*([^;\n]+)/g)]
-      .slice(0,30).map((m:any)=>normalizeJraText(m[1]).slice(0,180));
-    const courseFunctionAt=script.text.indexOf("function set_course_condition");
-    const scriptCore=courseFunctionAt>=0?script.text.slice(courseFunctionAt,courseFunctionAt+7000):"";
-    const dynamic:any={scriptUrl,scriptStatus:script.status,cname,currentCourseAssignments,scriptCore:scriptCore.slice(0,6000)};
-    for(const file of ["_data_cushion.html","_data_moist.html"]){
-      try{
-        const data=await readJraHtml(new URL(file,fetched.url).toString(),fetched.url);
-        dynamic[file]={status:data.status,...inspectDataHtml(data.text)};
-      }catch(e){dynamic[file]={error:String(e).slice(0,500)};}
-    }
-    if(cname){
-      try{dynamic.accessJ=await inspectJraAjax(cname,fetched.url);}
-      catch(e){dynamic.accessJ={error:String(e).slice(0,500)};}
-    }
-    info.dynamicSources=dynamic;
-    previews.push(info);
-    await sleep(350);
+    let measurements:any;
+    try{measurements=await loadDynamicMeasurementRecords(info);}
+    catch(e){measurements={courseCode:info.currentCourse||null,records:[],errors:[String(e).slice(0,500)]};}
+    previews.push({
+      url:fetched.url,venue:info.venue,meetingDate:info.meetingDate,
+      currentCourse:info.currentCourse||null,
+      going:{turf:info.parsed.turfGoing,dirt:info.parsed.dirtGoing,
+        weather:info.parsed.weather,status:info.sections.status},
+      weeklyRange:info.parsed.weeklyRange,weeklyCutoff:info.parsed.weeklyCutoff,
+      weeklyRows:info.parsed.weeklyRows,
+      dynamicMeasurements:{
+        courseCode:measurements.courseCode||null,
+        cushionSourceUrl:measurements.cushionSourceUrl||null,
+        moistureSourceUrl:measurements.moistureSourceUrl||null,
+        cushionRows:measurements.cushionSourceCount??null,
+        moistureRows:measurements.moistureSourceCount??null,
+        records:measurements.records||[],errors:measurements.errors||[]
+      }
+    });
+    await sleep(250);
   }
   return {status:"preview",version:VERSION,source:ROOT,page_count:previews.length,pages:previews};
 }
@@ -331,13 +381,20 @@ async function processBatch(db:any,runId:number){
         const fetched=await fetchJraPage(url,ROOT);
         pagesScanned++;
         const info=htmlDiagnostics(fetched.html,fetched.url);
-        const pageRowsData=await pageRows(info,capturedAt);
         if(!info.meetingDate||!info.venue)throw new Error("Meeting date or venue could not be verified.");
-        if(!pageRowsData.length)throw new Error("No official measurements or weekly observations were parsed.");
+        const measurements=await loadDynamicMeasurementRecords(info);
+        const pageRowsData=await pageRows(info,capturedAt,measurements.records||[]);
+        if(!pageRowsData.length)throw new Error("No official dynamic measurements or weekly observations were parsed.");
         rows.push(...pageRowsData);
+        if(!(measurements.records||[]).length){
+          failures.push(info.venue+": no JRA official cushion/moisture measurements matched the selected course "+String(info.currentCourse||"unknown"));
+        }
+        if((measurements.errors||[]).length)failures.push(info.venue+": "+measurements.errors.join("; "));
         pageReports.push({url:fetched.url,venue:info.venue,meeting_date:info.meetingDate,
-          observation_rows:pageRowsData.length,cushion_value:info.parsed.cushionValue,
-          moisture:info.parsed.moisture,weekly_rows:(info.parsed.weeklyRows||[]).length});
+          course_code:measurements.courseCode||null,observation_rows:pageRowsData.length,
+          cushion_records:(measurements.records||[]).filter((x:any)=>x.recordType==="cushion_measurement").length,
+          moisture_records:(measurements.records||[]).filter((x:any)=>x.recordType==="moisture_measurement").length,
+          measurement_errors:measurements.errors||[],weekly_rows:(info.parsed.weeklyRows||[]).length});
       }catch(e){failures.push(url+": "+String(e).slice(0,400));}
       await sleep(350);
     }
