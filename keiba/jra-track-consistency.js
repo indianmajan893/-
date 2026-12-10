@@ -89,6 +89,7 @@
             snapshot.surface !== base.surface || snapshot === base) continue;
         if (!snapshot.going) snapshot.going = base.going;
         if (!snapshot.weather) snapshot.weather = base.weather;
+        if (!snapshot.weatherObservationKind) snapshot.weatherObservationKind = base.weatherObservationKind;
         if (snapshot.rainfallMm === null) snapshot.rainfallMm = base.rainfallMm;
         if (snapshot.sprinkling === null) snapshot.sprinkling = base.sprinkling;
         if (!snapshot.sourceUrl) snapshot.sourceUrl = base.sourceUrl;
