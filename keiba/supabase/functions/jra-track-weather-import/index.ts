@@ -116,7 +116,7 @@ function maintenanceNotes(text:string){
   return String(text||"").split(/(?=\d{1,2}月\d{1,2}日)/)
     .map(x=>normalizeJraText(x)).filter(x=>/芝コース|ダートコース|散水|芝刈|肥料|砂厚|クッション砂|整備/.test(x)).slice(0,30);
 }
-function pageRows(page:any,captureAt:string){
+async function pageRows(page:any,captureAt:string){
   const rows:any[]=[];
   const date=page.parsed.meetingDate,venue=page.venue;
   if(!date||!venue)return rows;
