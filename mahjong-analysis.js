@@ -13,6 +13,26 @@ export function indexCode(index) {
     : `${index - 26}z`;
 }
 
+export function doraSuccessor(indicator, players = 4) {
+  let rank = Number(indicator[0]);
+  const suit = indicator[1];
+  if (rank === 0) rank = 5;
+  if (suit === "z") {
+    if (rank <= 4) return `${rank === 4 ? 1 : rank + 1}z`;
+    return `${rank === 7 ? 5 : rank + 1}z`;
+  }
+  if (players === 3 && suit === "m" && (rank === 1 || rank === 9)) {
+    return rank === 1 ? "9m" : "1m";
+  }
+  return `${rank === 9 ? 1 : rank + 1}${suit}`;
+}
+
+export function countIndicatorDora(tiles, indicators, players = 4) {
+  const targets = indicators.map(indicator => tileIndex(doraSuccessor(indicator, players)));
+  return tiles.reduce((count, tile) =>
+    count + targets.filter(target => target === tileIndex(tile)).length, 0);
+}
+
 export function shantenOf(tiles, openCount = 0) {
   const counts = Array(34).fill(0);
   for (const tile of tiles) counts[tileIndex(tile)]++;
