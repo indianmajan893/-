@@ -462,7 +462,8 @@
   function renderDailyBiasMatches(entries,raceByKey,signalsByRace,historiesByHorse){
     const el=$("daily-bias-matches");
     if(!el)return;
-    const ranked=globalThis.JRAConditionMatchEngine.rank(entries,raceByKey,signalsByRace,historiesByHorse);\n    if($("stat-value"))$("stat-value").textContent=String(ranked.length);
+    const ranked=globalThis.JRAConditionMatchEngine.rank(entries,raceByKey,signalsByRace,historiesByHorse);
+    if($("stat-value"))$("stat-value").textContent=String(ranked.length);
     if(!entries.length){
       el.innerHTML='<div class="empty-state">選択日の未発走レースに照合可能な出走馬データがありません。JRA公式出馬表の公開後に照合します。</div>';
       return;
@@ -896,7 +897,7 @@
     catch(e){console.error("KEIBA EDGE refresh failed:",e);setStatus("データ取得エラー");$("race-list").innerHTML='<div class="empty-state">レース一覧を取得できませんでした。<br>'+esc(e?.message||String(e))+'</div>';}
   }
   window.addEventListener("DOMContentLoaded",async()=>{
-    $("venue-filter").addEventListener("change",()=>{renderRaces();loadDailyBias().catch(e=>console.error(e));loadDailyMainPickPerformance().catch(e=>console.error(e));loadGoldenRouteDay().catch(e=>console.error(e));});
+    $("venue-filter").addEventListener("change",()=>{renderRaces();loadDailyBias().catch(e=>console.error(e));});
     $("status-filter").addEventListener("change",renderRaces);
     $("race-date").addEventListener("change",refresh);
     $("daily-bias-date").addEventListener("change",()=>loadDailyBias().catch(e=>console.error(e)));
@@ -913,8 +914,7 @@
     if(latest?.error)throw latest.error;
     await loadAvailableRaceDates(nextRace.data?.race_date||latest?.data?.race_date||null);
     $("import-jra-btn").addEventListener("click",importJraResults);
-    $("repair-payouts-btn").addEventListener("click",repairPayouts);
-    $("run-backtest-btn").addEventListener("click",runBacktest);
+
     await refresh();
     // UI refresh only; upstream collection cadence is controlled by each provider's license and delivery schedule.
     setInterval(()=>refresh(),60000);
