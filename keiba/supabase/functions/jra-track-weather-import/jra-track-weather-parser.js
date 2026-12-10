@@ -274,3 +274,55 @@ export function parseJraTrackConditionTimestamp(statusText,meetingDate) {
   const date=dateIso({year,month,day});
   return {date,timestamp:new Date(date+"T12:00:00+09:00").toISOString(),exactTime:true};
 }
+
+function parseJraMeasurementLabel(value, meetingDate) {
+  const s=normalizeJraText(value);
+  const match=s.match(/(\d{1,2})月(\d{1,2})日(?:[（(][^）)]*[）)])?\s*(\d{1,2})時(\d{2})分/);
+  if(!match || !meetingDate)return null;
+  const eventYear=Number(meetingDate.slice(0,4)),eventMonth=Number(meetingDate.slice(5,7));
+  const month=Number(match[1]),day=Number(match[2]),hour=Number(match[3]),minute=Number(match[4]);
+  let year=eventYear;
+  if(month-eventMonth>6)year--;
+  else if(eventMonth-month>6)year++;
+  const date=String(year).padStart(4,"0")+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+  return {date,iso:new Date(date+"T"+String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0")+":00+09:00").toISOString(),label:s};
+}
+function numericPair(value) {
+  const matches=String(value??"").match(/-?\d+(?:\.\d+)?/g)||[];
+  return matches.length>=2 ? {finishLine:Number(matches[0]),fourthCorner:Number(matches[1])} : null;
+}
+export function combineJraDynamicMeasurements(cushionUnits, moistureUnits, meetingDate) {
+  const rows=new Map();
+  const ensure=(variant,date)=>{
+    const key=variant+"|"+date;
+    if(!rows.has(key))rows.set(key,{courseVariant:variant,date,cushionValue:null,cushionMeasuredAt:null,moistureMeasuredAt:null,turfMoisture:null,dirtMoisture:null,turfNote:null,dirtNote:null,sourceLabels:{cushion:null,moisture:null}});
+    return rows.get(key);
+  };
+  for(const unit of cushionUnits||[]){
+    const variant=String(unit.parentId||"").replace(/^rc/i,"").toUpperCase();
+    if(!["A","B","C"].includes(variant))continue;
+    const dateTime=parseJraMeasurementLabel(unit.values?.time,meetingDate);
+    const value=Number(String(unit.values?.cushion??"").trim());
+    if(!dateTime||!Number.isFinite(value)||value<5||value>20)continue;
+    const row=ensure(variant,dateTime.date);
+    if(!row.cushionMeasuredAt||dateTime.iso>row.cushionMeasuredAt){
+      row.cushionValue=value;row.cushionMeasuredAt=dateTime.iso;row.sourceLabels.cushion=dateTime.label;
+    }
+  }
+  for(const unit of moistureUnits||[]){
+    const variant=String(unit.parentId||"").replace(/^rc/i,"").toUpperCase();
+    if(!["A","B","C"].includes(variant))continue;
+    const dateTime=parseJraMeasurementLabel(unit.values?.time,meetingDate);
+    if(!dateTime)continue;
+    const turf=numericPair(unit.values?.turf),dirt=numericPair(unit.values?.dirt);
+    if(!turf&&!dirt)continue;
+    const row=ensure(variant,dateTime.date);
+    if(!row.moistureMeasuredAt||dateTime.iso>row.moistureMeasuredAt){
+      row.turfMoisture=turf;row.dirtMoisture=dirt;row.moistureMeasuredAt=dateTime.iso;
+      row.sourceLabels.moisture=dateTime.label;
+      row.turfNote=String(unit.values?.turfNote||"").trim()||null;
+      row.dirtNote=String(unit.values?.dirtNote||"").trim()||null;
+    }
+  }
+  return [...rows.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.courseVariant.localeCompare(b.courseVariant));
+}
