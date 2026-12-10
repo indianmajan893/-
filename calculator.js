@@ -5,10 +5,7 @@ const state = { hand: [], win: null, target: "hand", melds: [], strategy: "balan
 const WIND_ORDER = ["east", "south", "west", "north"];
 const WIND_NAMES = { east:"東家", south:"南家", west:"西家", north:"北家" };
 function selectedSeatWind() {
- const count = Number($("players").value);
- const self = Number($("seat").value);
- const dealer = Number($("dealerPosition").value);
- return WIND_ORDER[(self - dealer + count) % count];
+ return $("seat").value;
 }
 const suits = [
   { suffix:"m", names:["一萬","二萬","三萬","四萬","五萬","六萬","七萬","八萬","九萬"] },
@@ -29,17 +26,11 @@ const yakuNames = {
 };
 const tileFace = code => {
  const rank=Number(code[0]),s=code[1];
- let col,row;
- if(s==="z"){
-  if(rank<1||rank>7)return '<span class="tile-art tile-art-fallback">?</span>';
-  col=rank-1;row=0;
- }else{
-  row=({m:1,s:2,p:3})[s];
-  if(row===undefined||rank<0||rank>9)return '<span class="tile-art tile-art-fallback">?</span>';
-  col=rank===0?4:rank<=4?rank-1:rank;
- }
- const x=(col/9*100).toFixed(3),y=(row/3*100).toFixed(3);
- return `<span class="tile-art" style="background-position:${x}% ${y}%" aria-hidden="true"></span>`;
+ const group=s==="z"?"honors":({m:"manzu",s:"souzu",p:"pinzu"})[s];
+ const honorId=({1:"east",2:"south",3:"west",4:"north",5:"white",6:"green",7:"red"})[rank];
+ const tileId=s==="z"?honorId:code;
+ if(!group||!tileId)return '<span class="tile-art tile-art-fallback">?</span>';
+ return `<svg class="tile-art" viewBox="0 0 33 47" role="img" aria-label="${code}"><use href="./assets/tiles/${group}.svg#tile-${tileId}"></use></svg>`;
 };
 const tileName = code => {
  const rank=Number(code[0]),s=code[1];
@@ -205,6 +196,8 @@ function calculateHand(){
   if(Object.values(count).some(n=>n>4))throw new Error("同じ牌は合計4枚までです。");
   const dora=parseTileList($("dora").value||""),ura=parseTileList($("ura").value||"");
   if(players===3&&[...dora,...ura].some(t=>t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8))throw new Error("三麻では二萬〜八萬をドラ表示牌にできません。");
+  const honba=Number($("honba").value);
+  if(!Number.isInteger(honba)||honba<0||honba>99)throw new Error("本場は0〜99から選択してください。");
   const kita=players===3?Number($("kita").value||0):0;
   if(kita<0||kita>4||!Number.isInteger(kita))throw new Error("北抜き枚数は0〜4枚で入力してください。");
   const openMelds=state.melds.map(({type,tiles,from})=>type==="ankan"?createMeld({type,tiles}):createMeld({type,tiles,from}));
@@ -220,7 +213,7 @@ function calculateHand(){
    isHaitei:isTsumo&&$("lastTile").checked,isHoutei:!isTsumo&&$("lastTile").checked,
    isRinshan:$("rinshan").checked,isChankan:$("chankan").checked,
    isTenhou:$("tenhou").checked,isChiihou:$("chiihou").checked,
-   honbaCount:Number($("honba").value||0),
+   honbaCount:honba,
    ruleset:{akaDora:red,openTanyao:true,doubleWindPairFu:4,kiriageMangan:false,kazoeYakuman:true}
   });
   const winningTile=isTsumo?{tile:state.win,isTsumo:true}:{tile:state.win,from};
@@ -230,7 +223,7 @@ function calculateHand(){
   const extraKita=kita;
   const han=score.han+extraKita;
   const base=score.limit?score.basicPoints:basePoints(han,score.fu,score.limit);
-  const payments=calcPayments(base,seat,isTsumo,players,from,Number($("honba").value||0),han,score.fu,score.limit);
+  const payments=calcPayments(base,seat,isTsumo,players,from,honba,han,score.fu,score.limit);
   const sticks=Number($("sticks").value||0)*1000;
   const total=payments.reduce((a,p)=>a+p.amount,0)+sticks;
   renderResult({score,han,base,payments,total,players,seat,isTsumo,sticks,kita:extraKita});
@@ -268,15 +261,21 @@ function updateOpponentOptions(select, selfWind, three) {
  select.innerHTML = options.map(o => `<option value="${o.value}">${o.label}</option>`).join("");
  if (options.some(o => o.value === previous)) select.value = previous;
 }
-function updatePlayerOptions(){
+function updatePlayerOptions(source="settings"){
  const three=$("players").value==="3";
- const seat=$("seat"),dealerPosition=$("dealerPosition");
- [...seat.options].forEach(o=>o.hidden=three&&o.value==="3");
- [...dealerPosition.options].forEach(o=>o.hidden=three&&o.value==="3");
- if(three&&Number(seat.value)>2)seat.value="0";
- if(three&&Number(dealerPosition.value)>2)dealerPosition.value="0";
+ const seat=$("seat"),role=$("selfRole");
+ [...seat.options].forEach(o=>o.hidden=three&&o.value==="north");
+ if(three&&seat.value==="north")seat.value="west";
+ if(source==="role"){
+  if(role.value==="parent")seat.value="east";
+  else if(seat.value==="east")seat.value="south";
+ }else{
+  role.value=seat.value==="east"?"parent":"child";
+ }
+ if(role.value==="parent")seat.value="east";
+ else if(seat.value==="east")seat.value="south";
  const selfWind=selectedSeatWind();
- $("seatWindStatus").textContent=`自風：${WIND_NAMES[selfWind]}（親の席から自動判定）`;
+ $("seatWindStatus").textContent=`自分：${WIND_NAMES[selfWind]}（${role.value==="parent"?"親":"子"}）`;
  updateOpponentOptions($("from"),selfWind,three);
  updateOpponentOptions($("meldFrom"),selfWind,three);
  $("fromWrap").hidden=$("winType").value==="tsumo";
