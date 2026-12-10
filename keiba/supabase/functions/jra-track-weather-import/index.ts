@@ -262,8 +262,7 @@ async function inspectPages(){
           snippets:matches.slice(0,16).map((m:any)=>text.slice(Math.max(0,m.index-220),Math.min(text.length,m.index+500)))});
       }catch(e){scriptMatches.push({url:asset.src,error:String(e).slice(0,200)});}
     }
-    info.scriptAssetMatches=scriptMatches;
-    previews.push(info);
+    previews.push({...info,scriptAssetMatches:scriptMatches});
     await sleep(350);
   }
   return {status:"preview",version:VERSION,source:ROOT,page_count:previews.length,pages:previews};
