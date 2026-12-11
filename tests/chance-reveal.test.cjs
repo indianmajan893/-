@@ -182,12 +182,16 @@ test("each jackpot and miss outcome has its own pachinko-style sound sequence", 
       connect(){},start(){},stop(){},type:""
     });
     const context={currentTime:1,state:"running",destination:{},
+      sampleRate:1000,
       createGain(){nodes.push("gain");return node();},
-      createOscillator(){nodes.push("oscillator");return node();}
+      createOscillator(){nodes.push("oscillator");return node();},
+      createBiquadFilter(){nodes.push("filter");return node();},
+      createBuffer(_channels,length){return {getChannelData(){return new Float32Array(length);}};},
+      createBufferSource(){nodes.push("bufferSource");return node();}
     };
     return {context,nodes};
   };
-  const expected={"超大当たり":6,"大当たり":4,"ハズレ":4,"大外れ":4};
+  const expected={"超大当たり":8,"大当たり":9,"ハズレ":7,"大外れ":5};
   for(const [name,count] of Object.entries(expected)){
     const audio=makeAudio();
     const sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination};
