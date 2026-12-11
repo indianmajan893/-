@@ -1202,3 +1202,14 @@ fieldset.home-rule-fields{border:0}
 .chance-reveal:not([hidden]),.chance-use-reveal:not([hidden]),.game-lifecycle-reveal:not([hidden]){
   pointer-events:auto;
 }
+
+/* Original manga-inspired chance-card artwork */
+.chance-card-visual{background:linear-gradient(155deg,#1b263b,#080d1c 72%);overflow:hidden}
+.chance-card-art{display:block;width:100%;height:118px;flex:0 0 118px;filter:drop-shadow(0 5px 8px rgba(0,0,0,.55));}
+.chance-card-option .chance-card-art{width:min(100%,170px);height:132px;flex-basis:132px;margin:0 auto 2px}
+.chance-card-frame .chance-card-art{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);filter:drop-shadow(0 0 12px var(--reveal-glow));}
+.chance-card-frame{overflow:hidden}
+.chance-card-frame .chance-card-corner{z-index:2}
+.chance-card-name{position:relative;z-index:2;text-shadow:0 2px 4px #000}
+.chance-card-effect,.chance-card-visual small{position:relative;z-index:2}
+@media(max-width:480px){.chance-card-option .chance-card-art{height:112px;flex-basis:112px}}
