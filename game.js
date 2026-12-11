@@ -516,11 +516,21 @@ async function applySavedHostSettings(){
   }
   await refreshRoom();
 }
+function normalizeRoomCode(value){return String(value??"").replace(/\D/g,"").slice(0,6);}
 async function joinRoom(){
-  if(busy)return;const name=getName();if(!name)return;const code=$("joinCode").value.trim();if(!/^\d{6}$/.test(code)){notify("6桁のルーム番号を入力してください");return;}
+  if(busy)return;
+  const name=getName();if(!name)return;
+  const code=normalizeRoomCode($("joinCode").value);
+  $("joinCode").value=code;
+  if(!/^\d{6}$/.test(code)){notify("ルーム番号は数字6桁で入力してください");$("joinCode").focus();return;}
   busy=true;$("joinButton").disabled=true;
-  try{await waitLogin();const {error}=await rpcWithAuth("join_game_room",{p_code:code,p_name:name});if(error)throw error;await enterRoom(code);notify("ルームに参加しました");}
-  catch(e){console.error(e);notify("参加できません："+e.message);}
+  try{
+    await waitLogin();
+    const {error}=await rpcWithAuth("join_game_room",{p_code:code,p_name:name});
+    if(error)throw error;
+    await enterRoom(code);
+    notify("ルームに参加しました");
+  }catch(e){console.error(e);notify("参加できません："+e.message);}
   finally{busy=false;$("joinButton").disabled=false;}
 }
 async function enterRoom(code,reconnect=false){
@@ -975,6 +985,8 @@ saveChanceAudioSettings();
 $("homeLink").addEventListener("click",returnToHome);
 $("resumeButton").addEventListener("click",resumeRoom);
 $("createButton").addEventListener("click",createRoom);
+$("joinCode").addEventListener("input",()=>{const normalized=normalizeRoomCode($("joinCode").value);if($("joinCode").value!==normalized)$("joinCode").value=normalized;});
+$("joinCode").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();joinRoom();}});
 $("joinButton").addEventListener("click",joinRoom);
 $("copyButton").addEventListener("click",copyCode);
 $("copyInviteButton").addEventListener("click",copyInviteLink);

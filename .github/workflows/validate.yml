@@ -34,6 +34,8 @@ jobs:
         run: node --test tests/chance-reveal.test.cjs
       - name: Test cross-device room invitations
         run: node --test tests/cross-device-invite.test.cjs
+      - name: Test room-number-only joining (two independent scenarios)
+        run: node --test tests/room-number-join.test.cjs
       - name: Test cross-device anonymous auth recovery
         run: node --test tests/cross-device-auth.test.cjs
       - name: Test sound settings, shared cue timing and reconnect replay
