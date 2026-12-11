@@ -64,6 +64,8 @@ function makeHarness() {
     chanceRevealPlaying: false,
     chanceRevealTimers: [],
     chanceRevealRunId: 0,
+    chanceRevealSoundMaster: null,
+    chanceAudioContext: null,
     chanceUseRevealTimer: null,
     chanceUseRevealStartTimer: null,
     gameLifecycleTimer: null,
@@ -92,6 +94,7 @@ function makeHarness() {
     extractFunction("chanceCardDisplayName"),
     extractFunction("chanceCardArtMarkup"),
     extractFunction("clearChanceRevealTimers"),
+    extractFunction("stopChanceRevealAudio"),
     extractFunction("closeChanceChannel"),
     extractFunction("showChanceReveal"),
     extractFunction("playChanceRevealQueue")
