@@ -60,10 +60,11 @@ function saveChanceAudioSettings(){
   if(mute)mute.checked=chanceAudioMuted;
   if(label)label.textContent=chanceAudioMuted?"消音":Math.round(chanceAudioVolume*100)+"%";
 }
-function playAudioTest(){
+async function playAudioTest(){
   unlockChanceAudio();
+  if(chanceAudioContext?.state==="suspended"){try{await chanceAudioContext.resume();chanceAudioUnlocked=chanceAudioContext.state==="running";}catch{}}
   if(chanceAudioContext?.state==="running")playChanceOutcomeSound("超大当たり");
-  else notify("音声を有効にできません。もう一度画面をタップしてください。");
+  else notify("この端末では音声を再生できません。ブラウザの音声設定をご確認ください。");
 }
 function unlockChanceAudio(){
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -855,6 +856,10 @@ function leaveLocal(msg){
   currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];
   $("gamePanel").hidden=true;$("loginPanel").hidden=false;$("resumePanel").hidden=true;refreshRuleChoiceFromSaved(true);notify(msg);
 }
+$("chanceAudioVolume").addEventListener("input",()=>{chanceAudioVolume=Math.max(0,Math.min(1,Number($("chanceAudioVolume").value)/100));saveChanceAudioSettings();});
+$("chanceAudioMuted").addEventListener("change",()=>{chanceAudioMuted=$("chanceAudioMuted").checked;saveChanceAudioSettings();});
+$("chanceAudioTest").addEventListener("click",playAudioTest);
+saveChanceAudioSettings();
 $("homeLink").addEventListener("click",returnToHome);
 $("resumeButton").addEventListener("click",resumeRoom);
 $("createButton").addEventListener("click",createRoom);
