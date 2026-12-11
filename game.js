@@ -194,160 +194,133 @@ function unlockChanceAudio(){
     return false;
   }
 }
+function arcadeTone(ctx,out,frequency,endFrequency,at,duration,peak=.12,wave="sawtooth",filterType="lowpass",filterStart=6200,filterEnd=1800,detune=0){
+  const osc=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  osc.type=wave;osc.frequency.setValueAtTime(Math.max(1,frequency),ctx.currentTime+at);
+  if(endFrequency!==frequency)osc.frequency.exponentialRampToValueAtTime(Math.max(1,endFrequency),ctx.currentTime+at+duration);
+  osc.detune.setValueAtTime(detune,ctx.currentTime+at);
+  filter.type=filterType;filter.frequency.setValueAtTime(filterStart,ctx.currentTime+at);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(40,filterEnd),ctx.currentTime+at+duration);
+  gain.gain.setValueAtTime(.0001,ctx.currentTime+at);
+  gain.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),ctx.currentTime+at+.009);
+  gain.gain.setValueAtTime(Math.max(.0002,peak*.72),ctx.currentTime+at+Math.min(.045,duration*.22));
+  gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+at+duration);
+  osc.connect(filter);filter.connect(gain);gain.connect(out);
+  osc.start(ctx.currentTime+at);osc.stop(ctx.currentTime+at+duration+.025);
+}
+function arcadeImpact(ctx,out,at=0,peak=.3,frequency=125,duration=.42){
+  arcadeTone(ctx,out,frequency,Math.max(28,frequency*.28),at,duration,peak,"sine","lowpass",520,95);
+  arcadeTone(ctx,out,Math.min(1800,frequency*7),Math.max(70,frequency*1.2),at,.12,peak*.38,"triangle","highpass",5200,900);
+}
+function arcadeNoise(ctx,out,at=0,duration=.3,peak=.12,filterType="bandpass",startHz=1800,endHz=400){
+  const length=Math.max(1,Math.floor(ctx.sampleRate*duration)),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++){const fade=1-i/length;data[i]=(Math.random()*2-1)*fade*fade;}
+  const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  source.buffer=buffer;filter.type=filterType;filter.frequency.setValueAtTime(startHz,ctx.currentTime+at);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(40,endHz),ctx.currentTime+at+duration);
+  filter.Q.value=filterType==="bandpass"?1.2:.7;
+  gain.gain.setValueAtTime(.0001,ctx.currentTime+at);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),ctx.currentTime+at+.008);
+  gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+at+duration);
+  source.connect(filter);filter.connect(gain);gain.connect(out);source.start(ctx.currentTime+at);source.stop(ctx.currentTime+at+duration+.02);
+}
+function arcadeSoundReady(callback){
+  if(!chanceAudioContext){queueChanceAudioUntilGesture(callback);return false;}
+  if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){playWhenChanceAudioReady(callback);return false;}
+  return true;
+}
 function playChanceAnticipationSound(grade){
-  if(!chanceAudioContext){queueChanceAudioUntilGesture(()=>playChanceAnticipationSound(grade));return;}
-  if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
-    playWhenChanceAudioReady(()=>playChanceAnticipationSound(grade));
-    return;
+  if(!arcadeSoundReady(()=>playChanceAnticipationSound(grade)))return;
+  const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx),premium=grade==="premium",hot=grade==="hot";
+  const master=ctx.createGain();master.gain.value=premium?1:hot?.9:.78;master.connect(out);
+  // Pachinko-style spin-up: accelerating lock pulses, a rising siren and a tightening low-end heartbeat.
+  const count=premium?13:hot?10:7;
+  for(let i=0;i<count;i++){
+    const at=(i/count)*(premium?1.12:.92),step=i/count;
+    arcadeTone(ctx,master,180+step*720,250+step*1100,at,.115,premium?.17:hot?.14:.105,i%3===0?"square":"sawtooth","lowpass",900+step*5200,3600+step*1200);
+    arcadeImpact(ctx,master,at,premium?.14:hot?.105:.075,72+step*22,.16);
   }
-  const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx),hot=grade==="hot";
-  const master=ctx.createGain();master.gain.value=.82;master.connect(out);
-  // A rising three-note pulse, with a heartbeat that tightens the suspense.
-  const notes=hot?[196,293.66,392,587.33]:[164.81,220,293.66,329.63];
-  notes.forEach((frequency,i)=>{
-    const at=i*(hot?.125:.17),osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
-    osc.type="triangle";osc.frequency.setValueAtTime(frequency,now+at);
-    filter.type="lowpass";filter.frequency.setValueAtTime(900,now+at);filter.frequency.exponentialRampToValueAtTime(hot?4800:2600,now+at+.22);
-    gain.gain.setValueAtTime(.0001,now+at);gain.gain.exponentialRampToValueAtTime(hot?.17:.105,now+at+.018);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+at+.28);
-    osc.connect(filter);filter.connect(gain);gain.connect(master);osc.start(now+at);osc.stop(now+at+.3);
-  });
-  [0,.34,.62].forEach((at,i)=>{
-    const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";
-    osc.frequency.setValueAtTime(hot?76:66,now+at);osc.frequency.exponentialRampToValueAtTime(38,now+at+.2);
-    gain.gain.setValueAtTime(.0001,now+at);gain.gain.exponentialRampToValueAtTime(hot?.23:.14,now+at+.012);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+at+.23);
-    osc.connect(gain);gain.connect(master);osc.start(now+at);osc.stop(now+at+.25);
-  });
+  arcadeTone(ctx,master,240,grade==="premium"?2400:hot?1800:1100,.04,1.28,premium?.18:.12,"sawtooth","bandpass",420,5200);
+  arcadeNoise(ctx,master,.38,grade==="premium"?1.05:.8,premium?.16:.1,"highpass",500,7200);
+  [0,.34,.64,.88].forEach((at,i)=>arcadeImpact(ctx,master,at,premium?.25:.17,58, .22));
 }
 function playPlutonSound(){
-  if(!chanceAudioContext){queueChanceAudioUntilGesture(()=>playPlutonSound());return;}
-  if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
-    playWhenChanceAudioReady(()=>playPlutonSound());
-    return;
-  }
-  const ctx=chanceAudioContext,now=ctx.currentTime;
-  const master=ctx.createGain();master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.8,now+.018);master.gain.exponentialRampToValueAtTime(.0001,now+.72);master.connect(chanceAudioOutput(ctx));
-  const sub=ctx.createOscillator();sub.type="sine";sub.frequency.setValueAtTime(118,now);sub.frequency.exponentialRampToValueAtTime(34,now+.48);
-  const subGain=ctx.createGain();subGain.gain.setValueAtTime(.0001,now);subGain.gain.exponentialRampToValueAtTime(.9,now+.025);subGain.gain.exponentialRampToValueAtTime(.0001,now+.62);sub.connect(subGain);subGain.connect(master);sub.start(now);sub.stop(now+.65);
-  const snap=ctx.createOscillator();snap.type="triangle";snap.frequency.setValueAtTime(920,now);snap.frequency.exponentialRampToValueAtTime(125,now+.16);
-  const snapGain=ctx.createGain();snapGain.gain.setValueAtTime(.0001,now);snapGain.gain.exponentialRampToValueAtTime(.26,now+.006);snapGain.gain.exponentialRampToValueAtTime(.0001,now+.19);snap.connect(snapGain);snapGain.connect(master);snap.start(now);snap.stop(now+.2);
-  const suck=ctx.createOscillator();suck.type="triangle";suck.frequency.setValueAtTime(760,now);suck.frequency.exponentialRampToValueAtTime(48,now+.43);
-  const suckGain=ctx.createGain();suckGain.gain.setValueAtTime(.0001,now);suckGain.gain.exponentialRampToValueAtTime(.3,now+.025);suckGain.gain.exponentialRampToValueAtTime(.0001,now+.46);suck.connect(suckGain);suckGain.connect(master);suck.start(now);suck.stop(now+.48);
-  const length=Math.floor(ctx.sampleRate*.24),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
-  for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
-  const noise=ctx.createBufferSource();noise.buffer=buffer;
-  const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.setValueAtTime(2600,now);filter.frequency.exponentialRampToValueAtTime(95,now+.22);
-  const noiseGain=ctx.createGain();noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.42,now+.006);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.24);
-  noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(master);noise.start(now);noise.stop(now+.25);
-  const rise=ctx.createOscillator(),riseGain=ctx.createGain();rise.type="sawtooth";rise.frequency.setValueAtTime(180,now);rise.frequency.exponentialRampToValueAtTime(1450,now+.31);
-  riseGain.gain.setValueAtTime(.0001,now);riseGain.gain.exponentialRampToValueAtTime(.18,now+.12);riseGain.gain.exponentialRampToValueAtTime(.0001,now+.34);
-  rise.connect(riseGain);riseGain.connect(master);rise.start(now);rise.stop(now+.35);
+  if(!arcadeSoundReady(playPlutonSound))return;
+  const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx),master=ctx.createGain();
+  master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.95,now+.035);master.gain.setValueAtTime(.82,now+.22);master.gain.exponentialRampToValueAtTime(.0001,now+.92);master.connect(out);
+  // Signature vacuum drop followed by a hard mechanical rupture.
+  arcadeNoise(ctx,master,0,.56,.24,"lowpass",6200,65);
+  arcadeTone(ctx,master,920,38,.015,.64,.3,"sawtooth","lowpass",4600,90);
+  arcadeTone(ctx,master,420,31,.025,.78,.23,"square","lowpass",2600,70);
+  arcadeImpact(ctx,master,.57,.62,142,.48);
+  arcadeNoise(ctx,master,.58,.22,.28,"highpass",6800,1200);
+  [880,1174.66,1567.98].forEach((f,i)=>arcadeTone(ctx,master,f,f*1.015,.62+i*.045,.48,.11,"triangle","highpass",7200,2400));
 }
 function playChanceActivationSound(){
-  if(!chanceAudioContext){queueChanceAudioUntilGesture(()=>playChanceActivationSound());return;}
-  if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
-    playWhenChanceAudioReady(()=>playChanceActivationSound());
-    return;
-  }
-  const ctx=chanceAudioContext,now=ctx.currentTime;
-  [523.25,659.25,783.99].forEach((freq,i)=>{
-    const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=freq;
-    gain.gain.setValueAtTime(.0001,now+i*.09);gain.gain.exponentialRampToValueAtTime(.16,now+i*.09+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+i*.09+.42);
-    osc.connect(gain);gain.connect(chanceAudioOutput(ctx));osc.start(now+i*.09);osc.stop(now+i*.09+.44);
-  });
+  if(!arcadeSoundReady(playChanceActivationSound))return;
+  const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx),master=ctx.createGain();master.gain.value=.92;master.connect(out);
+  // Reel lock, coin shower, then the next-hand jackpot stinger.
+  [392,523.25,659.25,880,1174.66,1567.98].forEach((f,i)=>arcadeTone(ctx,master,f,f*1.025,i*.075,.22,.13,i%2?"triangle":"square","highpass",7600,2500));
+  [0,.12,.24,.36,.48].forEach((at,i)=>arcadeTone(ctx,master,2100+i*260,900+i*120,at,.09,.065,"sine","highpass",9000,4200));
+  arcadeImpact(ctx,master,.47,.34,112,.36);
+  [523.25,659.25,783.99,1046.5].forEach((f,i)=>arcadeTone(ctx,master,f,f,.54+i*.035,.62,.095,"sawtooth","lowpass",4200,1800,i*4));
 }
 function playChanceOutcomeSound(cardName){
-  if(!chanceAudioContext){queueChanceAudioUntilGesture(()=>playChanceOutcomeSound(cardName));return;}
-  if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
-    playWhenChanceAudioReady(()=>playChanceOutcomeSound(cardName));
-    return;
-  }
-  const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx);
-  const tone=(freq,endFreq,at,duration,peak=.14,wave="sine",detune=0)=>{
-    const osc=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
-    osc.type=wave;osc.frequency.setValueAtTime(Math.max(1,freq),now+at);
-    if(endFreq!==freq)osc.frequency.exponentialRampToValueAtTime(Math.max(1,endFreq),now+at+duration);
-    osc.detune.setValueAtTime(detune,now+at);
-    filter.type="lowpass";filter.frequency.setValueAtTime(wave==="sawtooth"?2600:5200,now+at);
-    filter.frequency.exponentialRampToValueAtTime(wave==="sawtooth"?620:1800,now+at+duration);
-    gain.gain.setValueAtTime(.0001,now+at);
-    gain.gain.exponentialRampToValueAtTime(peak,now+at+.012);
-    gain.gain.exponentialRampToValueAtTime(Math.max(.0001,peak*.32),now+at+duration*.55);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+at+duration);
-    osc.connect(filter);filter.connect(gain);gain.connect(out);
-    osc.start(now+at);osc.stop(now+at+duration+.025);
-  };
-  const impact=(at=.0,peak=.2,low=95)=>{
-    const osc=ctx.createOscillator(),gain=ctx.createGain();
-    osc.type="sine";osc.frequency.setValueAtTime(low,now+at);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(28,low*.42),now+at+.24);
-    gain.gain.setValueAtTime(.0001,now+at);
-    gain.gain.exponentialRampToValueAtTime(peak,now+at+.009);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+at+.34);
-    osc.connect(gain);gain.connect(out);osc.start(now+at);osc.stop(now+at+.36);
-  };
-  const sparkle=(at,peak=.055)=>{
-    const length=Math.floor(ctx.sampleRate*.18),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
-    for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length)**2;
-    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
-    src.buffer=buffer;filter.type="highpass";filter.frequency.value=4200;
-    gain.gain.setValueAtTime(.0001,now+at);gain.gain.exponentialRampToValueAtTime(peak,now+at+.008);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+at+.17);
-    src.connect(filter);filter.connect(gain);gain.connect(out);src.start(now+at);src.stop(now+at+.19);
-  };
+  if(!arcadeSoundReady(()=>playChanceOutcomeSound(cardName)))return;
+  const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx),master=ctx.createGain();
+  master.gain.value=1;master.connect(out);
+  const meta=CHANCE_CARDS.find(card=>card[0]===cardName),tier=meta?.[2]||"中当たり";
   if(cardName==="超大当たり"){
-    // Three-stage jackpot: heavy hit, accelerating gold fanfare, then a bright crown.
-    impact(0,.27,118);
-    [659.25,830.61,987.77,1318.51,1567.98,1975.53].forEach((f,i)=>tone(f,f*1.006,.07+i*.085,.34,.16,i%2?"sine":"triangle"));
-    [0,.16,.32,.48,.64,.8].forEach((t,i)=>sparkle(t,.045+i*.004));
-    tone(98,49,.02,.82,.2,"sine");
-    tone(2637,2637,.72,.72,.075,"sine");
+    // Premium jackpot: deep slam, rapid seven-note climb, coin shower and a sustained victory chord.
+    arcadeImpact(ctx,master,0,.58,132,.62);arcadeNoise(ctx,master,.02,.44,.24,"highpass",7400,2600);
+    [523.25,659.25,783.99,1046.5,1318.51,1567.98,2093,2637].forEach((f,i)=>arcadeTone(ctx,master,f,f*1.012,.12+i*.105,.48,.18+i*.008,.19,i%2?"triangle":"sawtooth","lowpass",7200,2600));
+    [0,.16,.32,.48,.64,.8,1].forEach((at,i)=>arcadeTone(ctx,master,2400+i*380,1300+i*160,at,.14,.075,"sine","highpass",9800,4200));
+    [1046.5,1318.51,1567.98,1975.53].forEach((f,i)=>arcadeTone(ctx,master,f,f,1.12+i*.025,1.05,.115,"triangle","lowpass",6200,2400,i*3));
+    arcadeImpact(ctx,master,1.12,.34,78,.56);
   }else if(cardName==="大当たり"){
-    // Warm major fanfare with a compact resolving chord.
-    impact(0,.15,104);
-    [[523.25,0],[659.25,.12],[783.99,.24],[1046.5,.38],[1318.51,.56]].forEach(([f,t],i)=>tone(f,f,t,.42,.13,i===4?"sine":"triangle"));
-    [0,.22,.44,.66].forEach(t=>sparkle(t,.035));
-    [523.25,659.25,783.99].forEach((f,i)=>tone(f,f,.78,.72,.055,"sine",i*5));
+    arcadeImpact(ctx,master,0,.38,112,.48);
+    [392,523.25,659.25,783.99,1046.5,1318.51].forEach((f,i)=>arcadeTone(ctx,master,f,f*1.008,.09+i*.105,.38,.17,.155,i%2?"triangle":"sawtooth","lowpass",6200,2100));
+    [783.99,987.77,1174.66].forEach((f,i)=>arcadeTone(ctx,master,f,f,.82+i*.025,.88,.105,"triangle","lowpass",6200,2200,i*4));
+    arcadeNoise(ctx,master,.72,.42,.13,"highpass",8200,3200);
   }else if(cardName==="ハズレ"){
-    // A descending, slightly comic losing phrase; short and unmistakable.
-    [392,311.13,233.08,174.61,130.81].forEach((f,i)=>tone(f,f*.985,.04+i*.115,.32,.14,"triangle"));
-    tone(155.56,77.78,.28,.62,.16,"sawtooth");
-    impact(.42,.09,72);
+    [659.25,523.25,392,311.13,233.08,174.61].forEach((f,i)=>arcadeTone(ctx,master,f,f*.985,.035+i*.105,.28,.14,.145,"square","lowpass",2600,520));
+    arcadeTone(ctx,master,190,58,.38,.78,.2,"sawtooth","lowpass",1800,90);
+    arcadeImpact(ctx,master,.68,.2,72,.38);
   }else if(cardName==="大外れ"){
-    // Sudden vacuum, sub impact and dissonant falling cluster.
-    impact(0,.34,126);
-    tone(440,55,.015,.92,.2,"sawtooth");
-    tone(220,41,.045,1.05,.17,"square");
-    tone(164.81,32,.08,1.12,.18,"sine");
-    tone(116.54,29,.38,.88,.2,"sine");
-    sparkle(.02,.07);
+    arcadeNoise(ctx,master,0,.72,.25,"lowpass",5200,45);arcadeImpact(ctx,master,0,.72,148,.82);
+    [440,329.63,246.94,164.81,110].forEach((f,i)=>arcadeTone(ctx,master,f,Math.max(31,f*.19),.035+i*.105,.92,.18,.19,i%2?"square":"sawtooth","lowpass",2400,65));
+    arcadeTone(ctx,master,116.54,28,.3,1.1,.24,"sine","lowpass",620,48);
+    arcadeNoise(ctx,master,.52,.34,.22,"bandpass",3200,140);
+  }else if(tier==="大当たり枠"||tier==="大当たり"||tier==="中当たり"||tier==="小当たり"){
+    const level=tier==="大当たり枠"?1:tier==="大当たり"?.86:tier==="中当たり"?.66:.48;
+    arcadeImpact(ctx,master,0,.18+level*.17,90+level*35,.34);
+    const notes=tier==="大当たり枠"?[523.25,659.25,783.99,1046.5,1318.51]:tier==="大当たり"?[440,554.37,659.25,880]:tier==="中当たり"?[392,493.88,587.33]:[349.23,440,523.25];
+    notes.forEach((f,i)=>arcadeTone(ctx,master,f,f*1.006,.07+i*.12,.38,.14,.09+level*.055,"triangle","lowpass",5600,1800));
+    arcadeNoise(ctx,master,.25,.38,.045+level*.06,"highpass",7600,3400);
+  }else{
+    arcadeImpact(ctx,master,0,.28,118,.48);
+    [493.88,392,311.13,233.08].forEach((f,i)=>arcadeTone(ctx,master,f,Math.max(42,f*.7),.05+i*.13,.42,.16,.14,"sawtooth","lowpass",2500,160));
+    arcadeNoise(ctx,master,.16,.36,.12,"lowpass",1800,100);
   }
 }
 function playGameLifecycleSound(eventType){
-  if(!chanceAudioContext){queueChanceAudioUntilGesture(()=>playGameLifecycleSound(eventType));return;}
-  if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
-    playWhenChanceAudioReady(()=>playGameLifecycleSound(eventType));
-    return;
-  }
-  const ctx=chanceAudioContext,now=ctx.currentTime;
+  if(!arcadeSoundReady(()=>playGameLifecycleSound(eventType)))return;
+  const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx),master=ctx.createGain();
+  master.gain.value=.86;master.connect(out);
   const start=eventType==="game_started";
-  const notes=start?[392,523.25,659.25,783.99,1046.5]:[783.99,659.25,523.25,392,261.63];
-  notes.forEach((frequency,i)=>{
-    const osc=ctx.createOscillator(),gain=ctx.createGain();
-    osc.type=start?"triangle":"sine";
-    osc.frequency.setValueAtTime(frequency,now+i*.13);
-    if(!start)osc.frequency.exponentialRampToValueAtTime(frequency*.78,now+i*.13+.48);
-    gain.gain.setValueAtTime(.0001,now+i*.13);
-    gain.gain.exponentialRampToValueAtTime(start?.2:.16,now+i*.13+.025);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+i*.13+.52);
-    osc.connect(gain);gain.connect(chanceAudioOutput(ctx));osc.start(now+i*.13);osc.stop(now+i*.13+.54);
-  });
-  const bass=ctx.createOscillator(),bassGain=ctx.createGain();bass.type="sine";
-  bass.frequency.setValueAtTime(start?98:146.83,now);
-  bass.frequency.exponentialRampToValueAtTime(start?196:55,now+.7);
-  bassGain.gain.setValueAtTime(.0001,now);bassGain.gain.exponentialRampToValueAtTime(.2,now+.04);bassGain.gain.exponentialRampToValueAtTime(.0001,now+.85);
-  bass.connect(bassGain);bassGain.connect(chanceAudioOutput(ctx));bass.start(now);bass.stop(now+.88);
+  if(start){
+    // Machine power-up, reel spin, hard lock and a bright game-on fanfare.
+    arcadeNoise(ctx,master,0,.82,.16,"bandpass",260,4200);
+    arcadeTone(ctx,master,90,780,.02,.92,.22,"sawtooth","lowpass",520,4200);
+    [0,.16,.32,.48,.64].forEach((at,i)=>arcadeImpact(ctx,master,at,.13+i*.025,64+i*7,.2));
+    [392,523.25,659.25,783.99,1046.5,1318.51].forEach((f,i)=>arcadeTone(ctx,master,f,f,.82+i*.105,.52,.12,"triangle","lowpass",5600,1800));
+    arcadeImpact(ctx,master,1.28,.34,108,.46);
+  }else{
+    // End-of-game reel deceleration, low mechanical stop and final resolved chord.
+    arcadeTone(ctx,master,1480,82,0,1.08,.24,"sawtooth","lowpass",4800,90);
+    arcadeNoise(ctx,master,.02,.72,.18,"lowpass",3800,100);
+    [0,.28,.56].forEach((at,i)=>arcadeImpact(ctx,master,at,.24-i*.045,112-i*17,.34));
+    [783.99,659.25,523.25,392,261.63].forEach((f,i)=>arcadeTone(ctx,master,f,f*.985,.78+i*.13,.46,.115,"triangle","lowpass",4200,1200));
+  }
 }
 function showGameLifecycleReveal(row){
   if(!row?.id||shownGameLifecycleEventIds.has(row.id))return;
@@ -1235,6 +1208,8 @@ $("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue
 $("chanceMode").addEventListener("change",()=>{const p=CHANCE_MODES[$("chanceMode").value];if(!p)return;chanceProbabilitiesValue={...p};$("probBig").value=p.大当たり;$("probMedium").value=p.中当たり;$("probSmall").value=p.小当たり;$("probLose").value=p.ハズレ;chanceDirty=true;updateChanceCount();});
 $("dealButton").addEventListener("click",dealCards);
 $("drawChanceButton").addEventListener("click",drawChanceCard);
+$("dissolveButton").addEventListener("click",dissolveRoom);
+$("leaveButton").addEventListener("click",leaveRoom);
 document.addEventListener("pointerdown",unlockChanceAudio,{passive:true,capture:true});
 document.addEventListener("touchstart",unlockChanceAudio,{passive:true,capture:true});
 document.addEventListener("keydown",unlockChanceAudio,true);
