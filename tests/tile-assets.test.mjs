@@ -11,7 +11,7 @@ const expected = {
 let total=0;
 for (const [group, expectedIds] of Object.entries(expected)) {
   const svg = await readFile(new URL("../assets/tiles/" + group + ".svg", import.meta.url), "utf8");
-  const symbols = [...svg.matchAll(/<symbol id="tile-([^"]+)" viewBox="0 0 33 47">([\\s\\S]*?)<\\/symbol>/g)];
+  const symbols = [...svg.matchAll(/<symbol id="tile-([^"]+)" viewBox="0 0 33 47">([\s\S]*?)<\/symbol>/g)];
   assert.deepEqual(symbols.map(x=>x[1]), expectedIds, group + " must contain every expected individual tile exactly once and in order");
   for (const [, id, artwork] of symbols) {
     assert.ok(artwork.includes("<rect"), group + "/" + id + " must have a vector tile body");
