@@ -22,7 +22,7 @@ function extractFunction(name) {
 
 const sandbox = { URL, URLSearchParams };
 vm.runInNewContext(
-  [extractFunction("readInviteRoomCode"), extractFunction("roomInviteUrl")].join("\\n"),
+  [extractFunction("readInviteRoomCode"), extractFunction("roomInviteUrl")].join("\n"),
   sandbox
 );
 
