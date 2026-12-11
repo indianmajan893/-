@@ -91,7 +91,10 @@ function resumeChanceAudio(){
   const attempt=++chanceAudioResumeAttempt;
   chanceAudioResumeStartedAt=Date.now();
   try{
-    const resume=Promise.resolve().then(()=>ctx.resume());
+    // Invoke resume synchronously: iOS requires the call itself to remain
+    // inside the trusted touch/pointer/key gesture.
+    const resumeResult=ctx.resume();
+    const resume=Promise.resolve(resumeResult);
     const timeout=new Promise(resolve=>setTimeout(()=>resolve(false),1400));
     chanceAudioResumePromise=Promise.race([resume.then(()=>ctx.state==="running").catch(()=>false),timeout]).then(running=>{
       if(running&&ctx===chanceAudioContext){chanceAudioUnlocked=true;chanceAudioAwaitingGesture=false;chanceAudioMasterGain=null;flushChanceAudioQueue();}
