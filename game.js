@@ -166,7 +166,7 @@ function showGameLifecycleReveal(row){
   const people=Array.isArray(payload.players)?payload.players.map(p=>esc(p.display_name||p.name||"プレイヤー")).join(" ・ "):"全員集合！";
   const recap=started?"":'<p class="game-lifecycle-recap">チャンスカード抽選：'+chanceDraws.length+'回 ・ 使用：'+chanceUsedPlayerIds.size+'枚</p>';
   overlay.className="game-lifecycle-reveal "+(started?"is-start":"is-finish");
-  overlay.innerHTML='<div class="game-lifecycle-backdrop"></div><div class="game-lifecycle-content"><span class="eyebrow">'+(started?"INDIAN MAHJONG · GAME ON":"INDIAN MAHJONG · GAME CLEAR")+'</span><div class="game-lifecycle-symbol" aria-hidden="true">'+(started?"🀄":"🏆")+'</div><h2>'+(started?"ゲームスタート！":"ゲーム終了！")+'</h2><p class="game-lifecycle-round">'+(started?round+"から対局開始":"最終局："+round)+'</p><p class="game-lifecycle-players">'+people+'</p><p class="game-lifecycle-footer">'+(started?"最高の勝負を楽しもう！":"対局お疲れさまでした！")+'</p></div>';
+  overlay.innerHTML='<div class="game-lifecycle-backdrop"></div><div class="game-lifecycle-content"><span class="eyebrow">'+(started?"INDIAN MAHJONG · GAME ON":"INDIAN MAHJONG · GAME CLEAR")+'</span><div class="game-lifecycle-symbol" aria-hidden="true">'+(started?"🀄":"🏆")+'</div><h2>'+(started?"ゲームスタート！":"ゲーム終了！")+'</h2><p class="game-lifecycle-round">'+(started?round+"から対局開始":"最終局："+round)+'</p><p class="game-lifecycle-players">'+people+'</p><p class="game-lifecycle-footer">'+(started?"最高の勝負を楽しもう！":"対局お疲れさまでした！")+'</p>'+recap+'</div>';
   overlay.hidden=false;
   const startDelay=sharedEventStartDelay(row.created_at);
   gameLifecycleStartTimer=setTimeout(()=>{
