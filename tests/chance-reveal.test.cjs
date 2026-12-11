@@ -52,6 +52,7 @@ function makeHarness() {
     $: id => id === "chanceReveal" ? overlay : id === "chanceUseReveal" ? sandbox.chanceUseRevealOverlay : id === "gameLifecycleReveal" ? sandbox.gameLifecycleRevealOverlay : null,
     esc: value => String(value ?? ""),
     playPlutonSound() {},
+    playChanceAnticipationSound() {},
     playChanceOutcomeSound() {},
     chanceAudioOutput: ctx => ctx.destination,
     sharedEventStartDelay: () => 0,
@@ -76,11 +77,12 @@ function makeHarness() {
 
 function finishCurrent(h) {
   const pending = h.timers.filter(t => !t.cleared && !t.executed);
-  assert.equal(pending.length, 3);
-  const start = pending.reduce((a, b) => a.delay < b.delay ? a : b);
-  const finish = pending.reduce((a, b) => a.delay > b.delay ? a : b);
-  const reveal = pending.find(t => t !== start && t !== finish);
+  assert.equal(pending.length, 4);
+  pending.sort((a,b)=>a.delay-b.delay);
+  const [start,tease,reveal,finish]=pending;
   start.callback();
+  tease.callback();
+  assert.equal(h.overlay.classList.contains("tease"), true);
   reveal.callback();
   assert.equal(h.overlay.classList.contains("revealed"), true);
   finish.callback();
@@ -115,10 +117,10 @@ test("audio unlock is wired to the first user gesture", () => {
 
 test("all four rare cards select the correct angel/devil and pluton states", () => {
   const cases = [
-    ["超大当たり", "heaven", "pluton", "👼", 1050, 5900],
-    ["大当たり", "heaven", "regular", "👼", 180, 4400],
-    ["ハズレ", "hell", "regular", "😈", 180, 4400],
-    ["大外れ", "hell", "pluton", "😈", 1050, 5900]
+    ["超大当たり", "heaven", "pluton", "👼", 1680, 6500],
+    ["大当たり", "heaven", "regular", "👼", 1120, 5700],
+    ["ハズレ", "hell", "regular", "😈", 1120, 5700],
+    ["大外れ", "hell", "pluton", "😈", 1680, 6500]
   ];
   for (const [name, side, mode, icon, revealDelay, duration] of cases) {
     const h = makeHarness();
@@ -130,6 +132,7 @@ test("all four rare cards select the correct angel/devil and pluton states", () 
     assert.ok(h.overlay.innerHTML.includes("プチュン"), name + " has pluton stage element");
     assert.ok(h.overlay.innerHTML.includes("効果テスト"), name + " effect text");
     assert.ok(h.timers.some(t => t.delay === 0), name + " synchronized start timing");
+    assert.ok(h.timers.some(t => t.delay === (pluton?620:420)), name + " anticipation timing");
     assert.ok(h.timers.some(t => t.delay === revealDelay), name + " reveal timing");
     assert.ok(h.timers.some(t => t.delay === duration), name + " duration");
     finishCurrent(h);
@@ -144,7 +147,7 @@ test("duplicate realtime delivery cannot replay the same card", () => {
   h.sandbox.showChanceReveal(draw);
   h.sandbox.showChanceReveal(draw);
   assert.equal(h.sandbox.chanceRevealQueue.length, 0);
-  assert.equal(h.timers.length, 3);
+  assert.equal(h.timers.length, 4);
 });
 
 test("queued reveals play sequentially without overwriting each other", () => {
@@ -155,7 +158,7 @@ test("queued reveals play sequentially without overwriting each other", () => {
   finishCurrent(h);
   assert.equal(h.sandbox.chanceRevealPlaying, true);
   assert.equal(h.overlay.className.includes("hell"), true);
-  assert.equal(h.timers.filter(t => !t.cleared && !t.executed).length, 3);
+  assert.equal(h.timers.filter(t => !t.cleared && !t.executed).length, 4);
 });
 
 test("leaving a room cancels pending animation timers and clears the overlay", () => {
