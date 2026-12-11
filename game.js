@@ -323,7 +323,7 @@ function playGameLifecycleSound(eventType){
     // End-of-game reel deceleration, low mechanical stop and final resolved chord.
     arcadeTone(ctx,master,1480,82,0,1.08,.24,"sawtooth","lowpass",4800,90);
     arcadeNoise(ctx,master,.02,.72,.18,"lowpass",3800,100);
-    [0,.28,.56].forEach((at,i)=>arcadeImpact(ctx,master,at,.24-i*.045,112-i*17,.34));
+    [0,.48].forEach((at,i)=>arcadeImpact(ctx,master,at,.25-i*.06,112-i*20,.36));
     [783.99,659.25,523.25,392,261.63].forEach((f,i)=>arcadeTone(ctx,master,f,f*.985,.78+i*.13,.46,.115,"triangle","lowpass",4200,1200));
   }
 }
