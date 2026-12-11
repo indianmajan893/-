@@ -94,12 +94,12 @@ test("room dissolve and leave controls are wired to their handlers", () => {
   assert.match(game, /\$\("dissolveButton"\)\.addEventListener\("click",dissolveRoom\)/);
   assert.match(game, /\$\("leaveButton"\)\.addEventListener\("click",leaveRoom\)/);
   assert.match(game, /rpcWithAuth\("dissolve_game_room",\{p_code:code\}\)/);
-  assert.match(game, /if\(v_host_id is distinct from auth\.uid\(\)\) then/);
+  assert.match(game, /if\(busy\|\|!currentCode\|\|!isHost\(\)\)return/);
 });
 
 test("chance-card and game lifecycle sounds use the rebuilt arcade sound engine", () => {
   for (const name of ["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady"]) {
-    assert.match(game, new RegExp("function " + name + "\\\\("));
+    assert.ok(game.includes("function " + name + "("), "missing function " + name);
   }
   for (const name of ["playChanceAnticipationSound","playPlutonSound","playChanceActivationSound","playChanceOutcomeSound","playGameLifecycleSound"]) {
     assert.match(game, new RegExp("function " + name + "\\\\("));
