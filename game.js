@@ -24,10 +24,10 @@ const CHANCE_CARDS = [
   ["超大当たり","引いた本人＋8,000点／他プレイヤーは各−3,000点！","超大当たり","🌟","本人＋8,000／他−3,000"],
   ["大当たり","引いた本人＋5,000点／他プレイヤーは各＋2,000点！","大当たり","👼","本人＋5,000／他＋2,000"],
   ["ハズレ","引いた本人−4,000点／他プレイヤーは各＋2,000点！","ハズレ","😈","本人−4,000／他＋2,000"],
-  ["大外れ","引いた本人−8,000点／他プレイヤーも各−4,000点！","大外れ","💀","本人−8,000／他−4,000"]
+  ["道連れ","引いた本人−8,000点／他プレイヤーも各−4,000点！","道連れ","💀","本人−8,000／他−4,000"]
 ];
 const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
-const CHANCE_CARD_DISPLAY_NAMES={"超大当たり":"独り勝ち","大当たり":"全員福招き","ハズレ":"貧乏くじ","大外れ":"共倒れ"};
+const CHANCE_CARD_DISPLAY_NAMES={"超大当たり":"独り勝ち","大当たり":"全員福招き","ハズレ":"貧乏くじ","道連れ":"道連れ"};
 function chanceCardDisplayName(cardName){return CHANCE_CARD_DISPLAY_NAMES[cardName]||cardName;}
 const GLOBAL_CHANCE_CARDS=new Set(["全員祝福","大荒れ"]);
 function countEligibleChanceCards(settings,globalEnabled){
@@ -351,7 +351,7 @@ function playChanceOutcomeSound(cardName){
     [659.25,523.25,392,311.13,233.08,174.61].forEach((f,i)=>arcadeTone(ctx,master,f,f*.985,.035+i*.105,.28,.14,.145,"square","lowpass",2600,520));
     arcadeTone(ctx,master,190,58,.38,.78,.2,"sawtooth","lowpass",1800,90);
     arcadeImpact(ctx,master,.68,.2,72,.38);
-  }else if(cardName==="大外れ"){
+  }else if(cardName==="道連れ"){
     arcadeNoise(ctx,master,0,.72,.25,"lowpass",5200,45);arcadeImpact(ctx,master,0,.72,148,.82);
     [440,329.63,246.94,164.81,110].forEach((f,i)=>arcadeTone(ctx,master,f,Math.max(31,f*.19),.035+i*.105,.92,.18,.19,i%2?"square":"sawtooth","lowpass",2400,65));
     arcadeTone(ctx,master,116.54,28,.3,1.1,.24,"sine","lowpass",620,48);
@@ -452,7 +452,7 @@ const CHANCE_POINT_EFFECTS={
   "超大当たり":{self:8000,others:-3000},
   "大当たり":{self:5000,others:2000},
   "ハズレ":{self:-4000,others:2000},
-  "大外れ":{self:-8000,others:-4000}
+  "道連れ":{self:-8000,others:-4000}
 };
 const CHANCE_WIN_MULTIPLIERS={"追い風":1.5,"倍プッシュ":2};
 const CHANCE_GLOBAL_WIN_MULTIPLIERS={"全員祝福":1.5,"大荒れ":1.5};
@@ -561,14 +561,14 @@ let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAU
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
 let lastEventId=null,lastRoomRules=null,rulePresetWriteKey="";
 let chanceEnabledValue=false,chanceGlobalEnabledValue=false;
-let chanceProbabilitiesValue={超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1};
+let chanceProbabilitiesValue={超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1};
 
 const CHANCE_MODES={
-  heaven:{超大当たり:5,大当たり:20,中当たり:35,小当たり:30,ハズレ:8,大外れ:2},
-  normal:{超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1},
-  hell:{超大当たり:1,大当たり:4,中当たり:25,小当たり:40,ハズレ:25,大外れ:5}
+  heaven:{超大当たり:5,大当たり:20,中当たり:35,小当たり:30,ハズレ:8,道連れ:2},
+  normal:{超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1},
+  hell:{超大当たり:1,大当たり:4,中当たり:25,小当たり:40,ハズレ:25,道連れ:5}
 };
-const CHANCE_PROBABILITY_KEYS=["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"];
+const CHANCE_PROBABILITY_KEYS=["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"];
 function probabilityMode(p){for(const [name,values] of Object.entries(CHANCE_MODES)){if(CHANCE_PROBABILITY_KEYS.every(k=>Number(p?.[k])===values[k]))return name;}return "custom";}
 function rebalanceChanceProbabilities(previous,editedKey,rawValue){
   if(rawValue===""||rawValue===null||rawValue===undefined)return null;
@@ -718,7 +718,7 @@ async function loadPlayerRulePreset(){
 }
 
 function homeChanceConfig(){
-  const probabilities={超大当たり:Number($("homeProbSuper").value),大当たり:Number($("homeProbBig").value),中当たり:Number($("homeProbMedium").value),小当たり:Number($("homeProbSmall").value),ハズレ:Number($("homeProbLose").value),大外れ:Number($("homeProbBust").value)};
+  const probabilities={超大当たり:Number($("homeProbSuper").value),大当たり:Number($("homeProbBig").value),中当たり:Number($("homeProbMedium").value),小当たり:Number($("homeProbSmall").value),ハズレ:Number($("homeProbLose").value),道連れ:Number($("homeProbBust").value)};
   return {mode:$("homeChanceMode").value,enabled:$("homeChanceEnabled").checked,globalEnabled:$("homeChanceGlobalEnabled").checked,cards:Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,!!$("homeChanceEditor").querySelector(`input[data-home-chance="${CSS.escape(n)}"]`)?.checked])),probabilities};
 }
 function saveHomeChanceConfig(){
@@ -737,13 +737,13 @@ function initializeHomeChanceSettings(){
     const saved=JSON.parse(localStorage.getItem("indianMahjongChanceSettings")||"null");
     if(saved){
       const prior=saved.probabilities||{};
-      const migrated=prior.超大当たり===undefined||prior.大外れ===undefined?{
+      const migrated=prior.超大当たり===undefined||prior.道連れ===undefined?{
         超大当たり:Math.min(1,Number(prior.大当たり??10)),
         大当たり:Math.max(0,Number(prior.大当たり??10)-Math.min(1,Number(prior.大当たり??10))),
         中当たり:Number(prior.中当たり??40),
         小当たり:Number(prior.小当たり??40),
         ハズレ:Math.max(0,Number(prior.ハズレ??10)-Math.min(1,Number(prior.ハズレ??10))),
-        大外れ:Math.min(1,Number(prior.ハズレ??10))
+        道連れ:Math.min(1,Number(prior.ハズレ??10))
       }:prior;
       config={...config,...saved,cards:{...config.cards,...(saved.cards||{})},probabilities:{...config.probabilities,...migrated}};
     }
@@ -1041,7 +1041,7 @@ function playChanceRevealQueue(){
   const overlay=$("chanceReveal");
   if(!overlay){chanceRevealQueue=[];return;}
   const name=draw.card_name||"";
-  const legendary=["超大当たり","大外れ"].includes(name);
+  const legendary=["超大当たり","道連れ"].includes(name);
   const jackpot=["大当たり","ハズレ"].includes(name);
   const meta=typeof CHANCE_CARDS!=="undefined"?CHANCE_CARDS.find(card=>card[0]===name):null;
   const rarity=meta?.[2]||"中当たり";
@@ -1050,7 +1050,7 @@ function playChanceRevealQueue(){
   const pluton=name==="超大当たり";
   chanceRevealPlaying=true;
   const runId=chanceRevealRunId;
-  const legacySide=["超大当たり","大当たり"].includes(name)?"heaven":["ハズレ","大外れ"].includes(name)?"hell":"";
+  const legacySide=["超大当たり","大当たり"].includes(name)?"heaven":["ハズレ","道連れ"].includes(name)?"hell":"";
   const grade=legendary?"premium":jackpot?"hot":positive?"chance":"normal";
   overlay.className="chance-reveal "+theme+" "+grade+(legacySide?" "+legacySide:"")+(pluton?" pluton":" regular");
   overlay.onclick=event=>{event.preventDefault();event.stopPropagation();dismissChanceReveal();};
