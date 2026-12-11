@@ -651,7 +651,7 @@ function playChanceRevealQueue(){
   const name=draw.card_name||"";
   const legendary=["超大当たり","大外れ"].includes(name);
   const jackpot=["大当たり","ハズレ"].includes(name);
-  const meta=CHANCE_CARDS.find(card=>card[0]===name);
+  const meta=typeof CHANCE_CARDS!=="undefined"?CHANCE_CARDS.find(card=>card[0]===name):null;
   const rarity=meta?.[2]||"中当たり";
   const positive=["超大当たり","大当たり"].includes(name)||["大当たり","中当たり","小当たり"].includes(rarity);
   const negative=["大外れ","ハズレ"].includes(name)||rarity==="ハズレ";
@@ -659,7 +659,8 @@ function playChanceRevealQueue(){
   const pluton=legendary;
   chanceRevealPlaying=true;
   const runId=chanceRevealRunId;
-  overlay.className="chance-reveal "+theme+(pluton?" pluton":" regular");
+  const legacySide=["超大当たり","大当たり"].includes(name)?"heaven":["ハズレ","大外れ"].includes(name)?"hell":"";
+  overlay.className="chance-reveal "+theme+(legacySide?" "+legacySide:"")+(pluton?" pluton":" regular");
   overlay.innerHTML=`<div class="chance-reveal-backdrop"></div>
     <div class="chance-reveal-embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="chance-pluton-word" aria-hidden="true">プチュン</div>
@@ -679,8 +680,8 @@ function playChanceRevealQueue(){
     requestAnimationFrame(()=>overlay.classList.add("active"));
     if(pluton)playPlutonSound();
   },startDelay));
-  const revealDelay=startDelay+(pluton?1050:520);
-  const duration=startDelay+(pluton?6500:5100);
+  const revealDelay=startDelay+(pluton?1050:legacySide?180:520);
+  const duration=startDelay+(pluton?5900:legacySide?4400:5100);
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
     overlay.classList.add("revealed");
