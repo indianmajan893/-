@@ -47,6 +47,7 @@ let chanceUseSelections={},chanceUsedPlayerIds=new Set(),chanceUseLockedRounds=n
 let chanceUseRevealTimer=null;
 let chanceAudioContext=null,chanceAudioUnlocked=false,chanceAudioMasterGain=null;
 let chanceAudioResumePromise=null,chanceAudioResumeStartedAt=0,chanceAudioResumeAttempt=0,chanceAudioPending=[];
+let chanceAudioHiddenClock=null,chanceAudioForegroundCheck=null,chanceAudioStateListener=null;
 let chanceAudioVolume=0.72,chanceAudioMuted=false;
 try{const saved=JSON.parse(localStorage.getItem("indianMahjongAudioSettings")||"null");if(saved){chanceAudioVolume=Math.max(0,Math.min(1,Number(saved.volume??.72)));chanceAudioMuted=saved.muted===true;}}catch{}
 let shownGameLifecycleEventIds=new Set(),gameLifecycleTimer=null,gameLifecycleStartTimer=null;
@@ -80,18 +81,49 @@ function resumeChanceAudio(){
   const ctx=chanceAudioContext;
   if(!ctx||ctx.state==="closed")return Promise.resolve(false);
   if(ctx.state==="running"){chanceAudioUnlocked=true;flushChanceAudioQueue();return Promise.resolve(true);}
-  if(chanceAudioResumePromise&&Date.now()-chanceAudioResumeStartedAt<1500)return chanceAudioResumePromise;
+  if(chanceAudioResumePromise&&Date.now()-chanceAudioResumeStartedAt<1200)return chanceAudioResumePromise;
   chanceAudioResumePromise=null;
   const attempt=++chanceAudioResumeAttempt;
   chanceAudioResumeStartedAt=Date.now();
   try{
-    chanceAudioResumePromise=ctx.resume().then(()=>{
-      const running=ctx.state==="running";
-      if(running){chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();}
+    const resume=Promise.resolve().then(()=>ctx.resume());
+    const timeout=new Promise(resolve=>setTimeout(()=>resolve(false),1400));
+    chanceAudioResumePromise=Promise.race([resume.then(()=>ctx.state==="running").catch(()=>false),timeout]).then(running=>{
+      if(running&&ctx===chanceAudioContext){chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();}
       return running;
-    }).catch(()=>false).finally(()=>{if(attempt===chanceAudioResumeAttempt)chanceAudioResumePromise=null;});
+    }).finally(()=>{if(attempt===chanceAudioResumeAttempt)chanceAudioResumePromise=null;});
   }catch{chanceAudioResumePromise=Promise.resolve(false);}
   return chanceAudioResumePromise;
+}
+function discardChanceAudioContext(){
+  const old=chanceAudioContext;
+  chanceAudioContext=null;chanceAudioUnlocked=false;chanceAudioMasterGain=null;
+  chanceAudioResumePromise=null;chanceAudioResumeAttempt++;
+  if(old&&old.state!=="closed"){try{const closing=old.close?.();if(closing?.catch)closing.catch(()=>{});}catch{}}
+}
+function handleChanceAudioPageHide(){
+  if(chanceAudioForegroundCheck){clearTimeout(chanceAudioForegroundCheck);chanceAudioForegroundCheck=null;}
+  chanceAudioHiddenClock=chanceAudioContext?.currentTime??null;
+  chanceAudioUnlocked=false;
+}
+function handleChanceAudioPageShow(){
+  const ctx=chanceAudioContext;
+  if(!ctx)return;
+  if(ctx.state!=="running"){discardChanceAudioContext();return;}
+  const clockBefore=chanceAudioHiddenClock;
+  chanceAudioHiddenClock=null;
+  // iOS Safari/PWA can report "running" while its audio clock/output is frozen.
+  // Check that the clock really advances after foregrounding; rebuild on the next
+  // trusted gesture if WebKit left the old audio unit stuck.
+  chanceAudioUnlocked=false;
+  if(chanceAudioForegroundCheck)clearTimeout(chanceAudioForegroundCheck);
+  chanceAudioForegroundCheck=setTimeout(()=>{
+    chanceAudioForegroundCheck=null;
+    if(chanceAudioContext!==ctx)return;
+    if(clockBefore!==null&&ctx.currentTime<=clockBefore+.015)discardChanceAudioContext();
+    else if(ctx.state==="running"){chanceAudioUnlocked=true;flushChanceAudioQueue();}
+    else discardChanceAudioContext();
+  },350);
 }
 function playWhenChanceAudioReady(callback){
   if(!chanceAudioContext)return false;
@@ -110,23 +142,38 @@ function unlockChanceAudio(){
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
   if(!AudioCtx)return false;
   try{
-    if(chanceAudioContext?.state==="closed"){chanceAudioContext=null;chanceAudioUnlocked=false;chanceAudioMasterGain=null;chanceAudioResumePromise=null;}
-    // iOS Safari/PWA: create the context and start a source node synchronously
-    // inside the trusted pointer/key gesture, not only resume() asynchronously.
+    // WebKit may leave an interrupted or long-stalled context unusable after
+    // Safari/PWA backgrounding. Recreate it while this trusted gesture is active.
+    if(chanceAudioContext&&(chanceAudioContext.state==="closed"||chanceAudioContext.state==="interrupted"||
+      (chanceAudioContext.state!=="running"&&chanceAudioResumeStartedAt&&Date.now()-chanceAudioResumeStartedAt>1200))){
+      discardChanceAudioContext();
+    }
     if(!chanceAudioContext)chanceAudioContext=new AudioCtx();
     const ctx=chanceAudioContext;
-    if(ctx.state==="running"){chanceAudioUnlocked=true;flushChanceAudioQueue();return true;}
+    if(ctx.state==="running"){
+      chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();return true;
+    }
+    // iOS Safari/PWA: synchronously start a near-silent source in the actual
+    // touch/pointer/key event, then request resume without waiting for a promise.
     const oscillator=ctx.createOscillator(),silentGain=ctx.createGain();
     silentGain.gain.value=0.00001;
     oscillator.connect(silentGain);silentGain.connect(ctx.destination);
     oscillator.start();oscillator.stop(ctx.currentTime+0.012);
-    if(ctx.addEventListener)ctx.addEventListener("statechange",()=>{
-      if(ctx.state==="running"){chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();}
-    });
-    // A pending iOS resume is reused briefly; if WebKit stalls it, a later gesture retries.
+    if(ctx.addEventListener&&!chanceAudioStateListener){
+      chanceAudioStateListener=()=>{
+        if(ctx!==chanceAudioContext)return;
+        if(ctx.state==="running"){chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();}
+        else if(ctx.state==="interrupted"||ctx.state==="closed")chanceAudioUnlocked=false;
+      };
+      ctx.addEventListener("statechange",chanceAudioStateListener);
+    }
     resumeChanceAudio();
     return true;
-  }catch(error){console.warn("音声の初期化に失敗しました",error);return false;}
+  }catch(error){
+    console.warn("音声の初期化に失敗しました",error);
+    discardChanceAudioContext();
+    return false;
+  }
 }
 function playChanceAnticipationSound(grade){
   if(!chanceAudioContext)return;
@@ -1158,11 +1205,15 @@ $("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue
 $("chanceMode").addEventListener("change",()=>{const p=CHANCE_MODES[$("chanceMode").value];if(!p)return;chanceProbabilitiesValue={...p};$("probBig").value=p.大当たり;$("probMedium").value=p.中当たり;$("probSmall").value=p.小当たり;$("probLose").value=p.ハズレ;chanceDirty=true;updateChanceCount();});
 $("dealButton").addEventListener("click",dealCards);
 $("drawChanceButton").addEventListener("click",drawChanceCard);
-document.addEventListener("pointerdown",unlockChanceAudio,{passive:true});
-document.addEventListener("touchend",unlockChanceAudio,{passive:true});
-document.addEventListener("keydown",unlockChanceAudio);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&chanceAudioContext?.state==="suspended")resumeChanceAudio();});
-window.addEventListener("pageshow",()=>{if(chanceAudioContext?.state==="suspended")resumeChanceAudio();});
+document.addEventListener("pointerdown",unlockChanceAudio,{passive:true,capture:true});
+document.addEventListener("touchstart",unlockChanceAudio,{passive:true,capture:true});
+document.addEventListener("keydown",unlockChanceAudio,true);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)handleChanceAudioPageHide();
+  else handleChanceAudioPageShow();
+});
+window.addEventListener("pagehide",handleChanceAudioPageHide);
+window.addEventListener("pageshow",handleChanceAudioPageShow);
 $("exchangeButton").addEventListener("click",exchangeCard);
 $("resultPanel").addEventListener("change",e=>{if(e.target.matches('input[name="resultType"]'))renderResultForm();});
 $("submitResultButton").addEventListener("click",submitResult);
