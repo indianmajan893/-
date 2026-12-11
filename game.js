@@ -46,7 +46,7 @@ const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set();
 let chanceUseSelections={},chanceUsedPlayerIds=new Set(),chanceUseLockedRounds=new Set(),chanceUseTransitionPending=false;
 let chanceUseRevealTimer=null;
 let chanceAudioContext=null,chanceAudioUnlocked=false,chanceAudioMasterGain=null;
-let chanceAudioResumePromise=null,chanceAudioPending=[];
+let chanceAudioResumePromise=null,chanceAudioResumeStartedAt=0,chanceAudioResumeAttempt=0,chanceAudioPending=[];
 let chanceAudioVolume=0.72,chanceAudioMuted=false;
 try{const saved=JSON.parse(localStorage.getItem("indianMahjongAudioSettings")||"null");if(saved){chanceAudioVolume=Math.max(0,Math.min(1,Number(saved.volume??.72)));chanceAudioMuted=saved.muted===true;}}catch{}
 let shownGameLifecycleEventIds=new Set(),gameLifecycleTimer=null,gameLifecycleStartTimer=null;
@@ -80,13 +80,16 @@ function resumeChanceAudio(){
   const ctx=chanceAudioContext;
   if(!ctx||ctx.state==="closed")return Promise.resolve(false);
   if(ctx.state==="running"){chanceAudioUnlocked=true;flushChanceAudioQueue();return Promise.resolve(true);}
-  if(chanceAudioResumePromise)return chanceAudioResumePromise;
+  if(chanceAudioResumePromise&&Date.now()-chanceAudioResumeStartedAt<1500)return chanceAudioResumePromise;
+  chanceAudioResumePromise=null;
+  const attempt=++chanceAudioResumeAttempt;
+  chanceAudioResumeStartedAt=Date.now();
   try{
     chanceAudioResumePromise=ctx.resume().then(()=>{
       const running=ctx.state==="running";
       if(running){chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();}
       return running;
-    }).catch(()=>false).finally(()=>{chanceAudioResumePromise=null;});
+    }).catch(()=>false).finally(()=>{if(attempt===chanceAudioResumeAttempt)chanceAudioResumePromise=null;});
   }catch{chanceAudioResumePromise=Promise.resolve(false);}
   return chanceAudioResumePromise;
 }
@@ -120,9 +123,7 @@ function unlockChanceAudio(){
     if(ctx.addEventListener)ctx.addEventListener("statechange",()=>{
       if(ctx.state==="running"){chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();}
     });
-    // A prior iOS PWA resume() can remain pending after the app returns from background.
-    // A fresh trusted gesture is allowed to make a new resume attempt.
-    chanceAudioResumePromise=null;
+    // A pending iOS resume is reused briefly; if WebKit stalls it, a later gesture retries.
     resumeChanceAudio();
     return true;
   }catch(error){console.warn("音声の初期化に失敗しました",error);return false;}
