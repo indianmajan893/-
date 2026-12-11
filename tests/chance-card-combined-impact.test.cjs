@@ -30,8 +30,8 @@ test("same-player and global win multipliers multiply instead of add", () => {
     { player_id: "c", card_name: "大荒れ" }
   ], roster);
   const byId = Object.fromEntries(result.players.map(p => [p.player_id, p]));
-  assert.equal(byId.a.winMultiplier, 2.25);
-  assert.equal(byId.b.winMultiplier, 3);
+  assert.equal(byId.a.winMultiplier, 3.375);
+  assert.equal(byId.b.winMultiplier, 4.5);
   assert.equal(byId.c.winMultiplier, 2.25);
   assert.equal(byId.a.ngPenaltyMultiplier, 2);
   assert.equal(byId.b.ngPenaltyMultiplier, 2);
