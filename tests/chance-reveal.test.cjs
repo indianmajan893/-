@@ -33,6 +33,7 @@ function makeHarness() {
     }
   };
   const sandbox = {
+    CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "大外れ":"共倒れ" },
     chanceChannel: { unsubscribe: true },
     chanceRealtimeReady: true,
     chanceRevealQueue: [],
@@ -277,8 +278,8 @@ test("game lifecycle events are replayed from room history and delivered over re
 });
 
 test("rare card labels are renamed without changing stable card identifiers", () => {
-  const sandbox = { esc: value => String(value ?? "") };
-  vm.runInNewContext(extractFunction("chanceCardDisplayName") + "\\n" + extractFunction("chanceCardMarkup"), sandbox);
+  const sandbox = { CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "大外れ":"共倒れ" }, esc: value => String(value ?? "") };
+  vm.runInNewContext(extractFunction("chanceCardDisplayName") + "\n" + extractFunction("chanceCardMarkup"), sandbox);
   const expected = {
     "超大当たり": "独り勝ち",
     "大当たり": "全員福招き",
@@ -292,4 +293,16 @@ test("rare card labels are renamed without changing stable card identifiers", ()
     assert.ok(markup.includes('class="chance-card-name">' + displayName), "show renamed label " + displayName);
   }
   assert.equal(sandbox.chanceCardDisplayName("追い風"), "追い風");
+});
+
+test("renamed rare-card descriptions retain the exact point effects", () => {
+  const expected = [
+    ["超大当たり", "引いた本人＋8,000点／他プレイヤーは各−3,000点！"],
+    ["大当たり", "引いた本人＋5,000点／他プレイヤーは各＋2,000点！"],
+    ["ハズレ", "引いた本人−4,000点／他プレイヤーは各＋2,000点！"],
+    ["大外れ", "引いた本人−8,000点／他プレイヤーも各−4,000点！"]
+  ];
+  for (const [stableName, effect] of expected) {
+    assert.ok(game.includes('["' + stableName + '","' + effect + '"'), stableName + " score effect remains unchanged");
+  }
 });
