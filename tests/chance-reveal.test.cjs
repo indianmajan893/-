@@ -93,7 +93,7 @@ test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", (
   const sandbox={chanceAudioContext:context,chanceAudioUnlocked:true,Math};
   vm.runInNewContext(extractFunction("playPlutonSound"),sandbox);
   sandbox.playPlutonSound();
-  assert.equal(nodes.filter(n=>n==="oscillator").length,2);
+  assert.equal(nodes.filter(n=>n==="oscillator").length,3);
   assert.equal(nodes.filter(n=>n==="bufferSource").length,1);
   assert.equal(nodes.filter(n=>n==="filter").length,1);
   assert.ok(nodes.filter(n=>n==="gain").length>=3);
@@ -238,4 +238,14 @@ test("game lifecycle announcements show correct round, players and completion co
   assert.equal(timers[1].delay,6200);
   sandbox.showGameLifecycleReveal({id:"end-1",event_type:"game_finished",payload:{wind:"南",hand_no:4}});
   assert.equal(timers.length,2,"duplicate event must not replay");
+});
+
+
+test("room reconnect clears stale overlays before replaying current lifecycle events", () => {
+  const enter=game.slice(game.indexOf("async function enterRoom("),game.indexOf("async function refreshRoom("));
+  const subscribe=game.slice(game.indexOf("function subscribeChanceChannel("),game.indexOf("function showChanceReveal("));
+  assert.ok(enter.indexOf("closeChanceChannel();")<enter.indexOf("await refreshRoom();"));
+  assert.ok(enter.indexOf("await refreshRoom();")<enter.indexOf("subscribeChanceChannel();"));
+  assert.ok(!subscribe.includes("closeChanceChannel();"));
+  assert.ok(game.includes('showGameLifecycleReveal(x)'));
 });
