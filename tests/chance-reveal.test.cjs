@@ -27,9 +27,9 @@ function makeHarness() {
     className: "chance-reveal",
     innerHTML: "",
     classList: {
-      add(...names) { const all = new Set(overlay.className.split(/\\s+/).filter(Boolean)); names.forEach(n => all.add(n)); overlay.className = [...all].join(" "); },
-      remove(...names) { const all = new Set(overlay.className.split(/\\s+/).filter(Boolean)); names.forEach(n => all.delete(n)); overlay.className = [...all].join(" "); },
-      contains(name) { return overlay.className.split(/\\s+/).includes(name); }
+      add(...names) { const all = new Set(overlay.className.split(/\s+/).filter(Boolean)); names.forEach(n => all.add(n)); overlay.className = [...all].join(" "); },
+      remove(...names) { const all = new Set(overlay.className.split(/\s+/).filter(Boolean)); names.forEach(n => all.delete(n)); overlay.className = [...all].join(" "); },
+      contains(name) { return overlay.className.split(/\s+/).includes(name); }
     }
   };
   const sandbox = {
