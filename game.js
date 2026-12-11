@@ -406,6 +406,7 @@ async function joinRoom(){
   finally{busy=false;$("joinButton").disabled=false;}
 }
 async function enterRoom(code,reconnect=false){
+  closeChanceChannel();
   currentCode=String(code);sessionStorage.setItem("indianMahjongRoom",currentCode);
   settingsDirty=false;chanceDirty=false;lastSettingsKey="";lastChanceKey="";
   $("loginPanel").hidden=true;$("gamePanel").hidden=false;$("roomCode").textContent=currentCode;
@@ -473,7 +474,8 @@ function closeChanceChannel(){
   if(overlay){overlay.classList.remove("active","revealed");overlay.hidden=true;overlay.innerHTML="";}
 }
 function subscribeChanceChannel(){
-  closeChanceChannel();
+  if(chanceChannel){client.removeChannel(chanceChannel);chanceChannel=null;}
+  chanceRealtimeReady=false;
   if(!currentRoom?.id)return;
   chanceChannel=client.channel("chance-draws-"+currentRoom.id)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"game_events",filter:"room_id=eq."+currentRoom.id},payload=>{
