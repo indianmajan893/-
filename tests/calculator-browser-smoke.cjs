@@ -58,7 +58,7 @@ const assert = require("node:assert/strict");
 
   await page.locator("#clearHand").click();
   await page.locator("#seat").selectOption("south");
-  for (const tile of ["1p","2p","3p","4p","5p","6p","7p","8p","9p","9s","9s","9s","5z"]) {
+  for (const tile of ["1p","2p","3p","4p","5p","6p","7s","8s","9s","9p","9p","9p","5z"]) {
     await page.locator('[data-tile="' + tile + '"]').click();
   }
   await page.locator("#targetWin").click();
