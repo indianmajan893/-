@@ -83,6 +83,24 @@ function unlockChanceAudio(){
   if(chanceAudioContext.state==="suspended")chanceAudioContext.resume().then(()=>{chanceAudioUnlocked=true;}).catch(()=>{});
   else chanceAudioUnlocked=true;
 }
+function playChanceAnticipationSound(grade){
+  if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
+  const ctx=chanceAudioContext,now=ctx.currentTime;
+  const hot=grade==="hot";
+  const master=ctx.createGain();master.gain.value=chanceAudioMuted?0:chanceAudioVolume;master.connect(chanceAudioOutput(ctx));
+  [hot?196:164.81,hot?293.66:220,hot?392:329.63].forEach((frequency,i)=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type="triangle";osc.frequency.setValueAtTime(frequency,now+i*.16);
+    gain.gain.setValueAtTime(.0001,now+i*.16);
+    gain.gain.exponentialRampToValueAtTime(hot?.16:.095,now+i*.16+.025);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+i*.16+.2);
+    osc.connect(gain);gain.connect(master);osc.start(now+i*.16);osc.stop(now+i*.16+.22);
+  });
+  const thump=ctx.createOscillator(),thumpGain=ctx.createGain();
+  thump.type="sine";thump.frequency.setValueAtTime(72,now);thump.frequency.exponentialRampToValueAtTime(42,now+.22);
+  thumpGain.gain.setValueAtTime(.0001,now);thumpGain.gain.exponentialRampToValueAtTime(hot?.28:.17,now+.012);thumpGain.gain.exponentialRampToValueAtTime(.0001,now+.26);
+  thump.connect(thumpGain);thumpGain.connect(master);thump.start(now);thump.stop(now+.28);
+}
 function playPlutonSound(){
   if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
   const ctx=chanceAudioContext,now=ctx.currentTime;
@@ -657,34 +675,44 @@ function playChanceRevealQueue(){
   const meta=typeof CHANCE_CARDS!=="undefined"?CHANCE_CARDS.find(card=>card[0]===name):null;
   const rarity=meta?.[2]||"中当たり";
   const positive=["超大当たり","大当たり"].includes(name)||["大当たり","中当たり","小当たり"].includes(rarity);
-  const negative=["大外れ","ハズレ"].includes(name)||rarity==="ハズレ";
   const theme=legendary?(name==="超大当たり"?"legendary-win":"legendary-loss"):jackpot?(name==="大当たり"?"jackpot-win":"jackpot-loss"):positive?"fortune":"misfortune";
   const pluton=legendary;
   chanceRevealPlaying=true;
   const runId=chanceRevealRunId;
   const legacySide=["超大当たり","大当たり"].includes(name)?"heaven":["ハズレ","大外れ"].includes(name)?"hell":"";
-  overlay.className="chance-reveal "+theme+(legacySide?" "+legacySide:"")+(pluton?" pluton":" regular");
+  const grade=legendary?"premium":jackpot?"hot":positive?"chance":"normal";
+  overlay.className="chance-reveal "+theme+" "+grade+(legacySide?" "+legacySide:"")+(pluton?" pluton":" regular");
   overlay.innerHTML=`<div class="chance-reveal-backdrop"></div>
+    <div class="chance-scanline" aria-hidden="true"></div>
+    <div class="chance-hold-indicator" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="chance-reveal-embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="chance-pluton-word" aria-hidden="true">プチュン</div>
     <div class="chance-reveal-content">
-      <div class="chance-reveal-kicker">${legendary?"LEGENDARY FATE":jackpot?"ROYAL JACKPOT":positive?"FORTUNE CARD":"CURSED CARD"}</div>
+      <div class="chance-reveal-kicker">${legendary?"PREMIUM CHANCE":jackpot?"FEVER CHANCE":positive?"CHANCE UP":"LAST CHANCE"}</div>
+      <div class="chance-reveal-player">${esc(draw.player_name||"プレイヤー")} が引いた！</div>
+      <div class="chance-signal" aria-hidden="true"><span></span><b></b><i></i></div>
       <div class="chance-aura" aria-hidden="true">${positive?"✦　✧　✦":"◆　✧　◆"}</div>
-      <p class="chance-reveal-player">${esc(draw.player_name||"プレイヤー")} が引いた！</p>
       <div class="chance-card-frame"><span class="chance-card-corner top-left">✦</span><span class="chance-card-corner top-right">✦</span><div class="chance-reveal-icon">${esc(draw.emoji||"🃏")}</div><span class="chance-card-corner bottom-left">✦</span><span class="chance-card-corner bottom-right">✦</span></div>
       <h2>${esc(chanceCardDisplayName(name||"チャンスカード"))}</h2>
       <p class="chance-reveal-effect">${esc(draw.effect_text||"")}</p>
-      <div class="chance-reveal-seal">${legendary?"運命が動く":jackpot?"ROYAL FORTUNE":positive?"幸運をつかめ":"運命のいたずら"}</div>
+      <div class="chance-reveal-seal">${legendary?"運命が動く":jackpot?"FEVER!!":positive?"チャンス到来":"まさかの展開"}</div>
     </div>`;
   overlay.hidden=false;
   const startDelay=sharedEventStartDelay(draw.created_at);
+  const phase=(className)=>{if(runId===chanceRevealRunId)overlay.classList.add(className);};
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
     requestAnimationFrame(()=>overlay.classList.add("active"));
-    if(pluton)playPlutonSound();
+    if(!pluton)playChanceAnticipationSound(grade);
   },startDelay));
-  const revealDelay=startDelay+(pluton?1050:legacySide?180:520);
-  const duration=startDelay+(pluton?5900:legacySide?4400:5100);
+  const teaseDelay=startDelay+(pluton?620:grade==="hot"?420:700);
+  chanceRevealTimers.push(setTimeout(()=>{
+    if(runId!==chanceRevealRunId)return;
+    phase("tease");
+    if(pluton)playPlutonSound();
+  },teaseDelay));
+  const revealDelay=startDelay+(pluton?1680:grade==="hot"?1120:1480);
+  const duration=startDelay+(pluton?6500:grade==="hot"?5700:5300);
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
     overlay.classList.add("revealed");
@@ -692,7 +720,7 @@ function playChanceRevealQueue(){
   },revealDelay));
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
-    overlay.classList.remove("active","revealed");
+    overlay.classList.remove("active","tease","revealed");
     overlay.hidden=true;
     chanceRevealPlaying=false;
     chanceRevealTimers=[];
