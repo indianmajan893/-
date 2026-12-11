@@ -249,3 +249,15 @@ test("room reconnect clears stale overlays before replaying current lifecycle ev
   assert.ok(!subscribe.includes("closeChanceChannel();"));
   assert.ok(game.includes('showGameLifecycleReveal(x)'));
 });
+
+
+test("game lifecycle events are replayed from room history and delivered over realtime", () => {
+  const refresh=extractFunction("refreshRoom");
+  const subscribe=extractFunction("subscribeChanceChannel");
+  assert.ok(refresh.includes('"game_started","game_finished"'));
+  assert.ok(refresh.includes('x.event_type==="game_started"'));
+  assert.ok(refresh.includes('x.event_type==="game_finished"'));
+  assert.ok(subscribe.includes('row.event_type==="game_started"||row.event_type==="game_finished"'));
+  assert.ok(subscribe.includes("showGameLifecycleReveal(row)"));
+  assert.ok(game.includes('table:"game_events"'));
+});
