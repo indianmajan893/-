@@ -398,10 +398,7 @@ function initializeHomeChanceSettings(){
 async function initialize(){
   try{
     $("connectionStatus").textContent="接続中…";
-    let r=await client.auth.getSession();if(r.error)throw r.error;
-    if(!r.data.session){r=await client.auth.signInAnonymously();if(r.error)throw r.error;}
-    const s=await client.auth.getSession();if(s.error)throw s.error;
-    currentUser=s.data.session?.user;if(!currentUser)throw new Error("ログイン情報を取得できません");
+    await ensureAuthenticatedSession();
     $("connectionStatus").textContent="オンライン";message("接続準備完了");
     const savedName=localStorage.getItem("indianMahjongName");if(savedName)$("name").value=savedName;
     const savedCapacity=localStorage.getItem("indianMahjongCapacity");if(savedCapacity)$("capacity").value=savedCapacity;
@@ -436,7 +433,45 @@ function returnToHome(event){
   refreshRuleChoiceFromSaved(true);
   window.scrollTo({top:0,behavior:"smooth"});
 }
-async function waitLogin(){if(!currentUser)await initialize();if(!currentUser)throw new Error("ログインできません。再読み込みしてください");}
+async function getOrCreateAuthSession(auth){
+  let session=null;
+  try{
+    const result=await auth.getSession();
+    if(!result.error)session=result.data?.session||null;
+  }catch(e){console.warn("保存済みログイン状態を確認できません。新規ログインを試します",e);}
+  if(!session?.access_token||!session?.user?.id){
+    const result=await auth.signInAnonymously();
+    if(result.error)throw new Error("この端末の匿名ログインに失敗しました："+result.error.message);
+    session=result.data?.session||null;
+  }
+  if(!session?.access_token||!session?.user?.id)throw new Error("ログイン情報を作成できませんでした。ブラウザのサイトデータ保存を許可して再読み込みしてください");
+  return session;
+}
+let authSessionPromise=null;
+async function ensureAuthenticatedSession(){
+  if(authSessionPromise)return authSessionPromise;
+  authSessionPromise=(async()=>{
+    const session=await getOrCreateAuthSession(client.auth);
+    currentUser=session.user;
+    return session;
+  })();
+  try{return await authSessionPromise;}
+  finally{authSessionPromise=null;}
+}
+client.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;});
+async function rpcWithAuth(functionName,args){
+  await ensureAuthenticatedSession();
+  let result=await client["rpc"](functionName,args);
+  const status=Number(result.error?.status||0);
+  if(result.error&&(status===401||result.error.code==="PGRST301")){
+    console.warn("認証切れを検出したため匿名ログインを更新します",result.error);
+    await client.auth.signOut({scope:"local"});
+    await ensureAuthenticatedSession();
+    result=await client["rpc"](functionName,args);
+  }
+  return result;
+}
+async function waitLogin(){await ensureAuthenticatedSession();}
 function getName(){const n=$("name").value.trim();if(!n){notify("プレイヤー名を入力してください");return null;}localStorage.setItem("indianMahjongName",n);return n;}
 
 async function createRoom(){
@@ -447,7 +482,7 @@ async function createRoom(){
   const creationNg=localStorage.getItem("indianMahjongNgSettings");
   const creationChance=localStorage.getItem("indianMahjongChanceSettings");
   busy=true;$("createButton").disabled=true;
-  try{await waitLogin();const {data,error}=await client.rpc("create_game_room",{p_capacity:Number($("capacity").value),p_name:name,p_exchange_enabled:$("exchangeEnabled").checked,p_game_mode:$("gameMode").value});
+  try{await waitLogin();const {data,error}=await rpcWithAuth("create_game_room",{p_capacity:Number($("capacity").value),p_name:name,p_exchange_enabled:$("exchangeEnabled").checked,p_game_mode:$("gameMode").value});
     if(error)throw error;
     localStorage.setItem("indianMahjongCapacity",$("capacity").value);
     localStorage.setItem("indianMahjongMode",$("gameMode").value);
@@ -466,7 +501,7 @@ async function applySavedHostSettings(){
     try{
       const ng=JSON.parse(ngRaw);
       if(CARD_NAMES.every(n=>Number.isInteger(ng[n])&&ng[n]>=0&&ng[n]<=2)&&countCards(ng)>=Number(currentRoom.capacity)){
-        const {error}=await client.rpc("set_game_card_settings",{p_code:currentCode,p_settings:ng});
+        const {error}=await rpcWithAuth("set_game_card_settings",{p_code:currentCode,p_settings:ng});
         if(error)throw error;
       }
     }catch(e){console.warn("前回のNG設定を引き継げませんでした",e);}
@@ -475,7 +510,7 @@ async function applySavedHostSettings(){
   if(chanceRaw){
     try{
       const p=JSON.parse(chanceRaw);
-      const {error}=await client.rpc("set_game_chance_settings",{p_code:currentCode,p_enabled:!!p.enabled,p_global_enabled:!!p.globalEnabled,p_cards:p.cards,p_probabilities:p.probabilities});
+      const {error}=await rpcWithAuth("set_game_chance_settings",{p_code:currentCode,p_enabled:!!p.enabled,p_global_enabled:!!p.globalEnabled,p_cards:p.cards,p_probabilities:p.probabilities});
       if(error)throw error;
     }catch(e){console.warn("前回のチャンスカード設定を引き継げませんでした",e);}
   }
@@ -484,7 +519,7 @@ async function applySavedHostSettings(){
 async function joinRoom(){
   if(busy)return;const name=getName();if(!name)return;const code=$("joinCode").value.trim();if(!/^\d{6}$/.test(code)){notify("6桁のルーム番号を入力してください");return;}
   busy=true;$("joinButton").disabled=true;
-  try{await waitLogin();const {error}=await client.rpc("join_game_room",{p_code:code,p_name:name});if(error)throw error;await enterRoom(code);notify("ルームに参加しました");}
+  try{await waitLogin();const {error}=await rpcWithAuth("join_game_room",{p_code:code,p_name:name});if(error)throw error;await enterRoom(code);notify("ルームに参加しました");}
   catch(e){console.error(e);notify("参加できません："+e.message);}
   finally{busy=false;$("joinButton").disabled=false;}
 }
@@ -502,7 +537,7 @@ async function enterRoom(code,reconnect=false){
 async function refreshRoom(){
   if(!currentCode||refreshing)return;refreshing=true;
   try{
-    const {data,error}=await client.rpc("get_game_state",{p_code:currentCode});if(error)throw error;
+    const {data,error}=await rpcWithAuth("get_game_state",{p_code:currentCode});if(error)throw error;
     if(!data?.room)throw new Error("ルームが見つかりません");
     currentRoom=data.room;players=data.players||[];cards=data.cards||[];latestResult=data.latest_result||null;events=data.events||[];
     const {data:chanceRows,error:chanceRowsError}=await client.from("game_events")
@@ -671,7 +706,7 @@ async function setChanceCardUse(use){
   if(busy||!currentCode||!chanceRealtimeReady)return;
   busy=true;renderChanceDraw();
   try{
-    const {data,error}=await client.rpc("set_chance_card_use",{p_code:currentCode,p_use:use});
+    const {data,error}=await rpcWithAuth("set_chance_card_use",{p_code:currentCode,p_use:use});
     if(error)throw error;
     if(me()?.id){const draw=chanceDraws.find(d=>d.player_id===me().id);chanceUseSelections[me().id]=use?{card_name:draw?.card_name,player_name:me()?.display_name,effect_text:draw?.effect_text,emoji:draw?.emoji}:null;}
     renderChanceDraw();
@@ -684,7 +719,7 @@ async function drawChanceCard(){
   if(!chanceRealtimeReady){notify("全員への演出同期接続を確認中です。少し待ってから引いてください");return;}
   busy=true;$("drawChanceButton").disabled=true;
   try{
-    const {data,error}=await client.rpc("draw_chance_card",{p_code:currentCode});
+    const {data,error}=await rpcWithAuth("draw_chance_card",{p_code:currentCode});
     if(error)throw error;
     const draw=data;
     if(draw?.id&&!chanceDraws.some(x=>x.id===draw.id))chanceDraws=[...chanceDraws,draw];
@@ -734,7 +769,7 @@ async function saveCardSettings(){
   if(busy||!isHost())return;if(isDealt()){notify("対局開始後は設定を変更できません");return;}
   if(countCards(editingSettings)<Number(currentRoom.capacity)){notify("NGカード枚数が不足しています");return;}
   busy=true;$("saveSettingsButton").disabled=true;
-  try{const {error}=await client.rpc("set_game_card_settings",{p_code:currentCode,p_settings:editingSettings});if(error)throw error;settingsDirty=false;lastSettingsKey=JSON.stringify(editingSettings);localStorage.setItem("indianMahjongNgSettings",JSON.stringify(editingSettings));await refreshRoom();notify("NGカード設定を保存しました");}
+  try{const {error}=await rpcWithAuth("set_game_card_settings",{p_code:currentCode,p_settings:editingSettings});if(error)throw error;settingsDirty=false;lastSettingsKey=JSON.stringify(editingSettings);localStorage.setItem("indianMahjongNgSettings",JSON.stringify(editingSettings));await refreshRoom();notify("NGカード設定を保存しました");}
   catch(e){notify("設定保存エラー："+e.message);}finally{busy=false;render();}
 }
 function renderChanceSettings(){
@@ -781,7 +816,7 @@ async function saveChanceSettings(){
   if(Object.values(chanceProbabilitiesValue).reduce((a,b)=>a+b,0)!==100){notify("抽選確率の合計を100%にしてください");return;}
   busy=true;
   try{
-    const {error}=await client.rpc("set_game_chance_settings",{
+    const {error}=await rpcWithAuth("set_game_chance_settings",{
       p_code:currentCode,p_enabled:chanceEnabledValue,p_global_enabled:chanceGlobalEnabledValue,
       p_cards:editingChance,p_probabilities:chanceProbabilitiesValue
     });
@@ -808,7 +843,7 @@ async function dealCards(){
   if(settingsDirty||chanceDirty){notify("設定を保存してから開始してください");return;}
   if(currentRoom.half_finished){notify("このゲームは終了しています");return;}
   busy=true;$("dealButton").disabled=true;
-  try{const {error}=await client.rpc("deal_game_cards",{p_code:currentCode});if(error)throw error;await refreshRoom();notify("NGカードを配布しました");}
+  try{const {error}=await rpcWithAuth("deal_game_cards",{p_code:currentCode});if(error)throw error;await refreshRoom();notify("NGカードを配布しました");}
   catch(e){notify("配布エラー："+e.message);}finally{busy=false;await refreshRoom();}
 }
 async function exchangeCard(){
@@ -817,7 +852,7 @@ async function exchangeCard(){
   if(p.exchange_used){notify("交換権は使用済みです");return;}
   if(!confirm("NGカードを1枚交換しますか？\n交換後のカードもご本人には表示されません。\n交換は1ゲームにつき1回で、取り消せません。"))return;
   busy=true;$("exchangeButton").disabled=true;
-  try{const {error}=await client.rpc("exchange_game_card",{p_code:currentCode});if(error)throw error;await refreshRoom();notify("NGカードを交換しました");}
+  try{const {error}=await rpcWithAuth("exchange_game_card",{p_code:currentCode});if(error)throw error;await refreshRoom();notify("NGカードを交換しました");}
   catch(e){notify("交換できません："+e.message);}finally{busy=false;await refreshRoom();}
 }
 async function submitResult(){
@@ -827,7 +862,7 @@ async function submitResult(){
   if(type==="draw")tenpai=document.querySelector('input[name="dealerTenpai"]:checked')?.value==="true";
   if(!confirm((type==="normal"?"通常和了":type==="ng"?"NG和了":"流局")+"で結果を確定しますか？"))return;
   busy=true;$("submitResultButton").disabled=true;
-  try{const {error}=await client.rpc("record_game_result",{p_code:currentCode,p_result_type:type,p_winner_id:winner,p_dealer_tenpai:tenpai});if(error)throw error;await refreshRoom();notify("結果を保存しました。全員で確認してください。");}
+  try{const {error}=await rpcWithAuth("record_game_result",{p_code:currentCode,p_result_type:type,p_winner_id:winner,p_dealer_tenpai:tenpai});if(error)throw error;await refreshRoom();notify("結果を保存しました。全員で確認してください。");}
   catch(e){notify("結果登録エラー："+e.message);}finally{busy=false;await refreshRoom();}
 }
 async function nextRound(){
@@ -838,10 +873,10 @@ async function nextRound(){
     : "結果を確認しました。次局へ進みますか？";
   if(!confirm(promptText))return;
   busy=true;$("nextRoundButton").disabled=true;
-  try{const {error}=await client.rpc("advance_game_round",{p_code:currentCode});if(error)throw error;
-    const state=await client.rpc("get_game_state",{p_code:currentCode});if(state.error)throw state.error;
+  try{const {error}=await rpcWithAuth("advance_game_round",{p_code:currentCode});if(error)throw error;
+    const state=await rpcWithAuth("get_game_state",{p_code:currentCode});if(state.error)throw state.error;
     if(state.data.room.half_finished){await refreshRoom();notify("対局終了です。");}
-    else{const d=await client.rpc("deal_game_cards",{p_code:currentCode});if(d.error)throw d.error;await refreshRoom();notify(reservedCount?"次局を開始しました。カード使用を全員に通知しました。":"次局を開始しました");}
+    else{const d=await rpcWithAuth("deal_game_cards",{p_code:currentCode});if(d.error)throw d.error;await refreshRoom();notify(reservedCount?"次局を開始しました。カード使用を全員に通知しました。":"次局を開始しました");}
   }catch(e){notify("次局への進行エラー："+e.message);await refreshRoom();}
   finally{busy=false;await refreshRoom();}
 }
@@ -849,7 +884,7 @@ async function finishHalf(){
   if(busy||!isHost()||!currentRoom.half_finished)return;
   if(!confirm("このゲームを終了します。次のゲームを始める準備をしますか？"))return;
   busy=true;
-  try{const {error}=await client.rpc("finish_game_half",{p_code:currentCode});if(error)throw error;settingsDirty=false;chanceDirty=false;lastSettingsKey="";lastChanceKey="";await refreshRoom();notify("次のゲームを開始できます");}
+  try{const {error}=await rpcWithAuth("finish_game_half",{p_code:currentCode});if(error)throw error;settingsDirty=false;chanceDirty=false;lastSettingsKey="";lastChanceKey="";await refreshRoom();notify("次のゲームを開始できます");}
   catch(e){notify("終了処理エラー："+e.message);}finally{busy=false;await refreshRoom();}
 }
 function renderMyCard(){
@@ -914,7 +949,7 @@ async function dissolveRoom(){
   if(!confirm("このルームを解散しますか？\\n参加者全員がルームから退出し、前回のルームへの再接続情報も無効になります。\\nこの操作は取り消せません。"))return;
   const code=currentCode;busy=true;$("dissolveButton").disabled=true;
   try{
-    const {error}=await client.rpc("dissolve_game_room",{p_code:code});
+    const {error}=await rpcWithAuth("dissolve_game_room",{p_code:code});
     if(error)throw error;
     leaveLocal("ルームを解散しました");
   }catch(e){
@@ -924,7 +959,7 @@ async function dissolveRoom(){
 async function leaveRoom(){
   if(!currentCode)return;if(!confirm("ルームから退出しますか？"))return;
   const code=currentCode;
-  try{const {error}=await client.rpc("leave_game_room",{p_code:code});if(error)throw error;}
+  try{const {error}=await rpcWithAuth("leave_game_room",{p_code:code});if(error)throw error;}
   catch(e){notify("退出エラー："+e.message);return;}
   leaveLocal("ルームから退出しました");
 }

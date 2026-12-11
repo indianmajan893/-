@@ -8,6 +8,7 @@ on:
       - feature/daily-bias-first
       - feature/jra-track-weather-observations
       - feature/cross-device-invite-link
+      - fix/cross-device-auth-session
   pull_request:
     branches:
       - main
@@ -33,6 +34,8 @@ jobs:
         run: node --test tests/chance-reveal.test.cjs
       - name: Test cross-device room invitations
         run: node --test tests/cross-device-invite.test.cjs
+      - name: Test cross-device anonymous auth recovery
+        run: node --test tests/cross-device-auth.test.cjs
       - name: Test sound settings, shared cue timing and reconnect replay
         run: node --test tests/audio-settings.test.cjs
       - name: Browser-test calculator tenpai and tsumo results
