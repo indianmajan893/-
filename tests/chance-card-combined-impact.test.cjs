@@ -91,3 +91,31 @@ test("activation reveal explains the combined multiplier and net effect to every
   assert.match(html, /Bob/);
   assert.match(html, /Carol/);
 });
+
+
+test("four-player one-card-per-player combination keeps fixed points and multipliers separate", () => {
+  const result = calculate([
+    { player_id: "a", card_name: "超大当たり" },
+    { player_id: "b", card_name: "大当たり" },
+    { player_id: "c", card_name: "追い風" },
+    { player_id: "d", card_name: "大荒れ" }
+  ], [
+    ...roster,
+    { id: "d", display_name: "Dave" }
+  ]);
+  const byId = Object.fromEntries(result.players.map(p => [p.player_id, p]));
+  assert.equal(result.cardCount, 4);
+  assert.deepEqual(
+    ["a", "b", "c", "d"].map(id => byId[id].delta),
+    [10000, 2000, -1000, -1000]
+  );
+  assert.deepEqual(
+    ["a", "b", "c", "d"].map(id => byId[id].winMultiplier),
+    [1.5, 1.5, 2.25, 1.5]
+  );
+  assert.deepEqual(
+    ["a", "b", "c", "d"].map(id => byId[id].ngPenaltyMultiplier),
+    [2, 2, 2, 2]
+  );
+  assert.equal(byId.c.winMultiplier * byId.c.dealerMultiplier * byId.c.tsumoMultiplier, 2.25);
+});
