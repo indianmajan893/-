@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const game = fs.readFileSync("game.js", "utf8");
+const css = fs.readFileSync("style.css", "utf8");
 
 function extractFunction(name) {
   const start = game.indexOf("function " + name + "(");
@@ -47,6 +48,7 @@ function makeHarness() {
     hidden: true,
     className: "chance-reveal",
     innerHTML: "",
+    setAttribute() {},
     classList: {
       add(...names) { const all = new Set(overlay.className.split(/\s+/).filter(Boolean)); names.forEach(n => all.add(n)); overlay.className = [...all].join(" "); },
       remove(...names) { const all = new Set(overlay.className.split(/\s+/).filter(Boolean)); names.forEach(n => all.delete(n)); overlay.className = [...all].join(" "); },
@@ -279,8 +281,8 @@ test("game lifecycle events are replayed from room history and delivered over re
 });
 
 test("rare card labels are renamed without changing stable card identifiers", () => {
-  const sandbox = { CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "大外れ":"共倒れ" }, esc: value => String(value ?? "") };
-  vm.runInNewContext(extractFunction("chanceCardDisplayName") + "\n" + extractFunction("chanceCardMarkup"), sandbox);
+  const sandbox = { CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "大外れ":"共倒れ" }, CHANCE_CARDS: [["超大当たり"],["大当たり"],["ハズレ"],["大外れ"]], esc: value => String(value ?? "") };
+  vm.runInNewContext(extractFunction("chanceCardDisplayName") + "\n" + extractFunction("chanceCardArtMarkup") + "\n" + extractFunction("chanceCardMarkup"), sandbox);
   const expected = {
     "超大当たり": "独り勝ち",
     "大当たり": "全員福招き",
@@ -377,8 +379,8 @@ test("ultra jackpot has a ten-second original fanfare and tap-to-skip audio cuto
   const fn=game.slice(game.indexOf("function playChanceOutcomeSound"),game.indexOf("function playGameLifecycleSound"));
   const sound=fn.slice(fn.indexOf('if(cardName==="超大当たり"){'),fn.indexOf('}else if(cardName==="大当たり"){'));
   assert.ok(sound.includes("chanceRevealSoundMaster=master;"));
-  assert.ok(sound.includes("now+10.35"));
-  assert.ok(sound.includes("for(let i=0;i<24;i++)"));
+  assert.ok(sound.includes("now+10.55"));
+  assert.ok(sound.includes("for(let i=0;i<38;i++)"));
   assert.ok(sound.includes("const climb="));
   assert.ok(game.includes("function stopChanceRevealAudio()"));
   assert.ok(game.includes("stopChanceRevealAudio();"));
@@ -394,7 +396,7 @@ test("all full-screen announcements are dismissible and cancel their timers",()=
   assert.ok(game.includes("overlay.onclick=event=>{event.preventDefault();event.stopPropagation();dismissChanceUseReveal();}"));
   assert.ok(game.includes("overlay.onclick=event=>{event.preventDefault();event.stopPropagation();dismissGameLifecycleReveal();}"));
   assert.ok(game.includes("chanceRevealTimers.forEach(timer=>clearTimeout(timer))"));
-  assert.ok(game.includes("pointer-events:auto"));
+  assert.ok(css.includes("pointer-events:auto"));
 });
 
 
