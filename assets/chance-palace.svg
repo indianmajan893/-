@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="豪華なインド宮殿の黄金の舞台">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#110b12"/><stop offset=".5" stop-color="#301019"/><stop offset="1" stop-color="#09070b"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ffe9a1" stop-opacity=".85"/><stop offset=".28" stop-color="#d99a34" stop-opacity=".32"/><stop offset="1" stop-color="#09070b" stop-opacity="0"/></radialGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fff0b0"/><stop offset=".35" stop-color="#c88a2d"/><stop offset=".7" stop-color="#f6d77d"/><stop offset="1" stop-color="#74451b"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#7c1624"/><stop offset="1" stop-color="#180912"/></linearGradient>
+ <pattern id="stars" width="80" height="80" patternUnits="userSpaceOnUse"><circle cx="10" cy="12" r="1.5" fill="#ffe6a0" opacity=".7"/><circle cx="54" cy="45" r="1" fill="#fff" opacity=".5"/><path d="M34 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#f4ce70" opacity=".4"/></pattern>
+</defs>
+<rect width="1200" height="900" fill="url(#bg)"/><rect width="1200" height="900" fill="url(#stars)"/>
+<ellipse cx="600" cy="430" rx="590" ry="500" fill="url(#glow)"/>
+<path d="M0 0H1200V130Q1080 40 960 115Q850 25 740 100Q600 0 460 100Q340 25 240 115Q120 40 0 130Z" fill="url(#red)" stroke="url(#gold)" stroke-width="8"/>
+<path d="M0 0Q130 130 250 0M950 0Q1070 130 1200 0" fill="none" stroke="#f0c76c" stroke-width="4"/>
+<g fill="none" stroke="url(#gold)" stroke-width="5">
+ <path d="M145 900V330Q145 160 300 160Q455 160 455 330V900M745 900V330Q745 160 900 160Q1055 160 1055 330V900"/>
+ <path d="M190 900V350Q190 205 300 205Q410 205 410 350V900M790 900V350Q790 205 900 205Q1010 205 1010 350V900" stroke-width="2"/>
+ <path d="M0 700Q180 620 300 700T600 700T900 700T1200 700" stroke-width="3" opacity=".6"/>
+</g>
+<g fill="url(#gold)" opacity=".9"><path d="M90 900V310h24v590M1086 900V310h24v590"/><path d="M70 310h64v18H70zM1066 310h64v18h-64z"/><path d="M78 295l44-80 44 80zM1034 295l44-80 44 80z"/></g>
+<g transform="translate(600 365)" fill="none" stroke="url(#gold)">
+ <circle r="260" stroke-width="8"/><circle r="238" stroke-width="2"/><circle r="205" stroke-width="3" stroke-dasharray="3 9"/>
+ <circle r="170" stroke-width="4"/><circle r="145" stroke-width="2"/>
+ <path d="M0-255Q30-170 0-145Q-30-170 0-255M0 255Q30 170 0 145Q-30 170 0 255M-255 0Q-170 30-145 0Q-170-30-255 0M255 0Q170 30 145 0Q170-30 255 0" stroke-width="6"/>
+ <g stroke-width="3"><path d="M0-205L45-120 130-130 120-45 205 0 120 45 130 130 45 120 0 205-45 120-130 130-120 45-205 0-120-45-130-130-45-120Z"/><path d="M0-170L30-85 85-85 85-30 170 0 85 30 85 85 30 85 0 170-30 85-85 85-85 30-170 0-85-30-85-85-30-85Z"/></g>
+ <circle r="76" fill="#3a1720" stroke-width="7"/><circle r="57" stroke-width="3"/><path d="M0-45L12-12 45 0 12 12 0 45-12 12-45 0-12-12Z" fill="#f1d27a" stroke-width="2"/>
+</g>
+<g fill="none" stroke="url(#gold)" stroke-width="5"><path d="M0 820Q300 720 600 820Q900 720 1200 820"/><path d="M0 850Q300 750 600 850Q900 750 1200 850"/></g>
+<ellipse cx="600" cy="790" rx="470" ry="92" fill="#170b12" stroke="url(#gold)" stroke-width="8"/><ellipse cx="600" cy="780" rx="420" ry="62" fill="none" stroke="#f0cf79" stroke-width="3"/>
+<g fill="#f8d77e"><circle cx="160" cy="420" r="7"/><circle cx="1040" cy="420" r="7"/><circle cx="270" cy="620" r="5"/><circle cx="930" cy="620" r="5"/><circle cx="600" cy="110" r="5"/></g>
+<g stroke="#f2d07a" fill="none" opacity=".7"><path d="M110 500q-35-35 0-70q35 35 0 70zm980 0q-35-35 0-70q35 35 0 70z" stroke-width="4"/><path d="M110 530v55m980-55v55" stroke-width="3"/></g>
+</svg>
