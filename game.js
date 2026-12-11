@@ -21,15 +21,15 @@ const CHANCE_CARDS = [
   ["鉄壁","次のNG和了ペナルティを半減！","中当たり","🛡️","ペナルティ半減"],
   ["全員祝福","全員の次の和了点数が1.5倍！","小当たり","🌈","全員1.5倍"],
   ["大荒れ","全員の和了点数が1.5倍、NGペナルティが2倍！","ハズレ","🔥","全員に影響"],
-  ["超大当たり","引いた本人＋8,000点／他プレイヤーは各−3,000点！","大当たり枠","🌟","本人＋8,000／他−3,000"],
-  ["大当たり","引いた本人＋5,000点／他プレイヤーは各＋2,000点！","大当たり枠","👼","本人＋5,000／他＋2,000"],
-  ["ハズレ","引いた本人−4,000点／他プレイヤーは各＋2,000点！","ハズレ枠","😈","本人−4,000／他＋2,000"],
-  ["大外れ","引いた本人−8,000点／他プレイヤーも各−4,000点！","ハズレ枠","💀","本人−8,000／他−4,000"]
+  ["超大当たり","引いた本人＋8,000点／他プレイヤーは各−3,000点！","超大当たり","🌟","本人＋8,000／他−3,000"],
+  ["大当たり","引いた本人＋5,000点／他プレイヤーは各＋2,000点！","大当たり","👼","本人＋5,000／他＋2,000"],
+  ["ハズレ","引いた本人−4,000点／他プレイヤーは各＋2,000点！","ハズレ","😈","本人−4,000／他＋2,000"],
+  ["大外れ","引いた本人−8,000点／他プレイヤーも各−4,000点！","大外れ","💀","本人−8,000／他−4,000"]
 ];
 const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
 const CHANCE_CARD_DISPLAY_NAMES={"超大当たり":"独り勝ち","大当たり":"全員福招き","ハズレ":"貧乏くじ","大外れ":"共倒れ"};
 function chanceCardDisplayName(cardName){return CHANCE_CARD_DISPLAY_NAMES[cardName]||cardName;}
-const GLOBAL_CHANCE_CARDS=new Set(["全員祝福","大荒れ","超大当たり","大当たり","ハズレ","大外れ"]);
+const GLOBAL_CHANCE_CARDS=new Set(["全員祝福","大荒れ"]);
 function countEligibleChanceCards(settings,globalEnabled){
   return CHANCE_CARDS.filter(([name])=>settings[name]===true&&(globalEnabled||!GLOBAL_CHANCE_CARDS.has(name))).length;
 }
@@ -416,11 +416,16 @@ let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAU
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
 let lastEventId=null,lastRoomRules=null,rulePresetWriteKey="";
 let chanceEnabledValue=false,chanceGlobalEnabledValue=false;
-let chanceProbabilitiesValue={大当たり:10,中当たり:40,小当たり:40,ハズレ:10};
+let chanceProbabilitiesValue={超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1};
 
-const CHANCE_MODES={heaven:{大当たり:25,中当たり:35,小当たり:30,ハズレ:10},normal:{大当たり:10,中当たり:40,小当たり:40,ハズレ:10},hell:{大当たり:5,中当たり:25,小当たり:40,ハズレ:30}};
-function probabilityMode(p){for(const [name,values] of Object.entries(CHANCE_MODES)){if(["大当たり","中当たり","小当たり","ハズレ"].every(k=>Number(p?.[k])===values[k]))return name;}return "custom";}
-function setProbabilityInputs(prefix,p){const ids=["Big","Medium","Small","Lose"],keys=["大当たり","中当たり","小当たり","ハズレ"];ids.forEach((suffix,i)=>{const el=$(prefix+suffix);if(el)el.value=p[keys[i]];});}
+const CHANCE_MODES={
+  heaven:{超大当たり:5,大当たり:20,中当たり:35,小当たり:30,ハズレ:8,大外れ:2},
+  normal:{超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1},
+  hell:{超大当たり:1,大当たり:4,中当たり:25,小当たり:40,ハズレ:25,大外れ:5}
+};
+const CHANCE_PROBABILITY_KEYS=["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"];
+function probabilityMode(p){for(const [name,values] of Object.entries(CHANCE_MODES)){if(CHANCE_PROBABILITY_KEYS.every(k=>Number(p?.[k])===values[k]))return name;}return "custom";}
+function setProbabilityInputs(prefix,p){const ids=["Super","Big","Medium","Small","Lose","Bust"];CHANCE_PROBABILITY_KEYS.forEach((key,i)=>{const el=$(prefix+ids[i]);if(el)el.value=Number(p?.[key]??CHANCE_MODES.normal[key]);});}
 function chanceCardMarkup(card,checkboxName,checked,disabled=false){const [name,desc,rarity,icon,effect]=card;return `<label class="chance-option chance-card-option"><input type="checkbox" data-${checkboxName}="${esc(name)}" ${checked?"checked":""} ${disabled?"disabled":""}><span class="chance-card-visual"><span class="chance-card-rarity">${esc(rarity)}</span><span class="chance-card-icon">${icon}</span><strong class="chance-card-name">${esc(chanceCardDisplayName(name))}</strong><b class="chance-card-effect">${esc(effect)}</b><small>${esc(desc)}</small></span></label>`;}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function notify(v){const e=$("toast");e.textContent=v;e.hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.hidden=true,2800);}
@@ -539,7 +544,7 @@ async function loadPlayerRulePreset(){
 }
 
 function homeChanceConfig(){
-  const probabilities={大当たり:Number($("homeProbBig").value),中当たり:Number($("homeProbMedium").value),小当たり:Number($("homeProbSmall").value),ハズレ:Number($("homeProbLose").value)};
+  const probabilities={超大当たり:Number($("homeProbSuper").value),大当たり:Number($("homeProbBig").value),中当たり:Number($("homeProbMedium").value),小当たり:Number($("homeProbSmall").value),ハズレ:Number($("homeProbLose").value),大外れ:Number($("homeProbBust").value)};
   return {mode:$("homeChanceMode").value,enabled:$("homeChanceEnabled").checked,globalEnabled:$("homeChanceGlobalEnabled").checked,cards:Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,!!$("homeChanceEditor").querySelector(`input[data-home-chance="${CSS.escape(n)}"]`)?.checked])),probabilities};
 }
 function saveHomeChanceConfig(){
@@ -1019,18 +1024,15 @@ function renderChanceSettings(){
   if(!chanceDirty){
     chanceEnabledValue=currentRoom.chance_enabled===true;
     chanceGlobalEnabledValue=currentRoom.chance_global_effects_enabled===true;
-    const p=currentRoom.chance_probabilities||{大当たり:10,中当たり:40,小当たり:40,ハズレ:10};
-    chanceProbabilitiesValue={大当たり:Number(p.大当たり??10),中当たり:Number(p.中当たり??40),小当たり:Number(p.小当たり??40),ハズレ:Number(p.ハズレ??10)};
+    const p={...CHANCE_MODES.normal,...(currentRoom.chance_probabilities||{})};
+    chanceProbabilitiesValue=Object.fromEntries(CHANCE_PROBABILITY_KEYS.map(k=>[k,Number(p[k]??CHANCE_MODES.normal[k])]));
   }
   $("chanceEnabled").checked=chanceEnabledValue;
   $("chanceGlobalEnabled").checked=chanceGlobalEnabledValue;
   $("chanceEnabled").disabled=!canEdit;$("chanceGlobalEnabled").disabled=!canEdit;
-  $("probBig").value=chanceProbabilitiesValue.大当たり;
-  $("probMedium").value=chanceProbabilitiesValue.中当たり;
-  $("probSmall").value=chanceProbabilitiesValue.小当たり;
-  $("probLose").value=chanceProbabilitiesValue.ハズレ;
+  setProbabilityInputs("prob",chanceProbabilitiesValue);
   $("chanceMode").value=probabilityMode(chanceProbabilitiesValue);
-  ["probBig","probMedium","probSmall","probLose"].forEach(id=>$(id).disabled=!canEdit);
+  ["probSuper","probBig","probMedium","probSmall","probLose","probBust"].forEach(id=>$(id).disabled=!canEdit);
   $("saveChanceButton").hidden=!canEdit;
   updateChanceCount();
 }
@@ -1223,8 +1225,8 @@ $("saveSettingsButton").addEventListener("click",saveCardSettings);
 $("saveChanceButton").addEventListener("click",saveChanceSettings);
 $("chanceEnabled").addEventListener("change",()=>{chanceEnabledValue=$("chanceEnabled").checked;chanceDirty=true;updateChanceCount();});
 $("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue=$("chanceGlobalEnabled").checked;chanceDirty=true;updateChanceCount();});
-["probBig","probMedium","probSmall","probLose"].forEach((id,i)=>$(id).addEventListener("input",()=>{const keys=["大当たり","中当たり","小当たり","ハズレ"];chanceProbabilitiesValue[keys[i]]=Number($(id).value);$("chanceMode").value=probabilityMode(chanceProbabilitiesValue);chanceDirty=true;updateChanceCount();}));
-$("chanceMode").addEventListener("change",()=>{const p=CHANCE_MODES[$("chanceMode").value];if(!p)return;chanceProbabilitiesValue={...p};$("probBig").value=p.大当たり;$("probMedium").value=p.中当たり;$("probSmall").value=p.小当たり;$("probLose").value=p.ハズレ;chanceDirty=true;updateChanceCount();});
+["probSuper","probBig","probMedium","probSmall","probLose","probBust"].forEach((id,i)=>$(id).addEventListener("input",()=>{chanceProbabilitiesValue[CHANCE_PROBABILITY_KEYS[i]]=Number($(id).value);$("chanceMode").value=probabilityMode(chanceProbabilitiesValue);chanceDirty=true;updateChanceCount();}));
+$("chanceMode").addEventListener("change",()=>{const p=CHANCE_MODES[$("chanceMode").value];if(!p)return;chanceProbabilitiesValue={...p};setProbabilityInputs("prob",p);chanceDirty=true;updateChanceCount();});
 $("dealButton").addEventListener("click",dealCards);
 $("drawChanceButton").addEventListener("click",drawChanceCard);
 $("dissolveButton").addEventListener("click",dissolveRoom);
