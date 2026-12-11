@@ -67,14 +67,26 @@ function extractFunction(name) {
           active: root.classList.contains("active"),
           className: root.className,
           plutonAnimation: word ? getComputedStyle(word).animationName : "missing",
+          tease: root.classList.contains("tease"),
           hasTitle: root.textContent.includes(root.querySelector("h2")?.textContent || "__missing__")
         };
       });
       if (!initial.visible || !initial.active || !initial.className.includes(item.side) || !initial.className.includes(item.mode)) {
         throw new Error(item.name + " initial render mismatch: " + JSON.stringify(initial));
       }
-      if (item.mode === "pluton" && initial.plutonAnimation !== "chance-pluton") {
-        throw new Error(item.name + " missing pluton CSS animation: " + JSON.stringify(initial));
+      if (item.mode === "pluton" && initial.plutonAnimation !== "none") {
+        throw new Error(item.name + " pluton animation started before the tease phase: " + JSON.stringify(initial));
+      }
+      if (item.mode === "pluton") {
+        await page.waitForTimeout(650);
+        const tease = await page.evaluate(() => {
+          const root = $("chanceReveal");
+          const word = root.querySelector(".chance-pluton-word");
+          return { active: root.classList.contains("active"), tease: root.classList.contains("tease"), animation: word ? getComputedStyle(word).animationName : "missing" };
+        });
+        if (!tease.active || !tease.tease || tease.animation !== "chance-pluton") {
+          throw new Error(item.name + " pluton sound/visual tease phase mismatch: " + JSON.stringify(tease));
+        }
       }
 
       await page.waitForTimeout(item.delay + 750);
