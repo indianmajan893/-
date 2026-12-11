@@ -934,7 +934,10 @@ async function nextRound(){
   if(!confirm(promptText))return;
   chanceUseTransitionPending=true;renderChanceDraw();
   busy=true;$("nextRoundButton").disabled=true;
-  try{const {error}=await rpcWithAuth("advance_game_round",{p_code:currentCode});if(error)throw error;
+  try{
+    const transitionKey=String(currentRoom.id)+":"+String(currentRoom.half_no)+":"+String(currentRoom.round_no);
+    const transitionAlreadyLocked=chanceUseLockedRounds.has(transitionKey);
+    if(!transitionAlreadyLocked){const {error}=await rpcWithAuth("advance_game_round",{p_code:currentCode});if(error)throw error;}
     const state=await rpcWithAuth("get_game_state",{p_code:currentCode});if(state.error)throw state.error;
     if(state.data.room.half_finished){await refreshRoom();notify("対局終了です。");}
     else{const d=await rpcWithAuth("deal_game_cards",{p_code:currentCode});if(d.error)throw d.error;await refreshRoom();notify(reservedCount?"次局を開始しました。カード使用を全員に通知しました。":"次局を開始しました");}
