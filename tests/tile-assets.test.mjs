@@ -14,11 +14,10 @@ for (const [group, expectedIds] of Object.entries(expected)) {
   const symbols = [...svg.matchAll(/<symbol id="tile-([^"]+)" viewBox="0 0 33 47">([\s\S]*?)<\/symbol>/g)];
   assert.deepEqual(symbols.map(x=>x[1]), expectedIds, group + " must contain every expected individual tile exactly once and in order");
   for (const [, id, artwork] of symbols) {
-    assert.ok(artwork.includes("<rect"), group + "/" + id + " must have a vector tile body");
-    assert.ok(artwork.includes("<text") || artwork.includes("<circle") || artwork.includes("<g"), group + "/" + id + " must have vector face artwork");
-    assert.ok(!artwork.includes("<image"), group + "/" + id + " must not rely on a low-resolution embedded bitmap");
+    assert.ok(artwork.includes("data:image/webp;base64,"), group + "/" + id + " must use the restored photographic tile artwork");
+    assert.ok(!artwork.includes("<rect"), group + "/" + id + " must not fall back to the simplified vector icon design");
     total++;
   }
 }
-assert.equal(total,37,"all 37 tile faces must have scalable vector artwork");
-console.log("All 37 high-definition vector tile assets passed.");
+assert.equal(total,37,"all 37 tile faces must be present");
+console.log("All 37 original photographic tile faces passed.");
