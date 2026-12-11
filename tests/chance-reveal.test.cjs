@@ -414,5 +414,8 @@ test("all fourteen chance cards render their dedicated original artwork", () => 
   assert.ok(game.includes('function chanceCardArtMarkup(cardName)'));
   assert.ok(game.includes('${chanceCardArtMarkup(name)}'));
   assert.ok(game.includes('${chanceCardArtMarkup(name)}<strong class="chance-card-name"'));
-  assert.ok(game.includes('assets/chance-art.svg#${symbol}'));
+  assert.ok(game.includes('assets/chance-art.svg?v=20261212-character-cards#${symbol}'));
+  assert.ok((art.match(/<path d="M61 75Q90 54 119 75/g) || []).length >= 10);
+  assert.ok(art.includes('M18 182L18 142') && art.includes('M58 43L35 9'));
+  assert.ok(art.includes('fill="#ffd7b7"') && art.includes('stroke-width="5"'));
 });
