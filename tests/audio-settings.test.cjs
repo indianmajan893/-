@@ -36,25 +36,28 @@ test("all chance-card and lifecycle sounds pass through the local master gain", 
   assert.match(game, /chanceAudioOutput\(ctx\)/);
 });
 
-test("master gain applies the saved volume and mute state", () => {
+test("master gain applies saved volume and mute through a peak limiter", () => {
   const calls = [];
   const destination = { name: "destination" };
+  const limiter = {threshold:{value:0},knee:{value:0},ratio:{value:0},attack:{value:0},release:{value:0},connect:node=>calls.push(["limiter-connect",node])};
   const gainNode = {
     context: null,
     gain: { setTargetAtTime: (...args) => calls.push(args) },
-    connect: node => calls.push(["connect", node])
+    connect: node => calls.push(["gain-connect", node])
   };
-  const ctx = { currentTime: 3, destination, createGain: () => gainNode };
+  const ctx = { currentTime: 3, destination, createGain: () => gainNode, createDynamicsCompressor: () => limiter };
   gainNode.context = ctx;
   const sandbox = { chanceAudioMasterGain: null, chanceAudioVolume: 0.35, chanceAudioMuted: false };
   vm.runInNewContext(extractFunction("chanceAudioOutput"), sandbox);
   const output = sandbox.chanceAudioOutput(ctx);
   assert.equal(output, gainNode);
-  assert.deepEqual(calls[0], ["connect", destination]);
-  assert.equal(calls[1][0], 0.35);
+  assert.deepEqual(calls[0], ["gain-connect", limiter]);
+  assert.deepEqual(calls[1], ["limiter-connect", destination]);
+  assert.equal(calls[2][0], 0.35);
+  assert.equal(limiter.ratio.value, 10);
   sandbox.chanceAudioMuted = true;
   sandbox.chanceAudioOutput(ctx);
-  assert.equal(calls[2][0], 0);
+  assert.equal(calls[3][0], 0);
 });
 
 test("shared event cue targets the same timestamp and clamps late arrivals", () => {
