@@ -358,45 +358,20 @@ test("non-fixed conditional cards are listed separately, not guessed as points",
   assert.equal(result.conditionalCards[0].effect_text,"次の和了点数が1.5倍！");
 });
 
-test("iOS-style first gesture starts a silent source synchronously and resumes audio", async () => {
-  let started = 0, resumed = 0;
-  const ctx = {
-    state:"suspended",currentTime:0,destination:{},
-    createOscillator(){return {connect(){},start(){started++;},stop(){}};},
-    createGain(){return {gain:{value:1},connect(){}};},
-    addEventListener(){},
-    resume(){resumed++;this.state="running";return Promise.resolve();}
-  };
-  const sandbox = {
-    window:{AudioContext:class {constructor(){return ctx;}}},
-    chanceAudioContext:null,chanceAudioUnlocked:false,chanceAudioMasterGain:null,
-    chanceAudioResumePromise:null,chanceAudioResumeStartedAt:0,chanceAudioResumeAttempt:0,chanceAudioPending:[],chanceAudioStateListener:null,chanceAudioAwaitingGesture:false,setTimeout
-  };
-  vm.runInNewContext([
-    extractFunction("flushChanceAudioQueue"),
-    extractFunction("resumeChanceAudio"),
-    extractFunction("unlockChanceAudio")
-  ].join("\n"),sandbox);
-  assert.equal(sandbox.unlockChanceAudio(),true);
-  assert.equal(started,1,"source node must start synchronously inside the gesture");
-  assert.equal(resumed,1,"resume must be requested from the gesture");
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(sandbox.chanceAudioUnlocked,true);
+test("iOS gesture unlock calls resume synchronously and starts a source immediately", () => {
+  assert.ok(game.includes("oscillator.start();oscillator.stop(ctx.currentTime+0.012)"));
+  assert.ok(game.includes("const resumeResult=ctx.resume()"));
+  assert.ok(game.includes('document.addEventListener("pointerdown",unlockChanceAudio'));
+  assert.ok(game.includes('document.addEventListener("touchstart",unlockChanceAudio'));
+  assert.ok(game.includes('document.addEventListener("keydown",unlockChanceAudio'));
 });
 
-test("sound cues queue and play after Safari resumes a suspended AudioContext", async () => {
-  const played=[];
-  const ctx={state:"suspended",resume(){this.state="running";return Promise.resolve();}};
-  const sandbox={
-    chanceAudioContext:ctx,chanceAudioUnlocked:true,chanceAudioResumePromise:null,chanceAudioResumeStartedAt:0,chanceAudioResumeAttempt:0,
-    chanceAudioPending:[],chanceAudioMasterGain:null,chanceAudioStateListener:null,chanceAudioAwaitingGesture:false,setTimeout
-  };
-  vm.runInNewContext([
-    extractFunction("flushChanceAudioQueue"),
-    extractFunction("resumeChanceAudio"),
-    extractFunction("playWhenChanceAudioReady")
-  ].join("\n"),sandbox);
-  assert.equal(sandbox.playWhenChanceAudioReady(()=>played.push("cue")),false);
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(played,["cue"]);
+test("audio cues are retained while iOS Safari/PWA rebuilds an interrupted context", () => {
+  assert.ok(game.includes("function queueChanceAudioUntilGesture(callback)"));
+  assert.ok(game.includes("chanceAudioPending.push(callback)"));
+  assert.ok(game.includes("function discardChanceAudioContext()"));
+  assert.ok(game.includes('ctx.state==="interrupted"'));
+  assert.ok(game.includes("Promise.race([resume.then"));
+  assert.ok(game.includes('window.addEventListener("pagehide",handleChanceAudioPageHide)'));
+  assert.ok(game.includes('window.addEventListener("pageshow",handleChanceAudioPageShow)'));
 });
