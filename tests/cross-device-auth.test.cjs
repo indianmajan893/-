@@ -91,4 +91,5 @@ test("Supabase CDN has a fallback and game.js loads only after the client is ava
   assert.match(html, /game\.js\?v=20261211-room-connection-fix-v1/);
   assert.match(html, /通信ライブラリの読込失敗/);
   assert.match(html, /retryConnectionButton/);
+  assert.match(html, /document\.addEventListener\("DOMContentLoaded",startLoader/);
 });
