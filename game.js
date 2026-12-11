@@ -553,8 +553,22 @@ function saveHomeChanceConfig(){
   return true;
 }
 function initializeHomeChanceSettings(){
-  let config={enabled:false,globalEnabled:false,cards:{...CHANCE_DEFAULTS},probabilities:{大当たり:10,中当たり:40,小当たり:40,ハズレ:10},mode:"normal"};
-  try{const saved=JSON.parse(localStorage.getItem("indianMahjongChanceSettings")||"null");if(saved)config={...config,...saved,cards:{...config.cards,...(saved.cards||{})},probabilities:{...config.probabilities,...(saved.probabilities||{})}};}catch(e){console.warn("チャンスカード設定を読み込めません",e);}
+  let config={enabled:false,globalEnabled:false,cards:{...CHANCE_DEFAULTS},probabilities:{...CHANCE_MODES.normal},mode:"normal"};
+  try{
+    const saved=JSON.parse(localStorage.getItem("indianMahjongChanceSettings")||"null");
+    if(saved){
+      const prior=saved.probabilities||{};
+      const migrated=prior.超大当たり===undefined||prior.大外れ===undefined?{
+        超大当たり:Math.min(1,Number(prior.大当たり??10)),
+        大当たり:Math.max(0,Number(prior.大当たり??10)-Math.min(1,Number(prior.大当たり??10))),
+        中当たり:Number(prior.中当たり??40),
+        小当たり:Number(prior.小当たり??40),
+        ハズレ:Math.max(0,Number(prior.ハズレ??10)-Math.min(1,Number(prior.ハズレ??10))),
+        大外れ:Math.min(1,Number(prior.ハズレ??10))
+      }:prior;
+      config={...config,...saved,cards:{...config.cards,...(saved.cards||{})},probabilities:{...config.probabilities,...migrated}};
+    }
+  }catch(e){console.warn("チャンスカード設定を読み込めません",e);}
   $("homeChanceEnabled").checked=!!config.enabled;
   $("homeChanceGlobalEnabled").checked=!!config.globalEnabled;
   $("homeChanceEditor").innerHTML=CHANCE_CARDS.map(card=>chanceCardMarkup(card,"home-chance",config.cards[card[0]]!==false)).join("");
