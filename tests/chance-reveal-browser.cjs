@@ -23,8 +23,8 @@ function extractFunction(name) {
     await page.setContent('<style>' + css + '</style><div id="chanceReveal" class="chance-reveal" role="alert" aria-live="assertive" hidden></div><div id="chanceUseReveal" class="chance-use-reveal" role="alert" aria-live="assertive" hidden></div><div id="gameLifecycleReveal" class="game-lifecycle-reveal" role="alert" aria-live="assertive" hidden></div>');
     const script = [
       'let chanceRevealQueue=[],chanceRevealPlaying=false,chanceRevealTimers=[],chanceRevealRunId=0;',
-      'const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set(),shownGameLifecycleEventIds=new Set();let chanceUseRevealTimer=null,chanceUsedPlayerIds=new Set(),gameLifecycleTimer=null;',
-      'function chanceActivationKey(){return "test-activation"} function renderChanceDraw(){}',
+      'const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set(),shownGameLifecycleEventIds=new Set();let chanceUseRevealTimer=null,chanceUseRevealStartTimer=null,chanceUsedPlayerIds=new Set(),gameLifecycleTimer=null,gameLifecycleStartTimer=null;',
+      'function chanceActivationKey(){return "test-activation"} function renderChanceDraw(){} function sharedEventStartDelay(){return 0;}',
       'function playPlutonSound(){} function playChanceActivationSound(){} function playChanceOutcomeSound(){} function playGameLifecycleSound(){}',
       'function $(id){return document.getElementById(id)}',
       'function esc(v){return String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;", "\\x27":"&#39;"}[c]))}',
@@ -52,6 +52,7 @@ function extractFunction(name) {
         effect_text: "演出表示テスト"
       }), item.name);
 
+      await page.waitForTimeout(30);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
       const initial = await page.evaluate(() => {
         const root = $("chanceReveal");
