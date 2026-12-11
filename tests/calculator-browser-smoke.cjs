@@ -72,6 +72,21 @@ const assert = require("node:assert/strict");
   assert.match(sanmaResult, /1,000/, "sanma no-tsumo-loss child payment should total 1,000 points");
   assert.match(sanmaResult, /東家の支払い[\s\S]*600点/, "sanma dealer share should be 600 points");
   assert.match(sanmaResult, /西家の支払い[\s\S]*400点/, "sanma remaining-child share should be 400 points");
+
+  await page.locator("#kita").fill("1");
+  await page.locator("#calculate").click();
+  const kitaResult = await page.locator("#calcResult").innerText();
+  assert.match(kitaResult, /抜きドラ（北）/, "one extracted North must be counted as a bonus han");
+  assert.match(kitaResult, /2翻 30符/, "one kita must add exactly one han");
+  assert.match(kitaResult, /2,000/, "kita bonus must flow through sanma no-tsumo-loss payments");
+
+  await page.locator("#analyzeDiscards").click();
+  await page.locator("#discardResult .discard-option").first().waitFor();
+  const sanmaDiscardHtml = await page.locator("#discardResult").innerHTML();
+  for (const unavailable of ["2m","3m","4m","5m","6m","7m","8m"]) {
+    assert.equal(sanmaDiscardHtml.includes('aria-label="' + unavailable + '"'), false,
+      "sanma discard analysis must never show removed manzu as ukeire: " + unavailable);
+  }
   assert.equal(pageErrors.length, 0, "browser must not emit uncaught page errors: " + pageErrors.join(" | "));
   await browser.close();
   console.log("Calculator browser smoke passed: four-player tsumo/tenpai, immediate tile sorting, and sanma tile/chi restrictions.");
