@@ -7,7 +7,8 @@ const game = fs.readFileSync("game.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 
 function extractFunction(name) {
-  const start = game.indexOf("function " + name + "(");
+  let start = game.indexOf("function " + name + "(");
+  if (start < 0) start = game.indexOf("async function " + name + "(");
   assert.notEqual(start, -1, "missing function " + name);
   const brace = game.indexOf("{", start);
   let depth = 0;
@@ -118,4 +119,24 @@ test("chance-card and game lifecycle sounds use the rebuilt arcade sound engine"
 test("the chance-card panel does not advertise sound-effect features", () => {
   assert.doesNotMatch(html, /効果音付き/);
   assert.doesNotMatch(html, /音声を有効にするため/);
+});
+
+test("host room dissolve calls the server RPC and exits locally only after success", async () => {
+  const calls=[];
+  const button={disabled:false};
+  const sandbox={
+    busy:false,currentCode:"123456",
+    isHost:()=>true,confirm:()=>true,
+    rpcWithAuth:async(name,args)=>{calls.push([name,args]);return {error:null};},
+    leaveLocal:message=>calls.push(["leaveLocal",message]),
+    $:id=>id==="dissolveButton"?button:null,
+    console
+  };
+  vm.runInNewContext(extractFunction("dissolveRoom"),sandbox);
+  await sandbox.dissolveRoom();
+  assert.deepEqual(calls,[
+    ["dissolve_game_room",{p_code:"123456"}],
+    ["leaveLocal","ルームを解散しました"]
+  ]);
+  assert.equal(button.disabled,false);
 });
