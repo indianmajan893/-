@@ -309,7 +309,7 @@ test("renamed rare-card descriptions retain the exact point effects", () => {
 });
 
 test("simultaneous fixed-point cards are summed correctly for every player", () => {
-  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}}};
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}},CHANCE_WIN_MULTIPLIERS:{"追い風":1.5,"倍プッシュ":2},CHANCE_GLOBAL_WIN_MULTIPLIERS:{"全員祝福":1.5,"大荒れ":1.5}};
   vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
   const roster = [{id:"a",display_name:"東家"},{id:"b",display_name:"南家"},{id:"c",display_name:"西家"}];
   const cards = [
@@ -320,11 +320,11 @@ test("simultaneous fixed-point cards are summed correctly for every player", () 
   assert.deepEqual(Array.from(result.players, p => [p.player_id,p.player_name,p.delta]), [
     ["a","東家",4000],["b","南家",-11000],["c","西家",-7000]
   ]);
-  assert.deepEqual(Array.from(result.conditionalCards), []);
+  assert.equal(result.players.length, 3);
 });
 
 test("single card totals include all opponents and players without a card", () => {
-  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}}};
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}},CHANCE_WIN_MULTIPLIERS:{"追い風":1.5,"倍プッシュ":2},CHANCE_GLOBAL_WIN_MULTIPLIERS:{"全員祝福":1.5,"大荒れ":1.5}};
   vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
   const result = sandbox.calculateChanceUseImpact(
     [{player_id:"a",player_name:"東家",card_name:"大当たり"}],
@@ -333,16 +333,16 @@ test("single card totals include all opponents and players without a card", () =
   assert.deepEqual(Array.from(result.players, p => p.delta), [5000,2000,2000]);
 });
 
-test("non-fixed conditional cards are listed separately, not guessed as points", () => {
-  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}}};
+test("win multiplier cards are included in the combined effect calculation", () => {
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}},CHANCE_WIN_MULTIPLIERS:{"追い風":1.5,"倍プッシュ":2},CHANCE_GLOBAL_WIN_MULTIPLIERS:{"全員祝福":1.5,"大荒れ":1.5}};
   vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
   const result = sandbox.calculateChanceUseImpact(
     [{player_id:"a",player_name:"東家",card_name:"追い風",effect_text:"次の和了点数が1.5倍！"}],
     [{id:"a",display_name:"東家"},{id:"b",display_name:"南家"}]
   );
   assert.deepEqual(Array.from(result.players, p => p.delta), [0,0]);
-  assert.equal(result.conditionalCards[0].card_name,"追い風");
-  assert.equal(result.conditionalCards[0].effect_text,"次の和了点数が1.5倍！");
+  assert.equal(result.players[0].winMultiplier,1.5);
+  assert.deepEqual(Array.from(result.players[0].conditionalBonuses), []);
 });
 
 test("iOS gesture unlock calls resume synchronously and starts a source immediately", () => {

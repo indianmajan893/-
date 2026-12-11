@@ -31,7 +31,11 @@ function extractFunction(name) {
       'function esc(v){return String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;", "\\x27":"&#39;"}[c]))}',
       extractFunction("chanceCardDisplayName"),
       'const CHANCE_POINT_EFFECTS={"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}};',
+      'const CHANCE_WIN_MULTIPLIERS={"追い風":1.5,"倍プッシュ":2};',
+      'const CHANCE_GLOBAL_WIN_MULTIPLIERS={"全員祝福":1.5,"大荒れ":1.5};',
       extractFunction("calculateChanceUseImpact"),
+      extractFunction("chanceMultiplierText"),
+      extractFunction("chanceSourceText"),
       extractFunction("chanceUseImpactMarkup"),
       extractFunction("clearChanceRevealTimers"),
       extractFunction("showChanceReveal"),
@@ -128,7 +132,7 @@ function extractFunction(name) {
       hasFirst:$("chanceUseReveal").textContent.includes("独り勝ち"),
       hasSecond:$("chanceUseReveal").textContent.includes("共倒れ"),
       hasEffect:$("chanceUseReveal").textContent.includes("本人＋8,000点／他−3,000点"),
-      hasTotals:$("chanceUseReveal").textContent.includes("東家+4,000点")&&$("chanceUseReveal").textContent.includes("南家-11,000点")&&$("chanceUseReveal").textContent.includes("西家-7,000点")
+      hasTotals:$("chanceUseReveal").textContent.includes("東家")&&$("chanceUseReveal").textContent.includes("固定点数変動 +4,000点")&&$("chanceUseReveal").textContent.includes("固定点数変動 -11,000点")&&$("chanceUseReveal").textContent.includes("固定点数変動 -7,000点")
     }));
     if(!activation.visible||!activation.active||!activation.hasHeadline||!activation.hasFirst||!activation.hasSecond||!activation.hasEffect||!activation.hasTotals)
       throw new Error("card-use announcement mismatch: "+JSON.stringify(activation));
