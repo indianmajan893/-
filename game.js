@@ -40,7 +40,7 @@ function clearChanceRevealTimers(){
   chanceRevealTimers.forEach(timer=>clearTimeout(timer));
   chanceRevealTimers=[];
 }
-const shownChanceEventIds=new Set();
+const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set();
 let chanceUseSelections={};
 let chanceUseRevealTimer=null;
 let chanceAudioContext=null,chanceAudioUnlocked=false;
@@ -75,10 +75,15 @@ function playChanceActivationSound(){
     osc.connect(gain);gain.connect(ctx.destination);osc.start(now+i*.09);osc.stop(now+i*.09+.44);
   });
 }
-function showChanceUseReveal(payload){
+function chanceActivationKey(payload,halfNo=currentRoom?.half_no){
+  const ids=(Array.isArray(payload?.cards)?payload.cards:[]).map(c=>c.player_id+":"+c.card_name).join("|");
+  return String(halfNo)+":"+String(payload?.from_round)+":"+String(payload?.to_round)+":"+ids;
+}
+function showChanceUseReveal(payload,key=chanceActivationKey(payload)){
   const overlay=$("chanceUseReveal");if(!overlay)return;
   const cards=Array.isArray(payload?.cards)?payload.cards:[];
-  if(!cards.length)return;
+  if(!cards.length||shownChanceActivationKeys.has(key))return;
+  shownChanceActivationKeys.add(key);
   if(chanceUseRevealTimer)clearTimeout(chanceUseRevealTimer);
   const names=cards.map(c=>`<div class="chance-use-card"><span class="chance-use-card-icon">${esc(c.emoji||"🃏")}</span><div><strong>${esc(c.player_name||"プレイヤー")} が使用！</strong><b>${esc(c.card_name||"チャンスカード")}</b><small>${esc(c.effect_text||"")}</small></div></div>`).join("");
   overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">この局から効果スタート！</p><div class="chance-use-list">${names}</div><p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
@@ -407,7 +412,7 @@ function subscribeChanceChannel(){
           chanceUseSelections[row.player_id]=row.event_type==="chance_card_use_selected"?row.payload:null;
         renderChanceDraw();
       }else if(row.event_type==="chance_cards_activated"){
-        showChanceUseReveal(row.payload);
+        showChanceUseReveal(row.payload,chanceActivationKey(row.payload,row.half_no));
       }
     }).subscribe(status=>{
       chanceRealtimeReady=status==="SUBSCRIBED";
@@ -475,7 +480,7 @@ function renderChanceDraw(){
   $("chanceDrawResults").innerHTML=chanceDraws.length?chanceDraws.map(d=>{
     const selected=!!chanceUseSelections[d.player_id],isOwn=d.player_id===me()?.id;
     const status=selected?'<em class="chance-use-status selected">次局で使用予約中</em>':revealed&&isOwn?'<em class="chance-use-status">未使用</em>':'';
-    const action=revealed&&isOwn&&hasNextHand?'<button type="button" class="chance-use-toggle '+(selected?'is-selected':'')+'" data-chance-use="'+(selected?'off':'on')+'">'+(selected?'使用予約を取り消す':'このカードを次局で使用')+'</button>':'';
+    const action=revealed&&isOwn&&hasNextHand?'<button type="button" class="chance-use-toggle '+(selected?'is-selected':'')+'" data-chance-use="'+(selected?'off':'on')+'" '+(busy||!chanceRealtimeReady?'disabled':'')+'>'+(selected?'使用予約を取り消す':'このカードを次局で使用')+'</button>':'';
     return `<div class="chance-draw-result"><strong>${esc(d.player_name||"プレイヤー")}</strong><span>${esc(d.card_name||"")}</span><small>${esc(d.effect_text||"")}</small>${status}${action}</div>`;
   }).join(""):"<p class=\"help-text\">まだ誰も引いていません。</p>";
   $("chanceDrawResults").querySelectorAll("[data-chance-use]").forEach(button=>button.addEventListener("click",()=>setChanceCardUse(button.dataset.chanceUse==="on")));
@@ -507,7 +512,11 @@ async function drawChanceCard(){
   finally{busy=false;renderChanceDraw();}
 }
 function announceEvents(){
-  const e=events[0];if(!e)return;
+  const e=events[0];
+  events.filter(x=>x.event_type==="chance_cards_activated").forEach(x=>
+    showChanceUseReveal(x.payload,chanceActivationKey(x.payload,currentRoom?.half_no))
+  );
+  if(!e)return;
   const stamp=e.event_type+":"+e.created_at;
   if(lastEventId&&lastEventId!==stamp&&e.event_type==="host_transferred")notify("ホストが"+(e.payload?.new_host||"別のプレイヤー")+"に移譲されました");
   if(lastEventId&&lastEventId!==stamp&&e.event_type==="ng_card_exchanged")notify((e.payload?.player_name||"プレイヤー")+"がNGカードを交換しました");
@@ -748,8 +757,8 @@ $("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue
 $("chanceMode").addEventListener("change",()=>{const p=CHANCE_MODES[$("chanceMode").value];if(!p)return;chanceProbabilitiesValue={...p};$("probBig").value=p.大当たり;$("probMedium").value=p.中当たり;$("probSmall").value=p.小当たり;$("probLose").value=p.ハズレ;chanceDirty=true;updateChanceCount();});
 $("dealButton").addEventListener("click",dealCards);
 $("drawChanceButton").addEventListener("click",drawChanceCard);
-document.addEventListener("pointerdown",unlockChanceAudio,{once:true,passive:true});
-document.addEventListener("keydown",unlockChanceAudio,{once:true});
+document.addEventListener("pointerdown",unlockChanceAudio,{passive:true});
+document.addEventListener("keydown",unlockChanceAudio);
 $("exchangeButton").addEventListener("click",exchangeCard);
 $("resultPanel").addEventListener("change",e=>{if(e.target.matches('input[name="resultType"]'))renderResultForm();});
 $("submitResultButton").addEventListener("click",submitResult);
