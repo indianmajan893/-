@@ -583,7 +583,7 @@ async function refreshRoom(){
       chanceUseSelections={};chanceUsedPlayerIds=new Set();
       (chanceRows||[]).filter(x=>x.event_type==="chance_card_use_locked").forEach(x=>{
         const roundNo=Number(x.payload?.round_no);
-        if(Number.isInteger(roundNo)&&roundNo>0)chanceUseLockedRounds.add(String(x.half_no)+":"+roundNo);
+        if(Number.isInteger(roundNo)&&roundNo>0)chanceUseLockedRounds.add(String(currentRoom.id)+":"+String(x.half_no)+":"+roundNo);
       });
       (chanceRows||[]).filter(x=>x.event_type==="chance_card_use_selected"||x.event_type==="chance_card_use_cancelled")
         .forEach(x=>{if(Number(x.payload?.round_no)===Number(currentRoom.round_no))chanceUseSelections[x.player_id]=x.event_type==="chance_card_use_selected"?x.payload:null;});
@@ -742,7 +742,7 @@ function renderChanceDraw(){
   panel.hidden=!available;
   if(!available)return;
   const revealed=isRevealed(),own=chanceDraws.find(d=>d.player_id===me()?.id);
-  const useLocked=chanceUseLockedRounds.has(String(currentRoom.half_no)+":"+String(currentRoom.round_no))||chanceUseTransitionPending;
+  const useLocked=chanceUseLockedRounds.has(String(currentRoom.id)+":"+String(currentRoom.half_no)+":"+String(currentRoom.round_no))||chanceUseTransitionPending;
   const maxHands=players.length===3?3:4;
   const result=latestResult,winner=players.find(p=>p.id===result?.winner_player_id);
   const willRepeat=result?.result_type==="ng"||
@@ -762,7 +762,7 @@ function renderChanceDraw(){
   $("chanceDrawResults").querySelectorAll("[data-chance-use]").forEach(button=>button.addEventListener("click",()=>setChanceCardUse(button.dataset.chanceUse==="on")));
 }
 async function setChanceCardUse(use){
-  if(chanceUseLockedRounds.has(String(currentRoom?.half_no)+":"+String(currentRoom?.round_no))||chanceUseTransitionPending){notify("次局への進行が始まったため、カード使用の予約・変更はできません");return;}
+  if(chanceUseLockedRounds.has(String(currentRoom?.id)+":"+String(currentRoom?.half_no)+":"+String(currentRoom?.round_no))||chanceUseTransitionPending){notify("次局への進行が始まったため、カード使用の予約・変更はできません");return;}
   if(busy||!currentCode||!chanceRealtimeReady)return;
   busy=true;renderChanceDraw();
   try{
