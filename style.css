@@ -1094,7 +1094,7 @@ fieldset.home-rule-fields{border:0}
 .chance-reveal.premium.tease .chance-reveal-backdrop{filter:brightness(.22) saturate(.8)!important}
 .chance-reveal.premium.revealed .chance-reveal-backdrop{filter:brightness(1.02) saturate(1.8)!important}
 .chance-reveal.pluton .chance-pluton-word{position:absolute;z-index:9;inset:0;display:grid;place-items:center;color:#fff;font-size:clamp(44px,12vw,86px);font-weight:1000;letter-spacing:.18em;text-shadow:0 0 12px #fff,0 0 32px #00eaff,0 0 65px #ff1744;opacity:0;pointer-events:none}
-.chance-reveal.pluton.active:not(.revealed) .chance-pluton-word{animation:chance-pluton .62s steps(2,end) both}
+.chance-reveal.pluton.tease:not(.revealed) .chance-pluton-word{animation:chance-pluton .62s steps(2,end) both}
 .chance-reveal.regular .chance-pluton-word{display:none}
 @keyframes chance-scan{from{transform:translateY(-10%)}to{transform:translateY(10%)}}
 @keyframes chance-hold-pulse{from{opacity:.35;transform:scale(.65)}to{opacity:1;transform:scale(1.15)}}
