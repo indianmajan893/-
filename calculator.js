@@ -288,7 +288,6 @@ function updatePlayerOptions(source="settings"){
  renderTiles();
 }
 
-const tileSortKey = code => tileIndex(code)+(code[0]==="0"?0.1:0);
 function yakuDirectionHints(tiles){
  return analyzeYakuTargets(tiles,state.melds,$("round").value,selectedSeatWind());
 }
