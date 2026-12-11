@@ -70,3 +70,25 @@ test("reports anonymous login failures instead of sending unauthenticated RPCs",
     /匿名ログインに失敗しました：signup disabled/
   );
 });
+
+const html = require("node:fs").readFileSync("index.html", "utf8");
+
+test("main app initialization is actually started after handlers are registered", () => {
+  assert.match(game, /\/\/ Start the app after all DOM elements and event handlers are ready\.\s*initialize\(\);\s*$/);
+});
+
+test("authentication and RPC waits fail with bounded timeouts instead of hanging forever", () => {
+  assert.match(game, /function withConnectionTimeout\(promise,milliseconds,messageText\)/);
+  assert.match(game, /ensureAuthenticatedSession\(\),12000/);
+  assert.match(game, /client\["rpc"\]\(functionName,args\),15000/);
+  assert.match(game, /ログイン接続がタイムアウトしました/);
+});
+
+test("Supabase CDN has a fallback and game.js loads only after the client is available", () => {
+  assert.match(html, /cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/);
+  assert.match(html, /unpkg\.com\/@supabase\/supabase-js@2/);
+  assert.match(html, /typeof window\.supabase\.createClient==="function"/);
+  assert.match(html, /game\.js\?v=20261211-room-connection-fix-v1/);
+  assert.match(html, /通信ライブラリの読込失敗/);
+  assert.match(html, /retryConnectionButton/);
+});
