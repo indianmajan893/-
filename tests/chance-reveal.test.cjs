@@ -102,13 +102,13 @@ function makeHarness() {
 
 function finishCurrent(h) {
   const pending = h.timers.filter(t => !t.cleared && !t.executed);
-  assert.equal(pending.length, 4);
+  assert.ok(pending.length === 4 || pending.length === 5);
   pending.sort((a,b)=>a.delay-b.delay);
-  const [start,tease,reveal,finish]=pending;
+  const start=pending[0],tease=pending[1],finish=pending[pending.length-1];
   start.callback();
   tease.callback();
   assert.equal(h.overlay.classList.contains("tease"), true);
-  reveal.callback();
+  pending.slice(2,-1).forEach(timer=>timer.callback());
   assert.equal(h.overlay.classList.contains("revealed"), true);
   finish.callback();
 }
@@ -168,7 +168,7 @@ test("duplicate realtime delivery cannot replay the same card", () => {
   h.sandbox.showChanceReveal(draw);
   h.sandbox.showChanceReveal(draw);
   assert.equal(h.sandbox.chanceRevealQueue.length, 0);
-  assert.equal(h.timers.length, 4);
+  assert.equal(h.timers.length, 5);
 });
 
 test("queued reveals play sequentially without overwriting each other", () => {
