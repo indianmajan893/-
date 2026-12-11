@@ -338,6 +338,31 @@ function playGameLifecycleSound(eventType){
     [783.99,659.25,523.25,392,261.63].forEach((f,i)=>arcadeTone(ctx,master,f,f*.985,.78+i*.13,.46,.115,"triangle","lowpass",4200,1200));
   }
 }
+function dismissChanceReveal(){
+  const overlay=$("chanceReveal");
+  if(!overlay||overlay.hidden)return;
+  clearChanceRevealTimers();
+  overlay.classList.remove("active","tease","revealed");
+  overlay.hidden=true;
+  chanceRevealPlaying=false;
+  playChanceRevealQueue();
+}
+function dismissChanceUseReveal(){
+  const overlay=$("chanceUseReveal");
+  if(!overlay||overlay.hidden)return;
+  if(chanceUseRevealTimer){clearTimeout(chanceUseRevealTimer);chanceUseRevealTimer=null;}
+  if(chanceUseRevealStartTimer){clearTimeout(chanceUseRevealStartTimer);chanceUseRevealStartTimer=null;}
+  overlay.classList.remove("active");
+  overlay.hidden=true;
+}
+function dismissGameLifecycleReveal(){
+  const overlay=$("gameLifecycleReveal");
+  if(!overlay||overlay.hidden)return;
+  if(gameLifecycleTimer){clearTimeout(gameLifecycleTimer);gameLifecycleTimer=null;}
+  if(gameLifecycleStartTimer){clearTimeout(gameLifecycleStartTimer);gameLifecycleStartTimer=null;}
+  overlay.classList.remove("active");
+  overlay.hidden=true;
+}
 function showGameLifecycleReveal(row){
   if(!row?.id||shownGameLifecycleEventIds.has(row.id))return;
   if(row.event_type!=="game_started"&&row.event_type!=="game_finished")return;
@@ -350,6 +375,8 @@ function showGameLifecycleReveal(row){
   const people=Array.isArray(payload.players)?payload.players.map(p=>esc(p.display_name||p.name||"プレイヤー")).join(" ・ "):"全員集合！";
   const recap=started?"":'<p class="game-lifecycle-recap">チャンスカード抽選：'+chanceDraws.length+'回 ・ 使用：'+chanceUsedPlayerIds.size+'枚</p>';
   overlay.className="game-lifecycle-reveal "+(started?"is-start":"is-finish");
+  overlay.onclick=event=>{event.preventDefault();event.stopPropagation();dismissGameLifecycleReveal();};
+  overlay.setAttribute("aria-label","タップまたはクリックで閉じる");
   overlay.innerHTML='<div class="game-lifecycle-backdrop"></div><div class="game-lifecycle-content"><span class="eyebrow">'+(started?"INDIAN MAHJONG · GAME ON":"INDIAN MAHJONG · GAME CLEAR")+'</span><div class="game-lifecycle-symbol" aria-hidden="true">'+(started?"🀄":"🏆")+'</div><h2>'+(started?"ゲームスタート！":"ゲーム終了！")+'</h2><p class="game-lifecycle-round">'+(started?round+"から対局開始":"最終局："+round)+'</p><p class="game-lifecycle-players">'+people+'</p><p class="game-lifecycle-footer">'+(started?"最高の勝負を楽しもう！":"対局お疲れさまでした！")+'</p>'+recap+'</div>';
   overlay.hidden=false;
   const startDelay=sharedEventStartDelay(row.created_at);
@@ -461,6 +488,8 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=
   const names=cards.map(c=>`<div class="chance-use-card"><span class="chance-use-card-icon">${esc(c.emoji||"🃏")}</span><div><strong>${esc(c.player_name||"プレイヤー")} が使用！</strong><b>${esc(chanceCardDisplayName(c.card_name||"チャンスカード"))}</b><small>${esc(c.effect_text||"")}</small></div></div>`).join("");
   const nextLabel=payload?.to_wind&&payload?.to_hand_no?esc(payload.to_wind+payload.to_hand_no+"局"):"次局";
   const impact=chanceUseImpactMarkup(cards,players);
+  overlay.onclick=event=>{event.preventDefault();event.stopPropagation();dismissChanceUseReveal();};
+  overlay.setAttribute("aria-label","タップまたはクリックで閉じる");
   overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">${nextLabel}から効果スタート！</p><div class="chance-use-list">${names}</div>${impact}<p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
   overlay.hidden=false;
   const startDelay=sharedEventStartDelay(createdAt);
@@ -962,6 +991,8 @@ function playChanceRevealQueue(){
   const legacySide=["超大当たり","大当たり"].includes(name)?"heaven":["ハズレ","大外れ"].includes(name)?"hell":"";
   const grade=legendary?"premium":jackpot?"hot":positive?"chance":"normal";
   overlay.className="chance-reveal "+theme+" "+grade+(legacySide?" "+legacySide:"")+(pluton?" pluton":" regular");
+  overlay.onclick=event=>{event.preventDefault();event.stopPropagation();dismissChanceReveal();};
+  overlay.setAttribute("aria-label","タップまたはクリックで閉じる");
   overlay.innerHTML=`<div class="chance-reveal-backdrop"></div>
     <div class="chance-scanline" aria-hidden="true"></div>
     <div class="chance-hold-indicator" aria-hidden="true"><i></i><i></i><i></i></div>
