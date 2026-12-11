@@ -460,9 +460,15 @@ async function refreshRoom(){
       (chanceRows||[]).filter(x=>x.event_type==="chance_cards_activated").forEach(x=>
         (Array.isArray(x.payload?.cards)?x.payload.cards:[]).forEach(card=>{if(card.player_id)chanceUsedPlayerIds.add(card.player_id);})
       );
+      const replayWindowMs=120000;
       (chanceRows||[]).forEach(x=>{
-        if(x.event_type==="game_started"&&Number(x.payload?.round_no)===1&&Number(currentRoom.round_no)===1)showGameLifecycleReveal(x);
-        if(x.event_type==="game_finished"&&currentRoom.half_finished===true)showGameLifecycleReveal(x);
+        const age=Date.now()-Date.parse(x.created_at||"");
+        if(!Number.isFinite(age)||age<0||age>replayWindowMs)return;
+        if(x.event_type==="chance_cards_activated"){
+          showChanceUseReveal(x.payload,chanceActivationKey(x.payload,x.half_no));
+        }else if(x.event_type==="game_started"||x.event_type==="game_finished"){
+          showGameLifecycleReveal(x);
+        }
       });
     }
     else console.warn("チャンスカード履歴を取得できません",chanceRowsError);
