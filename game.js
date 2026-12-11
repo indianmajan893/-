@@ -46,7 +46,15 @@ let chanceUseRevealTimer=null;
 let chanceAudioContext=null,chanceAudioUnlocked=false,chanceAudioMasterGain=null;
 let chanceAudioVolume=0.72,chanceAudioMuted=false;
 try{const saved=JSON.parse(localStorage.getItem("indianMahjongAudioSettings")||"null");if(saved){chanceAudioVolume=Math.max(0,Math.min(1,Number(saved.volume??.72)));chanceAudioMuted=saved.muted===true;}}catch{}
-let shownGameLifecycleEventIds=new Set(),gameLifecycleTimer=null;
+let shownGameLifecycleEventIds=new Set(),gameLifecycleTimer=null,gameLifecycleStartTimer=null;
+let chanceUseRevealStartTimer=null;
+function sharedEventStartDelay(createdAt,leadMs=900){
+  const stamp=Date.parse(createdAt||"");
+  if(!Number.isFinite(stamp))return 0;
+  // A common database timestamp gives every device the same target wall-clock start.
+  // Clamp late arrivals so reconnecting clients never wait on an already missed cue.
+  return Math.max(0,Math.min(1800,stamp+leadMs-Date.now()));
+}
 function chanceAudioOutput(ctx){
   if(!chanceAudioMasterGain||chanceAudioMasterGain.context!==ctx){chanceAudioMasterGain=ctx.createGain();chanceAudioMasterGain.connect(ctx.destination);}
   chanceAudioMasterGain.gain.setTargetAtTime(chanceAudioMuted?0:chanceAudioVolume,ctx.currentTime,.025);
@@ -157,15 +165,20 @@ function showGameLifecycleReveal(row){
   const people=Array.isArray(payload.players)?payload.players.map(p=>esc(p.display_name||p.name||"プレイヤー")).join(" ・ "):"全員集合！";
   overlay.className="game-lifecycle-reveal "+(started?"is-start":"is-finish");
   overlay.innerHTML='<div class="game-lifecycle-backdrop"></div><div class="game-lifecycle-content"><span class="eyebrow">'+(started?"INDIAN MAHJONG · GAME ON":"INDIAN MAHJONG · GAME CLEAR")+'</span><div class="game-lifecycle-symbol" aria-hidden="true">'+(started?"🀄":"🏆")+'</div><h2>'+(started?"ゲームスタート！":"ゲーム終了！")+'</h2><p class="game-lifecycle-round">'+(started?round+"から対局開始":"最終局："+round)+'</p><p class="game-lifecycle-players">'+people+'</p><p class="game-lifecycle-footer">'+(started?"最高の勝負を楽しもう！":"対局お疲れさまでした！")+'</p></div>';
-  overlay.hidden=false;requestAnimationFrame(()=>overlay.classList.add("active"));
-  playGameLifecycleSound(row.event_type);
-  gameLifecycleTimer=setTimeout(()=>{overlay.classList.remove("active");overlay.hidden=true;},started?5200:6200);
+  overlay.hidden=false;
+  const startDelay=sharedEventStartDelay(row.created_at);
+  gameLifecycleStartTimer=setTimeout(()=>{
+    gameLifecycleStartTimer=null;
+    requestAnimationFrame(()=>overlay.classList.add("active"));
+    playGameLifecycleSound(row.event_type);
+  },startDelay);
+  gameLifecycleTimer=setTimeout(()=>{overlay.classList.remove("active");overlay.hidden=true;},startDelay+(started?5200:6200));
 }
 function chanceActivationKey(payload,halfNo=currentRoom?.half_no){
   const ids=(Array.isArray(payload?.cards)?payload.cards:[]).map(c=>c.player_id+":"+c.card_name).join("|");
   return String(halfNo)+":"+String(payload?.from_round)+":"+String(payload?.to_round)+":"+ids;
 }
-function showChanceUseReveal(payload,key=chanceActivationKey(payload)){
+function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=null){
   const overlay=$("chanceUseReveal");
   const cards=Array.isArray(payload?.cards)?payload.cards:[];
   if(!cards.length)return;
@@ -177,9 +190,14 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload)){
   const names=cards.map(c=>`<div class="chance-use-card"><span class="chance-use-card-icon">${esc(c.emoji||"🃏")}</span><div><strong>${esc(c.player_name||"プレイヤー")} が使用！</strong><b>${esc(c.card_name||"チャンスカード")}</b><small>${esc(c.effect_text||"")}</small></div></div>`).join("");
   const nextLabel=payload?.to_wind&&payload?.to_hand_no?esc(payload.to_wind+payload.to_hand_no+"局"):"次局";
   overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">${nextLabel}から効果スタート！</p><div class="chance-use-list">${names}</div><p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
-  overlay.hidden=false;requestAnimationFrame(()=>overlay.classList.add("active"));
-  playChanceActivationSound();
-  chanceUseRevealTimer=setTimeout(()=>{overlay.classList.remove("active");overlay.hidden=true;},6500);
+  overlay.hidden=false;
+  const startDelay=sharedEventStartDelay(createdAt);
+  chanceUseRevealStartTimer=setTimeout(()=>{
+    chanceUseRevealStartTimer=null;
+    requestAnimationFrame(()=>overlay.classList.add("active"));
+    playChanceActivationSound();
+  },startDelay);
+  chanceUseRevealTimer=setTimeout(()=>{overlay.classList.remove("active");overlay.hidden=true;},startDelay+6500);
 }
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
@@ -465,7 +483,7 @@ async function refreshRoom(){
         const age=Date.now()-Date.parse(x.created_at||"");
         if(!Number.isFinite(age)||age<0||age>replayWindowMs)return;
         if(x.event_type==="chance_cards_activated"){
-          showChanceUseReveal(x.payload,chanceActivationKey(x.payload,x.half_no));
+          showChanceUseReveal(x.payload,chanceActivationKey(x.payload,x.half_no),x.created_at);
         }else if(x.event_type==="game_started"||x.event_type==="game_finished"){
           showGameLifecycleReveal(x);
         }
@@ -497,6 +515,8 @@ function closeChanceChannel(){
   clearChanceRevealTimers();
   if(chanceUseRevealTimer){clearTimeout(chanceUseRevealTimer);chanceUseRevealTimer=null;}
   if(gameLifecycleTimer){clearTimeout(gameLifecycleTimer);gameLifecycleTimer=null;}
+  if(gameLifecycleStartTimer){clearTimeout(gameLifecycleStartTimer);gameLifecycleStartTimer=null;}
+  if(chanceUseRevealStartTimer){clearTimeout(chanceUseRevealStartTimer);chanceUseRevealStartTimer=null;}
   const lifecycleOverlay=$("gameLifecycleReveal");if(lifecycleOverlay){lifecycleOverlay.classList.remove("active");lifecycleOverlay.hidden=true;lifecycleOverlay.innerHTML="";}
   const useOverlay=$("chanceUseReveal");if(useOverlay){useOverlay.classList.remove("active");useOverlay.hidden=true;useOverlay.innerHTML="";}
   const overlay=$("chanceReveal");
@@ -519,7 +539,7 @@ function subscribeChanceChannel(){
           chanceUseSelections[row.player_id]=row.event_type==="chance_card_use_selected"?row.payload:null;
         renderChanceDraw();
       }else if(row.event_type==="chance_cards_activated"){
-        showChanceUseReveal(row.payload,chanceActivationKey(row.payload,row.half_no));
+        showChanceUseReveal(row.payload,chanceActivationKey(row.payload,row.half_no),row.created_at);
       }else if(row.event_type==="game_started"||row.event_type==="game_finished"){
         showGameLifecycleReveal(row);
       }
@@ -545,7 +565,6 @@ function playChanceRevealQueue(){
   chanceRevealPlaying=true;
   const runId=chanceRevealRunId;
   const pluton=["超大当たり","大外れ"].includes(draw.card_name);
-  if(pluton)playPlutonSound();
   overlay.className="chance-reveal "+(angel?"heaven":"hell")+(pluton?" pluton":" regular");
   overlay.innerHTML=`<div class="chance-reveal-backdrop"></div>
     <div class="chance-pluton-word" aria-hidden="true">プチュン</div>
