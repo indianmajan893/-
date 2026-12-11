@@ -101,7 +101,7 @@ test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", (
   const sandbox={chanceAudioContext:context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination,Math};
   vm.runInNewContext(extractFunction("playPlutonSound"),sandbox);
   sandbox.playPlutonSound();
-  assert.equal(nodes.filter(n=>n==="oscillator").length,3);
+  assert.equal(nodes.filter(n=>n==="oscillator").length,4); // bass, impact, suction, and rising electronic sweep
   assert.equal(nodes.filter(n=>n==="bufferSource").length,1);
   assert.equal(nodes.filter(n=>n==="filter").length,1);
   assert.ok(nodes.filter(n=>n==="gain").length>=3);
