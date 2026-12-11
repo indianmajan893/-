@@ -22,6 +22,7 @@ function extractFunction(name) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
     await page.setContent('<style>' + css + '</style><div id="chanceReveal" class="chance-reveal" role="alert" aria-live="assertive" hidden></div><div id="chanceUseReveal" class="chance-use-reveal" role="alert" aria-live="assertive" hidden></div><div id="gameLifecycleReveal" class="game-lifecycle-reveal" role="alert" aria-live="assertive" hidden></div>');
     const script = [
+      'const CHANCE_CARD_DISPLAY_NAMES={"超大当たり":"独り勝ち","大当たり":"全員福招き","ハズレ":"貧乏くじ","大外れ":"共倒れ"};',
       'let chanceRevealQueue=[],chanceRevealPlaying=false,chanceRevealTimers=[],chanceRevealRunId=0;',
       'const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set(),shownGameLifecycleEventIds=new Set();let chanceUseRevealTimer=null,chanceUseRevealStartTimer=null,chanceUsedPlayerIds=new Set(),chanceDraws=[],gameLifecycleTimer=null,gameLifecycleStartTimer=null;',
       'function chanceActivationKey(){return "test-activation"} function renderChanceDraw(){} function sharedEventStartDelay(){return 0;}',
