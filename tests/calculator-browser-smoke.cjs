@@ -58,12 +58,14 @@ const assert = require("node:assert/strict");
 
   await page.locator("#clearHand").click();
   await page.locator("#seat").selectOption("south");
-  for (const tile of ["1p","2p","3p","4p","5p","6p","7s","8s","9s","9p","9p","9p","5z"]) {
+  for (const tile of ["1p","2p","3p","4p","5p","6p","2s","3s","4s","7s","8s","9s","5z"]) {
     await page.locator('[data-tile="' + tile + '"]').click();
   }
   await page.locator("#targetWin").click();
   await page.locator('[data-tile="5z"]').click();
   await page.locator("#calculate").click();
+  assert.equal(await page.locator("#calcError").isVisible(), false,
+    "sanma score calculation must not raise an input or engine error: " + await page.locator("#calcError").innerText());
   const sanmaResult = await page.locator("#calcResult").innerText();
   assert.match(sanmaResult, /門前清自摸和/, "sanma tsumo must calculate a valid yaku");
   assert.match(sanmaResult, /1翻 30符/, "sanma child tsumo example should be 1 han 30 fu");
