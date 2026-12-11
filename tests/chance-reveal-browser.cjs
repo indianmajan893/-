@@ -26,7 +26,7 @@ function extractFunction(name) {
       'let chanceRevealQueue=[],chanceRevealPlaying=false,chanceRevealTimers=[],chanceRevealRunId=0;',
       'const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set(),shownGameLifecycleEventIds=new Set();let chanceUseRevealTimer=null,chanceUseRevealStartTimer=null,chanceUsedPlayerIds=new Set(),chanceDraws=[],gameLifecycleTimer=null,gameLifecycleStartTimer=null,players=[{id:"a",display_name:"東家"},{id:"b",display_name:"南家"},{id:"c",display_name:"西家"}];',
       'function chanceActivationKey(){return "test-activation"} function renderChanceDraw(){} function sharedEventStartDelay(){return 0;}',
-      'function playPlutonSound(){} function playChanceActivationSound(){} function playChanceOutcomeSound(){} function playGameLifecycleSound(){}',
+      'function playPlutonSound(){} function playChanceAnticipationSound(){} function playChanceActivationSound(){} function playChanceOutcomeSound(){} function playGameLifecycleSound(){}',
       'function $(id){return document.getElementById(id)}',
       'function esc(v){return String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;", "\\x27":"&#39;"}[c]))}',
       extractFunction("chanceCardDisplayName"),
