@@ -63,6 +63,7 @@ function makeHarness() {
     clearTimeout: timer => { timer.cleared = true; }
   };
   const code = [
+    extractFunction("chanceCardDisplayName"),
     extractFunction("clearChanceRevealTimers"),
     extractFunction("closeChanceChannel"),
     extractFunction("showChanceReveal"),
@@ -124,7 +125,7 @@ test("all four rare cards select the correct angel/devil and pluton states", () 
     assert.equal(h.overlay.hidden, false, name + " overlay should show");
     assert.ok(h.overlay.className.includes(side), name + " angel/devil class");
     assert.ok(h.overlay.className.includes(mode), name + " pluton/regular class");
-    assert.ok(h.overlay.innerHTML.includes(name), name + " card title");
+    assert.ok(h.overlay.innerHTML.includes(({超大当たり:"独り勝ち",大当たり:"全員福招き",ハズレ:"貧乏くじ",大外れ:"共倒れ"})[name]), name + " display title");
     assert.ok(h.overlay.innerHTML.includes("プチュン"), name + " has pluton stage element");
     assert.ok(h.overlay.innerHTML.includes("効果テスト"), name + " effect text");
     assert.ok(h.timers.some(t => t.delay === 0), name + " synchronized start timing");
@@ -273,4 +274,22 @@ test("game lifecycle events are replayed from room history and delivered over re
   assert.ok(subscribe.includes('row.event_type==="game_started"||row.event_type==="game_finished"'));
   assert.ok(subscribe.includes("showGameLifecycleReveal(row)"));
   assert.ok(game.includes('table:"game_events"'));
+});
+
+test("rare card labels are renamed without changing stable card identifiers", () => {
+  const sandbox = { esc: value => String(value ?? "") };
+  vm.runInNewContext(extractFunction("chanceCardDisplayName") + "\\n" + extractFunction("chanceCardMarkup"), sandbox);
+  const expected = {
+    "超大当たり": "独り勝ち",
+    "大当たり": "全員福招き",
+    "ハズレ": "貧乏くじ",
+    "大外れ": "共倒れ"
+  };
+  for (const [stableName, displayName] of Object.entries(expected)) {
+    assert.equal(sandbox.chanceCardDisplayName(stableName), displayName);
+    const markup = sandbox.chanceCardMarkup([stableName, "効果説明", "レア", "🎴", "効果"], "chance", true);
+    assert.ok(markup.includes('data-chance="' + stableName + '"'), "preserve stable settings key " + stableName);
+    assert.ok(markup.includes('class="chance-card-name">' + displayName), "show renamed label " + displayName);
+  }
+  assert.equal(sandbox.chanceCardDisplayName("追い風"), "追い風");
 });
