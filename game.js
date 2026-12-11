@@ -641,6 +641,13 @@ async function getOrCreateAuthSession(auth){
   return session;
 }
 let authSessionPromise=null;
+function withConnectionTimeout(promise,milliseconds,messageText){
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(messageText)),milliseconds);})
+  ]).finally(()=>clearTimeout(timer));
+}
 async function ensureAuthenticatedSession(){
   if(authSessionPromise)return authSessionPromise;
   authSessionPromise=(async()=>{
@@ -653,18 +660,18 @@ async function ensureAuthenticatedSession(){
 }
 client.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;});
 async function rpcWithAuth(functionName,args){
-  await ensureAuthenticatedSession();
-  let result=await client["rpc"](functionName,args);
+  await withConnectionTimeout(ensureAuthenticatedSession(),12000,"ログイン接続がタイムアウトしました。通信状態を確認して再試行してください");
+  let result=await withConnectionTimeout(client["rpc"](functionName,args),15000,"サーバー応答がタイムアウトしました。通信状態を確認して再試行してください");
   const status=Number(result.error?.status||0);
   if(result.error&&(status===401||result.error.code==="PGRST301")){
     console.warn("認証切れを検出したため匿名ログインを更新します",result.error);
     await client.auth.signOut({scope:"local"});
     await ensureAuthenticatedSession();
-    result=await client["rpc"](functionName,args);
+    result=await withConnectionTimeout(client["rpc"](functionName,args),15000,"サーバー応答がタイムアウトしました。通信状態を確認して再試行してください");
   }
   return result;
 }
-async function waitLogin(){await ensureAuthenticatedSession();}
+async function waitLogin(){await withConnectionTimeout(ensureAuthenticatedSession(),12000,"ログイン接続がタイムアウトしました。通信状態を確認して再試行してください");}
 function getName(){const n=$("name").value.trim();if(!n){notify("プレイヤー名を入力してください");return null;}localStorage.setItem("indianMahjongName",n);return n;}
 
 async function createRoom(){
@@ -1238,3 +1245,6 @@ $("resultPanel").addEventListener("change",e=>{if(e.target.matches('input[name="
 $("submitResultButton").addEventListener("click",submitResult);
 $("nextRoundButton").addEventListener("click",nextRound);
 $("finishHalfButton").addEventListener("click",finishHalf);
+
+// Start the app after all DOM elements and event handlers are ready.
+initialize();
