@@ -27,6 +27,10 @@ const CHANCE_CARDS = [
   ["大外れ","引いた本人−8,000点／他の2人も各−4,000点！","ハズレ","💀","本人−8,000／他−4,000"]
 ];
 const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
+const GLOBAL_CHANCE_CARDS=new Set(["全員祝福","大荒れ","超大当たり","大当たり","ハズレ","大外れ"]);
+function countEligibleChanceCards(settings,globalEnabled){
+  return CHANCE_CARDS.filter(([name])=>settings[name]===true&&(globalEnabled||!GLOBAL_CHANCE_CARDS.has(name))).length;
+}
 
 let currentUser=null,currentCode=null,currentRoom=null,players=[],cards=[],latestResult=null,events=[];
 let chanceChannel=null,chanceDraws=[],chanceRevealQueue=[],chanceRevealPlaying=false;
@@ -164,9 +168,9 @@ function homeChanceConfig(){
 function saveHomeChanceConfig(){
   const config=homeChanceConfig(),values=Object.values(config.probabilities);
   const valid=values.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&values.reduce((a,b)=>a+b,0)===100;
-  const count=Object.values(config.cards).filter(Boolean).length;
+  const count=countEligibleChanceCards(config.cards,config.globalEnabled);
   if(!valid){$("homeChanceMessage").textContent="抽選確率の合計を100%にしてください。";return false;}
-  if(config.enabled&&count<6){$("homeChanceMessage").textContent="チャンスカードONの場合は最低6種類必要です。";return false;}
+  if(config.enabled&&count<6){$("homeChanceMessage").textContent="チャンスカードONの場合は、全体効果設定を含めて抽選対象を最低6種類にしてください。";return false;}
   localStorage.setItem("indianMahjongChanceSettings",JSON.stringify(config));
   $("homeChanceMessage").textContent="設定を保存しました。次に作成するルームへ引き継がれます。";
   return true;
@@ -470,7 +474,8 @@ function renderChanceSettings(){
   updateChanceCount();
 }
 function updateChanceCount(){
-  const n=Object.values(editingChance).filter(Boolean).length;
+  const activeCards=isHost()?editingChance:savedChance();
+  const n=countEligibleChanceCards(activeCards,chanceGlobalEnabledValue);
   const probs=Object.values(chanceProbabilitiesValue);
   const valid=probs.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&probs.reduce((a,b)=>a+b,0)===100;
   $("chanceCount").textContent=n+"/14種類";
@@ -481,7 +486,7 @@ function updateChanceCount(){
 async function saveChanceSettings(){
   if(busy||!isHost())return;
   if(isDealt()){notify("対局開始後は設定を変更できません");return;}
-  if(chanceEnabledValue&&Object.values(editingChance).filter(Boolean).length<6){notify("チャンスカードONの場合は最低6種類必要です");return;}
+  if(chanceEnabledValue&&countEligibleChanceCards(editingChance,chanceGlobalEnabledValue)<6){notify("チャンスカードONの場合は抽選対象を最低6種類にしてください。全体効果カードを使う場合は全体効果をONにしてください");return;}
   if(Object.values(chanceProbabilitiesValue).reduce((a,b)=>a+b,0)!==100){notify("抽選確率の合計を100%にしてください");return;}
   busy=true;
   try{
