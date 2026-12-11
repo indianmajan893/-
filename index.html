@@ -37,6 +37,17 @@
         <label for="name">プレイヤー名</label>
         <input id="name" type="text" maxlength="20" autocomplete="nickname" placeholder="名前を入力してください">
       </div>
+      <section class="quick-join-panel" aria-labelledby="quickJoinTitle">
+        <div class="quick-join-heading">
+          <span class="eyebrow">JOIN BY ROOM NUMBER</span>
+          <h3 id="quickJoinTitle">ルーム番号で参加</h3>
+          <p>招待リンクは不要です。教えてもらった6桁の番号を入力してください。</p>
+        </div>
+        <label for="joinCode">6桁のルーム番号</label>
+        <input id="joinCode" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" maxlength="6" placeholder="000000" aria-describedby="joinCodeHelp">
+        <button id="joinButton" class="secondary-button" type="button">番号を入力して参加</button>
+        <p id="joinCodeHelp" class="help-text">先頭が0の番号もそのまま入力できます。</p>
+      </section>
       <section class="rule-choice-panel">
         <strong>新しい部屋のルール</strong>
         <label class="rule-choice"><input id="ruleChoiceReuse" type="radio" name="ruleChoice" value="reuse" disabled><span><b>前回と同じルールを使う</b><small id="lastRulesSummary">前回のルールはまだありません</small></span></label>
@@ -95,13 +106,7 @@
       </fieldset>
       <button id="createButton" class="primary-button" type="button">ルームを作成</button>
       <div class="separator">または</div>
-      <h3 class="subheading">ルームに参加</h3>
-      <div class="form-group">
-        <label for="joinCode">6桁のルーム番号</label>
-        <input id="joinCode" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000">
-      </div>
-      <button id="joinButton" class="secondary-button" type="button">ルームに参加</button>
-      <p class="help-text">別端末・別回線でも参加できます。招待リンクを開くか、6桁のルーム番号を入力してください。</p><p class="help-text">通信が切れた場合は、同じ端末・ブラウザから再接続できます。</p>
+      <p class="help-text">新しいルームを作る場合は、対戦人数やルールを設定して作成してください。</p>
     </section>
 
     <section id="gamePanel" hidden>
