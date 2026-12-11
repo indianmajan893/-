@@ -24,10 +24,10 @@ const CHANCE_CARDS = [
   ["超大当たり","引いた本人＋8,000点／他プレイヤーは各−3,000点！","超大当たり","🌟","本人＋8,000／他−3,000"],
   ["大当たり","引いた本人＋5,000点／他プレイヤーは各＋2,000点！","大当たり","👼","本人＋5,000／他＋2,000"],
   ["ハズレ","引いた本人−4,000点／他プレイヤーは各＋2,000点！","ハズレ","😈","本人−4,000／他＋2,000"],
-  ["道連れ","引いた本人−8,000点／他プレイヤーも各−4,000点！","道連れ","💀","本人−8,000／他−4,000"]
+  ["道連れ","引いた本人−8,000点／他プレイヤーも各−4,000点！","道連れ","🔗","本人−8,000／他−4,000"]
 ];
 const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
-const CHANCE_CARD_DISPLAY_NAMES={"超大当たり":"独り勝ち","大当たり":"全員福招き","ハズレ":"貧乏くじ","道連れ":"道連れ"};
+const CHANCE_CARD_DISPLAY_NAMES={"超大当たり":"独り勝ち","大当たり":"全員福招き","ハズレ":"貧乏くじ"};
 function chanceCardDisplayName(cardName){return CHANCE_CARD_DISPLAY_NAMES[cardName]||cardName;}
 const GLOBAL_CHANCE_CARDS=new Set(["全員祝福","大荒れ"]);
 function countEligibleChanceCards(settings,globalEnabled){
