@@ -595,7 +595,12 @@ function applyChanceProbabilityInput(prefix,index,previous){
   return next;
 }
 function setProbabilityInputs(prefix,p){const ids=["Super","Big","Medium","Small","Lose","Bust"];CHANCE_PROBABILITY_KEYS.forEach((key,i)=>{const el=$(prefix+ids[i]);if(el)el.value=Number(p?.[key]??CHANCE_MODES.normal[key]);});}
-function chanceCardMarkup(card,checkboxName,checked,disabled=false){const [name,desc,rarity,icon,effect]=card;return `<label class="chance-option chance-card-option"><input type="checkbox" data-${checkboxName}="${esc(name)}" ${checked?"checked":""} ${disabled?"disabled":""}><span class="chance-card-visual"><span class="chance-card-rarity">${esc(rarity)}</span><span class="chance-card-icon">${icon}</span><strong class="chance-card-name">${esc(chanceCardDisplayName(name))}</strong><b class="chance-card-effect">${esc(effect)}</b><small>${esc(desc)}</small></span></label>`;}
+function chanceCardArtMarkup(cardName){
+  const index=CHANCE_CARDS.findIndex(card=>card[0]===cardName);
+  const symbol=index>=0?"art-"+String(index+1).padStart(2,"0"):"art-01";
+  return `<svg class="chance-card-art" viewBox="0 0 180 220" role="img" aria-label="${esc(cardName)}のイラスト"><use href="assets/chance-art.svg#${symbol}"></use></svg>`;
+}
+function chanceCardMarkup(card,checkboxName,checked,disabled=false){const [name,desc,rarity,,effect]=card;return `<label class="chance-option chance-card-option"><input type="checkbox" data-${checkboxName}="${esc(name)}" ${checked?"checked":""} ${disabled?"disabled":""}><span class="chance-card-visual"><span class="chance-card-rarity">${esc(rarity)}</span>${chanceCardArtMarkup(name)}<strong class="chance-card-name">${esc(chanceCardDisplayName(name))}</strong><b class="chance-card-effect">${esc(effect)}</b><small>${esc(desc)}</small></span></label>`;}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function notify(v){const e=$("toast");e.textContent=v;e.hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.hidden=true,2800);}
 function message(v){$("status").textContent=v;}
@@ -1060,7 +1065,7 @@ function playChanceRevealQueue(){
       <div class="chance-reveal-player">${esc(draw.player_name||"プレイヤー")} が引いた！</div>
       <div class="chance-signal" aria-hidden="true"><span></span><b></b><i></i></div>
       <div class="chance-aura" aria-hidden="true">${positive?"✦　✧　✦":"◆　✧　◆"}</div>
-      <div class="chance-card-frame"><span class="chance-card-corner top-left">✦</span><span class="chance-card-corner top-right">✦</span><div class="chance-reveal-icon">${esc(draw.emoji||"🃏")}</div><span class="chance-card-corner bottom-left">✦</span><span class="chance-card-corner bottom-right">✦</span></div>
+      <div class="chance-card-frame"><span class="chance-card-corner top-left">✦</span><span class="chance-card-corner top-right">✦</span>${chanceCardArtMarkup(name)}<span class="chance-card-corner bottom-left">✦</span><span class="chance-card-corner bottom-right">✦</span></div>
       <h2>${esc(chanceCardDisplayName(name||"チャンスカード"))}</h2>
       <p class="chance-reveal-effect">${esc(draw.effect_text||"")}</p>
       <div class="chance-reveal-seal">${legendary?"運命が動く":jackpot?"FEVER!!":positive?"チャンス到来":"まさかの展開"}</div>
