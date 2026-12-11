@@ -654,7 +654,7 @@ function subscribeChanceChannel(){
         renderChanceDraw();
       }else if(row.event_type==="chance_card_use_locked"){
         const roundNo=Number(row.payload?.round_no);
-        if(Number.isInteger(roundNo)&&roundNo>0)chanceUseLockedRounds.add(String(row.half_no)+":"+roundNo);
+        if(Number.isInteger(roundNo)&&roundNo>0)chanceUseLockedRounds.add(String(currentRoom.id)+":"+String(row.half_no)+":"+roundNo);
         renderChanceDraw();
       }else if(row.event_type==="chance_cards_activated"){
         showChanceUseReveal(row.payload,chanceActivationKey(row.payload,row.half_no),row.created_at);
