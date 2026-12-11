@@ -273,6 +273,8 @@ function updatePlayerOptions(source="settings"){
  const three=$("players").value==="3";
  const seat=$("seat"),role=$("selfRole");
  [...seat.options].forEach(o=>o.hidden=three&&o.value==="north");
+ const chiOption=[...$("meldType").options].find(o=>o.value==="run");
+ if(chiOption){chiOption.disabled=three;chiOption.hidden=three;if(three&&$("meldType").value==="run")$("meldType").value="triplet";}
  if(three&&seat.value==="north")seat.value="west";
  if(source==="role"){
   if(role.value==="parent")seat.value="east";
