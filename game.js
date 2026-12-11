@@ -445,7 +445,7 @@ function rebalanceChanceProbabilities(previous,editedKey,rawValue){
 function applyChanceProbabilityInput(prefix,index,previous){
   const key=CHANCE_PROBABILITY_KEYS[index],input=$(prefix+["Super","Big","Medium","Small","Lose","Bust"][index]);
   const next=rebalanceChanceProbabilities(previous,key,input?.value);
-  if(!next)return null;
+  if(!next){setProbabilityInputs(prefix,previous);return null;}
   setProbabilityInputs(prefix,next);
   return next;
 }
