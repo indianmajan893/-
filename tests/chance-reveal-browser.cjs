@@ -114,7 +114,7 @@ function extractFunction(name) {
       throw new Error("card-use announcement mismatch: "+JSON.stringify(activation));
 
     for (const item of [
-      {id:"browser-start",type:"game_started",className:"is-start",headline:"ゲームスタート！",round:"東1局"},
+      {id:"browser-start",type:"game_started",className:"is-start",headline:"ゲームスタート！",round:"東1局から対局開始"},
       {id:"browser-finish",type:"game_finished",className:"is-finish",headline:"ゲーム終了！",round:"最終局：東4局"}
     ]) {
       await page.evaluate(item => showGameLifecycleReveal({
@@ -123,6 +123,7 @@ function extractFunction(name) {
           ? {wind:"東",hand_no:1,players:[{display_name:"親"},{display_name:"子"},{display_name:"南家"}]}
           : {wind:"東",hand_no:4}
       }),item);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
       const lifecycle=await page.evaluate(()=>({
         visible:!$("gameLifecycleReveal").hidden,
         active:$("gameLifecycleReveal").classList.contains("active"),
