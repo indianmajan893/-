@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const game = fs.readFileSync("game.js", "utf8");
+// Exercise the exact URL helpers used by the deployed client.
 
 function extractFunction(name) {
   const start = game.indexOf("function " + name + "(");
