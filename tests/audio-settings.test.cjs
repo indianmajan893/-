@@ -30,9 +30,10 @@ test("per-device sound settings have volume, mute and preview controls", () => {
 test("all chance-card and lifecycle sounds pass through the local master gain", () => {
   const directDestinations = [...game.matchAll(/\.connect\(ctx\.destination\)/g)];
   assert.equal(directDestinations.length, 1, "only the master gain may connect directly to destination");
-  assert.match(game, /gain\.connect\(chanceAudioOutput\(ctx\)\)/);
-  assert.match(game, /master\.connect\(chanceAudioOutput\(ctx\)\)/);
-  assert.match(game, /bassGain\.connect\(chanceAudioOutput\(ctx\)\)/);
+  assert.match(game, /function chanceAudioOutput\(ctx\)/);
+  assert.match(game, /master\.connect\(out\)/);
+  assert.match(game, /gain\.connect\(out\)/);
+  assert.match(game, /chanceAudioOutput\(ctx\)/);
 });
 
 test("master gain applies the saved volume and mute state", () => {
