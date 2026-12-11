@@ -96,9 +96,9 @@ test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", (
 });
 
 test("audio unlock is wired to the first user gesture", () => {
-  assert.match(game,/document\.addEventListener\\(["']pointerdown["'],\\s*unlockChanceAudio/);
-  assert.match(game,/document\.addEventListener\\(["']keydown["'],\\s*unlockChanceAudio/);
-  assert.match(game,/function playPlutonSound\(\)/);
+  assert.ok(game.includes('document.addEventListener("pointerdown",unlockChanceAudio'));
+  assert.ok(game.includes('document.addEventListener("keydown",unlockChanceAudio'));
+  assert.ok(game.includes("function playPlutonSound()"));
 });
 
 test("all four rare cards select the correct angel/devil and pluton states", () => {
