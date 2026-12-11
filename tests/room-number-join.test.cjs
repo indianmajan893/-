@@ -115,8 +115,8 @@ test("duplicate join attempts while one request is in progress are ignored", asy
 });
 
 test("HTML points to fresh CSS and JavaScript cache keys", () => {
-  assert.match(html, /style\.css\?v=20261211-arcade-sound-room-dissolve-v5/);
-  assert.match(html, /game\.js\?v=20261211-arcade-sound-room-dissolve-v5/);
+  assert.match(html, /style\.css\?v=20261211-arcade-sound-room-dissolve-v6/);
+  assert.match(html, /game\.js\?v=20261211-arcade-sound-room-dissolve-v6/);
 });
 
 test("join button and Enter key are both wired to the same join handler", () => {
