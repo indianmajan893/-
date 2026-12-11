@@ -29,7 +29,7 @@ const CHANCE_CARDS = [
 const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
 
 let currentUser=null,currentCode=null,currentRoom=null,players=[],cards=[],latestResult=null,events=[];
-let chanceChannel=null,chanceDraws=[];
+let chanceChannel=null,chanceDraws=[],chanceRevealQueue=[],chanceRevealPlaying=false;
 const shownChanceEventIds=new Set();
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
@@ -324,6 +324,8 @@ function chanceDrawFromRow(row){
 }
 function closeChanceChannel(){
   if(chanceChannel){client.removeChannel(chanceChannel);chanceChannel=null;}
+  chanceRevealQueue=[];chanceRevealPlaying=false;
+  const overlay=$("chanceReveal");if(overlay)overlay.hidden=true;
 }
 function subscribeChanceChannel(){
   closeChanceChannel();
@@ -341,11 +343,18 @@ function subscribeChanceChannel(){
 function showChanceReveal(draw){
   if(!draw?.id||shownChanceEventIds.has(draw.id))return;
   shownChanceEventIds.add(draw.id);
+  chanceRevealQueue.push(draw);
+  playChanceRevealQueue();
+}
+function playChanceRevealQueue(){
+  if(chanceRevealPlaying||!chanceRevealQueue.length)return;
+  const draw=chanceRevealQueue.shift();
   const overlay=$("chanceReveal");
   if(!overlay)return;
   const angel=["超大当たり","大当たり"].includes(draw.card_name);
   const devil=["ハズレ","大外れ"].includes(draw.card_name);
-  if(!angel&&!devil)return;
+  if(!angel&&!devil){playChanceRevealQueue();return;}
+  chanceRevealPlaying=true;
   const pluton=["超大当たり","大外れ"].includes(draw.card_name);
   overlay.className="chance-reveal "+(angel?"heaven":"hell")+(pluton?" pluton":" regular");
   overlay.innerHTML=`<div class="chance-reveal-backdrop"></div>
@@ -359,9 +368,14 @@ function showChanceReveal(draw){
     </div>`;
   overlay.hidden=false;
   requestAnimationFrame(()=>overlay.classList.add("active"));
-  const revealDelay=pluton?850:100;
-  setTimeout(()=>overlay.classList.add("revealed"),revealDelay);
-  setTimeout(()=>{overlay.classList.remove("active","revealed");overlay.hidden=true;},pluton?5600:4200);
+  const duration=pluton?5600:4200;
+  setTimeout(()=>overlay.classList.add("revealed"),pluton?850:100);
+  setTimeout(()=>{
+    overlay.classList.remove("active","revealed");
+    overlay.hidden=true;
+    chanceRevealPlaying=false;
+    playChanceRevealQueue();
+  },duration);
 }
 function renderChanceDraw(){
   const panel=$("chanceDrawPanel");
