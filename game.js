@@ -530,7 +530,7 @@ function chanceUseImpactMarkup(cards,roster){
     const conditional=p.conditionalBonuses.map(b=>`<p>${esc(chanceCardDisplayName(b.card_name))}：${esc(b.condition)}</p>`).join("");
     return `<article class="chance-impact-player"><div class="chance-impact-row"><strong>${esc(p.player_name)}</strong><b class="${tone}">固定点数変動 ${value}点</b></div><div class="chance-impact-details"><p>固定点数の内訳：${esc(deltaBreakdown)}</p><p>次の和了倍率：<strong>${chanceMultiplierText(p.winMultiplier)}</strong>（${esc(winSources)}）</p>${dealer}${tsumo}${combinedConditional}${bonus}${conditional}${penalty}</div></article>`;
   }).join("");
-  return `<section class="chance-use-impact"><h3>同時使用の相乗効果・合算結果</h3><p>倍率は加算ではなく乗算。固定点数・次の和了ボーナス・条件付き倍率・NGペナルティ倍率を分けて集計しています。</p><div class="chance-impact-rows">${rows}</div><div class="chance-impact-note"><small>「固定点数変動」は超大当たり等の固定点数効果の合計です。親・ツモ・門前・順位などの条件が成立した場合は、該当する追加効果も適用されます。実際の和了点数は通常の麻雀点数計算を基準に倍率を適用します。</small></div></section>`;
+  return `<section class="chance-use-impact"><h3>同時使用の相乗効果・合算結果</h3><p>倍率は加算ではなく乗算。固定点数・次の和了ボーナス・条件付き倍率・NGペナルティ倍率を分けて集計しています。</p><div class="chance-impact-rows">${rows}</div><div class="chance-impact-note"><small>「固定点数変動」は超大当たり等の本人・他者への固定点数効果を全員分合算した値で、和了倍率とは別に扱います。和了点数は通常の麻雀点数を基準に、次の和了倍率×（親なら親倍率）×（ツモならツモ倍率）で計算し、祝儀袋ボーナスは倍率適用後に加算します。門前清・下剋上は条件成立時のみ別途加算し、NGペナルティ倍率はNG和了時だけ適用します。</small></div></section>`;
 }
 function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=null){
   const overlay=$("chanceUseReveal");
