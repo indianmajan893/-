@@ -111,13 +111,13 @@ test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", (
 
 test("audio unlock is wired to first iOS gestures and lifecycle recovery", () => {
   assert.ok(game.includes('document.addEventListener("pointerdown",unlockChanceAudio'));
-  assert.ok(game.includes('document.addEventListener("touchend",unlockChanceAudio'));
+  assert.ok(game.includes('document.addEventListener("touchstart",unlockChanceAudio'));
   assert.ok(game.includes('document.addEventListener("keydown",unlockChanceAudio'));
   assert.ok(game.includes("oscillator.start();oscillator.stop(ctx.currentTime+0.012)"));
   assert.ok(game.includes("function resumeChanceAudio()"));
   assert.ok(game.includes("function playWhenChanceAudioReady(callback)"));
   assert.ok(game.includes("chanceAudioResumeStartedAt=Date.now()"));
-  assert.ok(game.includes("Date.now()-chanceAudioResumeStartedAt<1500"));
+  assert.ok(game.includes("Date.now()-chanceAudioResumeStartedAt<1200"));
   assert.ok(game.includes('document.addEventListener("visibilitychange"'));
   assert.ok(game.includes('window.addEventListener("pageshow"'));
 });
@@ -370,7 +370,7 @@ test("iOS-style first gesture starts a silent source synchronously and resumes a
   const sandbox = {
     window:{AudioContext:class {constructor(){return ctx;}}},
     chanceAudioContext:null,chanceAudioUnlocked:false,chanceAudioMasterGain:null,
-    chanceAudioResumePromise:null,chanceAudioResumeStartedAt:0,chanceAudioResumeAttempt:0,chanceAudioPending:[]
+    chanceAudioResumePromise:null,chanceAudioResumeStartedAt:0,chanceAudioResumeAttempt:0,chanceAudioPending:[],chanceAudioStateListener:null,chanceAudioAwaitingGesture:false,setTimeout
   };
   vm.runInNewContext([
     extractFunction("flushChanceAudioQueue"),
@@ -389,7 +389,7 @@ test("sound cues queue and play after Safari resumes a suspended AudioContext", 
   const ctx={state:"suspended",resume(){this.state="running";return Promise.resolve();}};
   const sandbox={
     chanceAudioContext:ctx,chanceAudioUnlocked:true,chanceAudioResumePromise:null,chanceAudioResumeStartedAt:0,chanceAudioResumeAttempt:0,
-    chanceAudioPending:[],chanceAudioMasterGain:null
+    chanceAudioPending:[],chanceAudioMasterGain:null,chanceAudioStateListener:null,chanceAudioAwaitingGesture:false,setTimeout
   };
   vm.runInNewContext([
     extractFunction("flushChanceAudioQueue"),
