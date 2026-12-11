@@ -220,7 +220,7 @@ test("game start and finish sounds are distinct and generated with Web Audio", (
 
 test("game lifecycle announcements show correct round, players and completion copy", () => {
   const makeOverlay=()=>({
-    hidden:true,className:"game-lifecycle-reveal",innerHTML:"",
+    hidden:true,className:"game-lifecycle-reveal",innerHTML:"",setAttribute(){},
     classList:{add(name){overlay.className+=" "+name;},remove(name){overlay.className=overlay.className.replace(name,"");}}
   });
   const overlay=makeOverlay(),timers=[];
