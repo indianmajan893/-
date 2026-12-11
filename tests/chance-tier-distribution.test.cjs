@@ -70,3 +70,24 @@ test("weighted tier selection chooses the first cumulative probability boundary"
     assert.equal(boundaries.find(x=>x.boundary>roll).tier,expected);
   }
 });
+
+test("editing a percentage preserves that exact probability and redistributes the remainder", () => {
+  const helper = game.match(/function rebalanceChanceProbabilities\(previous,editedKey,rawValue\)\{[\s\S]*?\n\}/);
+  assert.ok(helper);
+  const rebalance = Function("CHANCE_PROBABILITY_KEYS", helper[0] + "; return rebalanceChanceProbabilities;")(["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"]);
+  const base = {超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1};
+  for (const value of [50,80,100,0]) {
+    const result = rebalance(base,"超大当たり",String(value));
+    assert.equal(result.超大当たり,value);
+    assert.equal(Object.values(result).reduce((a,b)=>a+b,0),100);
+    assert.ok(Object.values(result).every(x=>Number.isInteger(x)&&x>=0&&x<=100));
+  }
+  assert.equal(rebalance(base,"超大当たり","").超大当たり,1);
+});
+
+test("home and in-room probability controls rebalance only after a committed change", () => {
+  assert.match(game,/applyChanceProbabilityInput\("prob",i,chanceProbabilitiesValue\)/);
+  assert.match(game,/applyChanceProbabilityInput\("homeProb",index,homeChanceConfig\(\)\.probabilities\)/);
+  assert.match(game,/addEventListener\("change",\(\)=>\{const next=applyChanceProbabilityInput/);
+  assert.match(game,/if\(e\.target\.id\.startsWith\("homeProb"\)\)return;/);
+});
