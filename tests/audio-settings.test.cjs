@@ -70,3 +70,21 @@ test("recent missed activation and lifecycle events are replayed after reconnect
   assert.match(game, /showChanceUseReveal\(x\.payload,chanceActivationKey\(x\.payload,x\.half_no\),x\.created_at\)/);
   assert.match(game, /showGameLifecycleReveal\(x\)/);
 });
+
+test("iOS Safari and installed PWA recover audio after interruption or frozen clock", () => {
+  assert.match(game, /chanceAudioContext\.state==="interrupted"/);
+  assert.match(game, /function discardChanceAudioContext\(\)/);
+  assert.match(game, /function handleChanceAudioPageHide\(\)/);
+  assert.match(game, /function handleChanceAudioPageShow\(\)/);
+  assert.match(game, /ctx\.currentTime<=clockBefore\+\.015/);
+  assert.match(game, /window\.addEventListener\("pagehide",handleChanceAudioPageHide\)/);
+  assert.match(game, /window\.addEventListener\("pageshow",handleChanceAudioPageShow\)/);
+  assert.match(game, /document\.addEventListener\("touchstart",unlockChanceAudio/);
+});
+
+test("iOS resume hangs are bounded and retried from a fresh user gesture", () => {
+  assert.match(game, /Promise\.race\(\[resume\.then/);
+  assert.match(game, /setTimeout\(\(\)=>resolve\(false\),1400\)/);
+  assert.match(game, /Date\.now\(\)-chanceAudioResumeStartedAt>1200/);
+  assert.match(game, /chanceAudioStateListener=null/);
+});
