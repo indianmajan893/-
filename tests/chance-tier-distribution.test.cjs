@@ -8,8 +8,8 @@ const orderFix = fs.readFileSync("supabase/migrations/20261211130000_fix_chance_
 
 test("super jackpot and catastrophe are independent chance tiers", () => {
   assert.match(game, /\["超大当たり"[^\n]+,"超大当たり"/);
-  assert.match(game, /\["大外れ"[^\n]+,"大外れ"/);
-  assert.match(game, /超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1/);
+  assert.match(game, /\["道連れ"[^\n]+,"道連れ"/);
+  assert.match(game, /超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1/);
 });
 
 test("every chance mode allocates all six tiers to exactly 100 percent", () => {
@@ -17,7 +17,7 @@ test("every chance mode allocates all six tiers to exactly 100 percent", () => {
   assert.ok(modes);
   const sandbox = {};
   const values = Function("return (" + "{" + modes[1] + "}" + ")")();
-  const expected = ["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"];
+  const expected = ["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"];
   for (const mode of Object.values(values)) {
     assert.deepEqual(Object.keys(mode).sort(), expected.slice().sort());
     assert.equal(Object.values(mode).reduce((a,b)=>a+b,0),100);
@@ -26,7 +26,7 @@ test("every chance mode allocates all six tiers to exactly 100 percent", () => {
 
 test("home and host settings expose both premium probability controls", () => {
   for (const id of ["homeProbSuper","homeProbBust","probSuper","probBust"]) assert.match(html,new RegExp('id="' + id + '"'));
-  assert.match(game,/CHANCE_PROBABILITY_KEYS=\["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"\]/);
+  assert.match(game,/CHANCE_PROBABILITY_KEYS=\["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"\]/);
 });
 
 test("global effects toggle no longer hides the four special outcome cards", () => {
@@ -50,7 +50,7 @@ test("sound controls are a single speaker toggle in the site header", () => {
 });
 
 test("legacy four-tier local settings are migrated without changing total odds", () => {
-  assert.match(game,/prior\.超大当たり===undefined\|\|prior\.大外れ===undefined/);
+  assert.match(game,/prior\.超大当たり===undefined\|\|prior\.道連れ===undefined/);
 });
 
 test("free probability inputs are auto-saved and passed to the room RPC", () => {
@@ -65,12 +65,12 @@ test("weighted tier selection chooses the first cumulative probability boundary"
   assert.match(orderFix,/ORDER BY cumulative ASC LIMIT 1/);
   const tiers = [
     ["超大当たり",1],["大当たり",9],["中当たり",40],
-    ["小当たり",40],["ハズレ",9],["大外れ",1]
+    ["小当たり",40],["ハズレ",9],["道連れ",1]
   ];
   let cumulative=0;
   const boundaries=tiers.map(([tier,weight])=>({tier,boundary:cumulative+=weight}));
   assert.equal(boundaries.reduce((a,b)=>a+b.boundary,0)>0,true);
-  for(const [roll,expected] of [[0,"超大当たり"],[1,"大当たり"],[10,"中当たり"],[50,"小当たり"],[90,"ハズレ"],[99,"大外れ"]]){
+  for(const [roll,expected] of [[0,"超大当たり"],[1,"大当たり"],[10,"中当たり"],[50,"小当たり"],[90,"ハズレ"],[99,"道連れ"]]){
     assert.equal(boundaries.find(x=>x.boundary>roll).tier,expected);
   }
 });
@@ -78,8 +78,8 @@ test("weighted tier selection chooses the first cumulative probability boundary"
 test("editing a percentage preserves that exact probability and redistributes the remainder", () => {
   const helper = game.match(/function rebalanceChanceProbabilities\(previous,editedKey,rawValue\)\{[\s\S]*?\n\}/);
   assert.ok(helper);
-  const rebalance = Function("CHANCE_PROBABILITY_KEYS", helper[0] + "; return rebalanceChanceProbabilities;")(["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"]);
-  const base = {超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1};
+  const rebalance = Function("CHANCE_PROBABILITY_KEYS", helper[0] + "; return rebalanceChanceProbabilities;")(["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"]);
+  const base = {超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1};
   for (const value of [50,80,100,0]) {
     const result = rebalance(base,"超大当たり",String(value));
     assert.equal(result.超大当たり,value);
