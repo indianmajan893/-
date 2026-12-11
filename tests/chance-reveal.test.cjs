@@ -116,7 +116,8 @@ test("audio unlock is wired to first iOS gestures and lifecycle recovery", () =>
   assert.ok(game.includes("oscillator.start();oscillator.stop(ctx.currentTime+0.012)"));
   assert.ok(game.includes("function resumeChanceAudio()"));
   assert.ok(game.includes("function playWhenChanceAudioReady(callback)"));
-  assert.ok(game.includes("chanceAudioResumePromise=null;\\n    resumeChanceAudio();"));
+  assert.ok(game.includes("chanceAudioResumeStartedAt=Date.now()"));
+  assert.ok(game.includes("Date.now()-chanceAudioResumeStartedAt<1500"));
   assert.ok(game.includes('document.addEventListener("visibilitychange"'));
   assert.ok(game.includes('window.addEventListener("pageshow"'));
 });
