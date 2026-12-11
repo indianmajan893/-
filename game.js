@@ -47,7 +47,7 @@ let chanceUseSelections={},chanceUsedPlayerIds=new Set(),chanceUseLockedRounds=n
 let chanceUseRevealTimer=null;
 let chanceAudioContext=null,chanceAudioUnlocked=false,chanceAudioMasterGain=null;
 let chanceAudioResumePromise=null,chanceAudioResumeStartedAt=0,chanceAudioResumeAttempt=0,chanceAudioPending=[];
-let chanceAudioHiddenClock=null,chanceAudioForegroundCheck=null,chanceAudioStateListener=null,chanceAudioAwaitingGesture=false;
+let chanceAudioHiddenClock=null,chanceAudioForegroundCheck=null,chanceAudioForegroundClockBaseline=null,chanceAudioStateListener=null,chanceAudioAwaitingGesture=false;
 let chanceAudioVolume=0.72,chanceAudioMuted=false;
 try{const saved=JSON.parse(localStorage.getItem("indianMahjongAudioSettings")||"null");if(saved){chanceAudioVolume=Math.max(0,Math.min(1,Number(saved.volume??.72)));chanceAudioMuted=saved.muted===true;}}catch{}
 let shownGameLifecycleEventIds=new Set(),gameLifecycleTimer=null,gameLifecycleStartTimer=null;
@@ -85,7 +85,10 @@ function queueChanceAudioUntilGesture(callback){
 function resumeChanceAudio(){
   const ctx=chanceAudioContext;
   if(!ctx||ctx.state==="closed")return Promise.resolve(false);
-  if(ctx.state==="running"){chanceAudioUnlocked=true;flushChanceAudioQueue();return Promise.resolve(true);}
+  if(ctx.state==="running"){
+    if(chanceAudioForegroundCheck)return Promise.resolve(false);
+    chanceAudioUnlocked=true;flushChanceAudioQueue();return Promise.resolve(true);
+  }
   if(chanceAudioResumePromise&&Date.now()-chanceAudioResumeStartedAt<1200)return chanceAudioResumePromise;
   chanceAudioResumePromise=null;
   const attempt=++chanceAudioResumeAttempt;
@@ -121,7 +124,7 @@ function handleChanceAudioPageShow(){
   if(!ctx)return;
   if(ctx.state!=="running"){discardChanceAudioContext();return;}
   const clockBefore=chanceAudioHiddenClock;
-  chanceAudioHiddenClock=null;
+  chanceAudioHiddenClock=null;chanceAudioForegroundClockBaseline=clockBefore;
   // iOS Safari/PWA can report "running" while its audio clock/output is frozen.
   // Check that the clock really advances after foregrounding; rebuild on the next
   // trusted gesture if WebKit left the old audio unit stuck.
@@ -131,7 +134,7 @@ function handleChanceAudioPageShow(){
     chanceAudioForegroundCheck=null;
     if(chanceAudioContext!==ctx)return;
     if(clockBefore!==null&&ctx.currentTime<=clockBefore+.015)discardChanceAudioContext();
-    else if(ctx.state==="running"){chanceAudioUnlocked=true;flushChanceAudioQueue();}
+    else if(ctx.state==="running"){chanceAudioForegroundClockBaseline=null;chanceAudioUnlocked=true;flushChanceAudioQueue();}
     else discardChanceAudioContext();
   },350);
 }
@@ -152,6 +155,12 @@ function unlockChanceAudio(){
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
   if(!AudioCtx)return false;
   try{
+    // A real touch can recover the output immediately if WebKit's clock stayed frozen.
+    if(chanceAudioContext?.state==="running"&&chanceAudioForegroundCheck){
+      const stalled=chanceAudioForegroundClockBaseline!==null&&chanceAudioContext.currentTime<=chanceAudioForegroundClockBaseline+.015;
+      clearTimeout(chanceAudioForegroundCheck);chanceAudioForegroundCheck=null;chanceAudioForegroundClockBaseline=null;
+      if(stalled)discardChanceAudioContext();
+    }
     // WebKit may leave an interrupted or long-stalled context unusable after
     // Safari/PWA backgrounding. Recreate it while this trusted gesture is active.
     if(chanceAudioContext&&(chanceAudioContext.state==="closed"||chanceAudioContext.state==="interrupted"||
