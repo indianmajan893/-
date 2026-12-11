@@ -516,13 +516,13 @@ async function applySavedHostSettings(){
   }
   await refreshRoom();
 }
-function normalizeRoomCode(value){return String(value??"").replace(/\\D/g,"").slice(0,6);}
+function normalizeRoomCode(value){return String(value??"").replace(/\D/g,"").slice(0,6);}
 async function joinRoom(){
   if(busy)return;
   const name=getName();if(!name)return;
   const code=normalizeRoomCode($("joinCode").value);
   $("joinCode").value=code;
-  if(!/^\\d{6}$/.test(code)){notify("ルーム番号は数字6桁で入力してください");$("joinCode").focus();return;}
+  if(!/^\d{6}$/.test(code)){notify("ルーム番号は数字6桁で入力してください");$("joinCode").focus();return;}
   busy=true;$("joinButton").disabled=true;
   try{
     await waitLogin();
