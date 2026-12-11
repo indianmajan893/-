@@ -7,7 +7,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const style = fs.readFileSync("style.css", "utf8");
 const autoUseMigration = fs.readFileSync("supabase/migrations/20261211125049_automatic_chance_card_use_on_next_hand.sql", "utf8");
 const finalHandMigration = fs.readFileSync("supabase/migrations/20261211125108_prevent_chance_draw_without_next_hand.sql", "utf8");
-const noTimingMigration = fs.readFileSync("supabase/migrations/20261211125200_disable_manual_chance_card_timing.sql", "utf8");
+const noTimingMigration = fs.readFileSync("supabase/migrations/20261211125240_disable_manual_chance_card_timing.sql", "utf8");
 
 test("drawn cards are automatically queued for the next hand without a timing choice", () => {
   assert.match(autoUseMigration, /event_type='chance_card_drawn'/);
