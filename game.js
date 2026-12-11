@@ -985,7 +985,7 @@ function playChanceRevealQueue(){
   const rarity=meta?.[2]||"中当たり";
   const positive=["超大当たり","大当たり"].includes(name)||["大当たり","中当たり","小当たり"].includes(rarity);
   const theme=legendary?(name==="超大当たり"?"legendary-win":"legendary-loss"):jackpot?(name==="大当たり"?"jackpot-win":"jackpot-loss"):positive?"fortune":"misfortune";
-  const pluton=legendary;
+  const pluton=name==="超大当たり";
   chanceRevealPlaying=true;
   const runId=chanceRevealRunId;
   const legacySide=["超大当たり","大当たり"].includes(name)?"heaven":["ハズレ","大外れ"].includes(name)?"hell":"";
@@ -1022,12 +1022,21 @@ function playChanceRevealQueue(){
     phase("tease");
     if(pluton)playPlutonSound();
   },teaseDelay));
-  const revealDelay=startDelay+(pluton?2180:grade==="hot"?1120:1480);
+  // Ultra jackpot sequence: blackout/pluton sting first, then the seven-flash-style
+  // jackpot fanfare starts on its own; reveal the card only after that sound is underway.
+  const sevenFlashDelay=startDelay+2350;
+  const revealDelay=startDelay+(pluton?3000:grade==="hot"?1120:1480);
   const duration=startDelay+(pluton?6900:grade==="hot"?5700:5300);
+  if(pluton){
+    chanceRevealTimers.push(setTimeout(()=>{
+      if(runId!==chanceRevealRunId)return;
+      playChanceOutcomeSound(name);
+    },sevenFlashDelay));
+  }
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
     overlay.classList.add("revealed");
-    playChanceOutcomeSound(name);
+    if(!pluton)playChanceOutcomeSound(name);
   },revealDelay));
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
