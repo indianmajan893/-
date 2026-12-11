@@ -107,7 +107,7 @@ jobs:
           test -s supabase/migrations/20261211130000_fix_chance_tier_weighted_selection_order.sql
           test -s supabase/migrations/20261211125049_automatic_chance_card_use_on_next_hand.sql
           test -s supabase/migrations/20261211125108_prevent_chance_draw_without_next_hand.sql
-          test -s supabase/migrations/20261211125200_disable_manual_chance_card_timing.sql
+          test -s supabase/migrations/20261211125240_disable_manual_chance_card_timing.sql
           test -s calculator.html
           test -s calculator.js
           test -s calculator.css
