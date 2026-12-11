@@ -111,6 +111,7 @@ test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", (
 
 test("audio unlock is wired to the first user gesture and starts a source synchronously", () => {
   assert.ok(game.includes('document.addEventListener("pointerdown",unlockChanceAudio'));
+  assert.ok(game.includes('document.addEventListener("touchend",unlockChanceAudio'));
   assert.ok(game.includes('document.addEventListener("keydown",unlockChanceAudio'));
   assert.ok(game.includes("function playPlutonSound()"));
   assert.ok(game.includes("oscillator.start();oscillator.stop(ctx.currentTime+0.012)"));
