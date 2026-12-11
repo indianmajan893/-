@@ -974,19 +974,6 @@ function renderChanceDraw(){
     return `<div class="chance-draw-result"><strong>${esc(d.player_name||"プレイヤー")}</strong><span>${esc(chanceCardDisplayName(d.card_name||""))}</span><small>${esc(d.effect_text||"")}</small>${status}</div>`;
   }).join(""):"<p class=\"help-text\">まだ誰も引いていません。</p>";
 }
-async function setChanceCardUse(use){
-  if(chanceUseLockedRounds.has(String(currentRoom?.id)+":"+String(currentRoom?.half_no)+":"+String(currentRoom?.round_no))||chanceUseTransitionPending){notify("次局への進行が始まったため、カード使用の予約・変更はできません");return;}
-  if(busy||!currentCode||!chanceRealtimeReady)return;
-  busy=true;renderChanceDraw();
-  try{
-    const {data,error}=await rpcWithAuth("set_chance_card_use",{p_code:currentCode,p_use:use});
-    if(error)throw error;
-    if(me()?.id){const draw=chanceDraws.find(d=>d.player_id===me().id);chanceUseSelections[me().id]=use?{card_name:draw?.card_name,player_name:me()?.display_name,effect_text:draw?.effect_text,emoji:draw?.emoji}:null;}
-    renderChanceDraw();
-    notify(use?"次局でのカード使用を予約しました":"カードの使用予約を取り消しました");
-  }catch(e){notify("カード使用設定エラー："+e.message);}
-  finally{busy=false;renderChanceDraw();}
-}
 async function drawChanceCard(){
   if(busy||!currentCode)return;
   if(!chanceRealtimeReady){notify("全員への演出同期接続を確認中です。少し待ってから引いてください");return;}
