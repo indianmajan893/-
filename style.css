@@ -1039,3 +1039,45 @@ fieldset.home-rule-fields{border:0}
 .quick-join-panel input{font-size:22px;font-weight:800;letter-spacing:.28em;text-align:center;font-variant-numeric:tabular-nums}
 .quick-join-panel .secondary-button{margin-top:0;min-height:52px;background:var(--gold);color:#25251e}
 .quick-join-panel .help-text{margin:0;font-size:11px}
+
+
+/* Cinematic Indian-palace card reveal */
+.chance-reveal{background:#080607;perspective:1000px}
+.chance-reveal-backdrop{
+  opacity:1!important;
+  background:linear-gradient(180deg,rgba(8,5,8,.32),rgba(8,5,8,.82)),url("./assets/chance-palace.svg") center/cover no-repeat!important;
+  transform:scale(1.08);transition:transform 6s cubic-bezier(.2,.7,.2,1),filter .6s ease;
+  filter:saturate(.82) brightness(.58);
+}
+.chance-reveal.active .chance-reveal-backdrop{transform:scale(1);filter:saturate(1.08) brightness(.82)}
+.chance-reveal:before{content:"";position:absolute;inset:12px;z-index:2;border:1px solid rgba(242,205,119,.4);outline:1px solid rgba(242,205,119,.13);outline-offset:5px;pointer-events:none}
+.chance-reveal-content{width:min(92vw,500px);padding:clamp(22px,5vh,42px) 24px;z-index:4}
+.chance-reveal-kicker{font-size:10px;letter-spacing:.34em;font-weight:900;color:#f2d38b;text-shadow:0 2px 8px #000}
+.chance-reveal-player{margin:8px 0 14px;color:#fff4d8;text-shadow:0 2px 8px #000}
+.chance-aura{font-size:24px;margin:0 0 10px;color:#f7d88e}
+.chance-card-frame{position:relative;width:clamp(116px,31vw,174px);aspect-ratio:3/3.8;margin:0 auto 14px;padding:10px;border:2px solid var(--reveal-accent,#e8c779);border-radius:15px;background:linear-gradient(145deg,rgba(255,249,226,.24),rgba(12,8,12,.86));box-shadow:0 0 0 5px rgba(10,5,8,.5),0 0 28px var(--reveal-glow,rgba(241,201,103,.5)),inset 0 0 28px rgba(255,255,255,.1);transform:translateY(24px) rotateY(-12deg) scale(.82);opacity:0}
+.chance-reveal.revealed .chance-card-frame{animation:palace-card-arrive .85s cubic-bezier(.16,1,.3,1) .04s both}
+.chance-reveal-icon{display:grid;place-items:center;height:100%;margin:0;font-size:clamp(62px,16vw,100px);filter:drop-shadow(0 5px 15px rgba(0,0,0,.65))}
+.chance-card-corner{position:absolute;color:var(--reveal-accent,#f5d78c);font-size:15px;text-shadow:0 0 10px currentColor}
+.chance-card-corner.top-left{top:5px;left:7px}.chance-card-corner.top-right{top:5px;right:7px}.chance-card-corner.bottom-left{bottom:5px;left:7px}.chance-card-corner.bottom-right{bottom:5px;right:7px}
+.chance-reveal h2{margin:8px 0 12px;color:var(--reveal-accent,#fff0bb);font-size:clamp(34px,9vw,56px);text-shadow:0 4px 16px #000,0 0 28px var(--reveal-glow,rgba(241,201,103,.6))}
+.chance-reveal-effect{border:1px solid color-mix(in srgb,var(--reveal-accent,#e8c779) 65%,transparent);background:linear-gradient(135deg,rgba(12,8,12,.88),rgba(38,20,18,.8));box-shadow:0 8px 30px rgba(0,0,0,.4);backdrop-filter:blur(8px)}
+.chance-reveal-seal{margin-top:14px;color:var(--reveal-accent,#f2d38b);font-size:10px;font-weight:900;letter-spacing:.24em;text-shadow:0 2px 8px #000}
+.chance-reveal-embers{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+.chance-reveal-embers i{position:absolute;bottom:-12%;left:calc(var(--i,1)*8%);width:4px;height:4px;border-radius:50%;background:var(--reveal-accent,#f5d78c);box-shadow:0 0 12px 3px var(--reveal-glow,rgba(241,201,103,.6));opacity:0}
+.chance-reveal-embers i:nth-child(1){left:8%;--rise:-90vh}.chance-reveal-embers i:nth-child(2){left:18%;--rise:-72vh}.chance-reveal-embers i:nth-child(3){left:27%;--rise:-95vh}.chance-reveal-embers i:nth-child(4){left:39%;--rise:-80vh}.chance-reveal-embers i:nth-child(5){left:51%;--rise:-100vh}.chance-reveal-embers i:nth-child(6){left:63%;--rise:-75vh}.chance-reveal-embers i:nth-child(7){left:72%;--rise:-92vh}.chance-reveal-embers i:nth-child(8){left:83%;--rise:-84vh}.chance-reveal-embers i:nth-child(9){left:93%;--rise:-98vh}.chance-reveal-embers i:nth-child(10){left:13%;--rise:-68vh}.chance-reveal-embers i:nth-child(11){left:58%;--rise:-88vh}.chance-reveal-embers i:nth-child(12){left:78%;--rise:-74vh}
+.chance-reveal.revealed .chance-reveal-embers i{animation:palace-embers 3.8s linear infinite}
+.chance-reveal.revealed .chance-reveal-embers i:nth-child(2n){animation-delay:-1.6s;animation-duration:4.7s}
+.chance-reveal.legendary-win{--reveal-accent:#fff1a6;--reveal-glow:rgba(255,215,90,.9)}
+.chance-reveal.legendary-loss{--reveal-accent:#ff624b;--reveal-glow:rgba(255,35,18,.85)}
+.chance-reveal.jackpot-win{--reveal-accent:#f4d37b;--reveal-glow:rgba(239,174,45,.75)}
+.chance-reveal.jackpot-loss{--reveal-accent:#ff9272;--reveal-glow:rgba(223,67,44,.72)}
+.chance-reveal.fortune{--reveal-accent:#a8f0c1;--reveal-glow:rgba(61,218,145,.55)}
+.chance-reveal.misfortune{--reveal-accent:#b9b8ca;--reveal-glow:rgba(118,105,155,.58)}
+.chance-reveal.legendary-win .chance-reveal-backdrop{filter:saturate(1.2) brightness(.9)}
+.chance-reveal.legendary-loss .chance-reveal-backdrop{filter:saturate(1.35) hue-rotate(-18deg) brightness(.68)}
+.chance-reveal.jackpot-loss .chance-reveal-backdrop{filter:saturate(1.2) sepia(.2) brightness(.66)}
+.chance-reveal.regular .chance-pluton-word{display:none}
+@keyframes palace-card-arrive{0%{opacity:0;transform:translateY(34px) rotateY(-22deg) scale(.7);filter:blur(8px)}65%{opacity:1;transform:translateY(-5px) rotateY(5deg) scale(1.06);filter:blur(0)}100%{opacity:1;transform:translateY(0) rotateY(0) scale(1)}}
+@keyframes palace-embers{0%{opacity:0;transform:translate3d(0,0,0) scale(.5)}15%{opacity:.9}100%{opacity:0;transform:translate3d(12px,var(--rise,-80vh),0) scale(1.5)}}
+@media(prefers-reduced-motion:reduce){.chance-reveal-backdrop{transform:none!important}.chance-reveal.revealed .chance-card-frame,.chance-reveal.revealed .chance-reveal-embers i{animation:none!important}.chance-card-frame{opacity:1;transform:none}}
