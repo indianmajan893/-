@@ -74,3 +74,52 @@ test("quick join is visible immediately after player name and before room setup"
   assert.equal((html.match(/id="joinCode"/g) || []).length, 1);
   assert.equal((html.match(/id="joinButton"/g) || []).length, 1);
 });
+
+test("missing player name never sends a room join request", async () => {
+  const h = makeHarness("123456");
+  h.sandbox.getName = () => "";
+  await h.sandbox.joinRoom();
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.elements.joinButton.disabled, false);
+});
+
+test("server-side join failure restores the button and reports the error", async () => {
+  const h = makeHarness("123456");
+  h.sandbox.rpcWithAuth = async (name, args) => {
+    h.calls.push({ name, args });
+    return { error: { message: "room not found" } };
+  };
+  await h.sandbox.joinRoom();
+  assert.equal(h.calls.filter(call => call.name === "join_game_room").length, 1);
+  assert.equal(h.calls[0].name, "join_game_room");
+  assert.equal(h.elements.joinButton.disabled, false);
+  assert.ok(h.messages.some(message => message.includes("room not found")));
+});
+
+test("duplicate join attempts while one request is in progress are ignored", async () => {
+  const h = makeHarness("123456");
+  let release;
+  h.sandbox.rpcWithAuth = async (name, args) => {
+    h.calls.push({ name, args });
+    await new Promise(resolve => { release = resolve; });
+    return { error: null };
+  };
+  const first = h.sandbox.joinRoom();
+  await Promise.resolve();
+  await h.sandbox.joinRoom();
+  assert.equal(h.calls.filter(call => call.name === "join_game_room").length, 1);
+  release();
+  await first;
+  assert.equal(h.calls.filter(call => call.name === "join_game_room").length, 1);
+  assert.equal(h.elements.joinButton.disabled, false);
+});
+
+test("HTML points to fresh CSS and JavaScript cache keys", () => {
+  assert.match(html, /style\.css\?v=20261211-roomjoin2/);
+  assert.match(html, /game\.js\?v=20261211-roomjoin2/);
+});
+
+test("join button and Enter key are both wired to the same join handler", () => {
+  assert.match(game, /\$\("joinButton"\)\.addEventListener\("click",joinRoom\)/);
+  assert.match(game, /\$\("joinCode"\)\.addEventListener\("keydown",event=>\{if\(event\.key==="Enter"\)/);
+});
