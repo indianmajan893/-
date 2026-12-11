@@ -178,10 +178,10 @@
           <label>小当たり <input id="probSmall" type="number" min="0" max="100" value="40"></label>
           <label>ハズレ <input id="probLose" type="number" min="0" max="100" value="10"></label>
         </div>
-        <div class="settings-total"><span>有効カード</span><strong id="chanceCount">10/10種類</strong></div>
+        <div class="settings-total"><span>有効カード</span><strong id="chanceCount">14/14種類</strong></div>
         <p id="chanceMinimum" class="help-text">最低6種類必要です。</p>
         <button id="saveChanceButton" class="primary-button" type="button" hidden disabled>チャンスカード設定を保存</button>
-        <p class="help-text">カードは新しい10種類から抽選します。説明と効果はカードに表示されます。</p>
+        <p class="help-text">有効な14種類から抽選します。カードの効果は表示された内容に従って各自で精算してください。</p>
       </details>
 
       <details id="hostDealPanel" class="panel host-settings" hidden>
@@ -193,6 +193,14 @@
           <button id="finishHalfButton" class="primary-button" type="button">対局を終了する</button>
         </div>
       </details>
+
+      <section id="chanceDrawPanel" class="panel chance-draw-panel" hidden>
+        <div class="section-heading"><div><span class="eyebrow">CHANCE CARD</span><h2>チャンスカード</h2></div></div>
+        <p class="help-text">引くと、参加者全員のスマホで同時に演出が再生されます。効果の点数精算は卓上で行ってください。</p>
+        <button id="drawChanceButton" class="primary-button chance-draw-button" type="button">チャンスカードを引く</button>
+        <p id="chanceDrawHint" class="help-text" aria-live="polite"></p>
+        <div id="chanceDrawResults" class="chance-draw-results"></div>
+      </section>
 
       <section id="resultPanel" class="panel" hidden>
         <div class="section-heading"><div><span class="eyebrow">ROUND RESULT</span><h2>局の結果</h2></div></div>
@@ -235,6 +243,7 @@
   </main>
 
   <footer class="app-footer">INDIAN MAHJONG · TABLE SUPPORT</footer>
+  <div id="chanceReveal" class="chance-reveal" role="alert" aria-live="assertive" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>
