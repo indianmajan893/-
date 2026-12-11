@@ -74,9 +74,12 @@ test("dealer, tsumo, bonuses and NG protection stack on top of global effects", 
 test("activation reveal explains the combined multiplier and net effect to every player", () => {
   const cards = [
     { player_id: "a", player_name: "Alice", card_name: "追い風" },
+    { player_id: "a", player_name: "Alice", card_name: "親の威光" },
+    { player_id: "a", player_name: "Alice", card_name: "ツモ神" },
     { player_id: "b", player_name: "Bob", card_name: "倍プッシュ" },
     { player_id: "c", player_name: "Carol", card_name: "全員祝福" },
-    { player_id: "c", player_name: "Carol", card_name: "超大当たり" }
+    { player_id: "c", player_name: "Carol", card_name: "超大当たり" },
+    { player_id: "c", player_name: "Carol", card_name: "大荒れ" }
   ];
   const html = markup(cards, roster);
   assert.match(html, /同時使用の相乗効果・合算結果/);
