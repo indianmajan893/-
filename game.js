@@ -286,40 +286,63 @@ function playChanceOutcomeSound(cardName){
   master.gain.value=1;master.connect(out);
   const meta=CHANCE_CARDS.find(card=>card[0]===cardName),tier=meta?.[2]||"中当たり";
   if(cardName==="超大当たり"){
-    // Original 10-second jackpot fanfare: rising signal, metallic pulses,
-    // accelerating arpeggios and a sustained high-energy finale.
+    // Original, deliberately over-the-top 10-second jackpot fanfare.
+    // Dense layered oscillators, rising sirens, metallic flashes and a huge held finale.
     chanceRevealSoundMaster=master;
     master.gain.setValueAtTime(.0001,now);
-    master.gain.exponentialRampToValueAtTime(.78,now+.16);
-    master.gain.setValueAtTime(.72,now+8.55);
-    master.gain.exponentialRampToValueAtTime(.0001,now+10.35);
-    arcadeImpact(ctx,master,0,.5,92,.82);
-    arcadeNoise(ctx,master,.04,1.05,.19,"bandpass",520,6200);
-    arcadeTone(ctx,master,118,1480,.12,1.48,.22,"sawtooth","bandpass",180,5400);
-    [587.33,698.46,830.61,987.77,1174.66,1396.91,1661.22,1975.53].forEach((f,i)=>{
-      arcadeTone(ctx,master,f,f*1.004,.72+i*.105,.72,.105+i*.006,.13,i%2?"triangle":"sawtooth","highpass",5400,9600,i%2?5:-5);
-      arcadeTone(ctx,master,f/2,f/2,.76+i*.105,.66,.075,"triangle","lowpass",2600,4200);
+    master.gain.exponentialRampToValueAtTime(.92,now+.12);
+    master.gain.setValueAtTime(.88,now+8.65);
+    master.gain.exponentialRampToValueAtTime(.0001,now+10.55);
+
+    // Blackout release: sub impact, electrical crack and a sharp upward sweep.
+    arcadeImpact(ctx,master,0,.68,88,.9);
+    arcadeImpact(ctx,master,.16,.32,176,.52);
+    arcadeNoise(ctx,master,.025,1.35,.27,"bandpass",380,8200);
+    arcadeNoise(ctx,master,.22,.92,.15,"highpass",2200,9800);
+    arcadeTone(ctx,master,82,1760,.08,1.62,.25,"sawtooth","bandpass",150,6200);
+    arcadeTone(ctx,master,164,3520,.1,1.48,.14,"sawtooth","highpass",800,8600,7);
+    arcadeTone(ctx,master,440,1760,.28,1.12,.12,"triangle","highpass",1800,9200,-9);
+
+    // Bright alternating octave siren, stacked and slightly detuned.
+    const siren=[659.25,783.99,932.33,1108.73,1318.51,1567.98,1864.66,2217.46];
+    siren.forEach((f,i)=>{
+      const at=.68+i*.115;
+      arcadeTone(ctx,master,f,f*1.012,at,.82,.17,"sawtooth","highpass",4200,10400,i%2?8:-8);
+      arcadeTone(ctx,master,f*2,f*1.98,at+.018,.76,.075,"square","highpass",6500,11200,i%2?-5:5);
+      arcadeTone(ctx,master,f/2,f/2,at,.78,.09,"triangle","bandpass",900,5200);
     });
-    for(let i=0;i<24;i++){
-      const at=1.72+i*.145,step=i/23;
-      arcadeTone(ctx,master,1500+step*1250,920+step*780,at,.115,.055+step*.025,"square","highpass",7600,10800);
-      if(i%2===0)arcadeNoise(ctx,master,at,.085,.035+step*.018,"highpass",7200+step*1800,3600);
-      arcadeImpact(ctx,master,at,.055+step*.035,74+step*42,.105);
+
+    // Machine-gun flash rhythm accelerates and thickens through the first half.
+    for(let i=0;i<38;i++){
+      const step=i/37,at=1.72+i*(.112-step*.026);
+      const f=1680+step*1680;
+      arcadeTone(ctx,master,f,f*.82,at,.105,.075+step*.035,"square","highpass",6800,11800,i%2?11:-11);
+      arcadeTone(ctx,master,f*.5,f*.56,at+.012,.12,.055+step*.025,"sawtooth","bandpass",3200,8200);
+      if(i%2===0)arcadeNoise(ctx,master,at,.09,.055+step*.035,"highpass",7800+step*2200,4200);
+      if(i%3===0)arcadeImpact(ctx,master,at,.07+step*.04,92+step*55,.12);
     }
-    const climb=[783.99,987.77,1174.66,1567.98,1975.53,2349.32,2637.02,3135.96];
-    for(let pass=0;pass<3;pass++)climb.forEach((f,i)=>{
-      const at=5.35+pass*.72+i*.082;
-      arcadeTone(ctx,master,f*(1+pass*.25),f*(1+pass*.25),at,.48,.075+pass*.018,"triangle","lowpass",6400,3800,i%2?7:-7);
+
+    // Rapid ascending three-octave arpeggio with a powerful low octave underneath.
+    const climb=[523.25,659.25,783.99,987.77,1174.66,1396.91,1567.98,1975.53,2349.32,2637.02,3135.96];
+    for(let pass=0;pass<4;pass++)climb.forEach((f,i)=>{
+      const at=5.48+pass*.56+i*.061;
+      const freq=f*(1+pass*.19);
+      arcadeTone(ctx,master,freq,freq*1.002,at,.43,.105+pass*.012,"sawtooth","lowpass",9200,3600,i%2?8:-8);
+      arcadeTone(ctx,master,freq*2,freq*2,at+.012,.36,.045,"sine","highpass",11200,7200);
+      if(i%2===0)arcadeTone(ctx,master,freq/2,freq/2,at,.4,.055,"triangle","lowpass",3800,1800);
     });
-    [1046.5,1318.51,1567.98,1975.53,2349.32].forEach((f,i)=>{
-      arcadeTone(ctx,master,f,f,7.72+i*.045,2.45,.105,"sawtooth","lowpass",7600,4200,i*2-4);
-      arcadeTone(ctx,master,f*2,f*2,7.82+i*.045,2.18,.045,"sine","highpass",9800,6200);
+
+    // Final jackpot chord: layered fifths/octaves, repeated impact accents and shimmer.
+    [783.99,987.77,1174.66,1567.98,1975.53,2349.32,2637.02].forEach((f,i)=>{
+      arcadeTone(ctx,master,f,f,7.82+i*.025,2.55,.14,"sawtooth","lowpass",9800,4300,i*2-6);
+      arcadeTone(ctx,master,f*2,f*2,7.86+i*.025,2.42,.065,"sine","highpass",11800,6800);
+      arcadeTone(ctx,master,f*.5,f*.5,7.82+i*.025,2.5,.075,"triangle","lowpass",5200,2400);
     });
-    [0,.22,.44,.66].forEach((at,i)=>arcadeImpact(ctx,master,8.58+at,.2-i*.025,118+i*22,.32));
-    arcadeNoise(ctx,master,8.62,.72,.13,"highpass",9200,3400);
-    arcadeTone(ctx,master,1567.98,1567.98,8.72,1.55,.16,"triangle","highpass",7600,5200);
-    arcadeTone(ctx,master,1975.53,1975.53,8.76,1.52,.14,"sawtooth","highpass",8200,5600);
-  }  }else if(cardName==="大当たり"){
+    [0,.18,.36,.54,.72].forEach((at,i)=>arcadeImpact(ctx,master,8.58+at,.24-i*.025,118+i*24,.34));
+    arcadeNoise(ctx,master,8.62,.88,.19,"highpass",9800,3800);
+    arcadeTone(ctx,master,1760,1760,8.78,1.58,.19,"triangle","highpass",9000,5400);
+    arcadeTone(ctx,master,2217.46,2217.46,8.82,1.54,.17,"sawtooth","highpass",10400,6200);
+  }else if(cardName==="大当たり"){
     arcadeImpact(ctx,master,0,.38,112,.48);
     [392,523.25,659.25,783.99,1046.5,1318.51].forEach((f,i)=>arcadeTone(ctx,master,f,f*1.008,.09+i*.105,.38,.17,.155,i%2?"triangle":"sawtooth","lowpass",6200,2100));
     [783.99,987.77,1174.66].forEach((f,i)=>arcadeTone(ctx,master,f,f,.82+i*.025,.88,.105,"triangle","lowpass",6200,2200,i*4));
