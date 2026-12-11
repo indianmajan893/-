@@ -64,6 +64,10 @@ function buildPalette(){
  $("tilePalette").querySelectorAll("[data-tile]").forEach(b=>b.addEventListener("click",()=>addTile(b.dataset.tile)));
 }
 function addTile(tile){
+ const players=Number($("players").value);
+ if(players===3&&((tile[1]==="m"&&Number(tile[0])>=2&&Number(tile[0])<=8)||tile==="0m")){
+  showError("三麻では二萬〜八萬・赤五萬を使用できません。");return;
+ }
  const normal=tile[0]==="0"?"5"+tile[1]:tile;
  const all=[...state.hand,...(state.win?[state.win]:[]),...state.melds.flatMap(m=>m.tiles)];
  const same=all.filter(t=>(t[0]==="0"?"5"+t[1]:t)===normal).length;
@@ -72,6 +76,7 @@ function addTile(tile){
   const limit=13-state.melds.length*3;
   if(state.hand.length>=limit){showError(`手牌は現在${limit}枚までです。鳴いた面子の数を確認してください。`);return;}
   state.hand.push(tile);
+  state.hand=sortTilesForDisplay(state.hand);
  }else{
   if(state.win){state.win=null;}
   state.win=tile;
@@ -194,7 +199,7 @@ function calculateHand(){
   const expected=13-state.melds.length*3;
   if(state.hand.length!==expected)throw new Error(`手牌が${expected}枚必要です（現在${state.hand.length}枚）。`);
   if(!state.win)throw new Error("和了牌を選択してください。");
-  const all=[...state.hand,state.win,...state.melds.flatMap(m=>m.tiles)];
+  const all=[...state.hand,state.win,...state.melds.flatMap(m=>m.tiles),...Array(kita).fill("4z"),...dora,...ura];
   const count={};all.forEach(t=>{const k=t[0]==="0"?"5"+t[1]:t;count[k]=(count[k]||0)+1;});
   if(Object.values(count).some(n=>n>4))throw new Error("同じ牌は合計4枚までです。");
   const dora=parseTileList($("dora").value||""),ura=parseTileList($("ura").value||"");
