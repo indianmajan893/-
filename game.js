@@ -85,21 +85,25 @@ function unlockChanceAudio(){
 }
 function playChanceAnticipationSound(grade){
   if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
-  const ctx=chanceAudioContext,now=ctx.currentTime;
-  const hot=grade==="hot";
-  const master=ctx.createGain();master.gain.value=chanceAudioMuted?0:chanceAudioVolume;master.connect(chanceAudioOutput(ctx));
-  [hot?196:164.81,hot?293.66:220,hot?392:329.63].forEach((frequency,i)=>{
-    const osc=ctx.createOscillator(),gain=ctx.createGain();
-    osc.type="triangle";osc.frequency.setValueAtTime(frequency,now+i*.16);
-    gain.gain.setValueAtTime(.0001,now+i*.16);
-    gain.gain.exponentialRampToValueAtTime(hot?.16:.095,now+i*.16+.025);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+i*.16+.2);
-    osc.connect(gain);gain.connect(master);osc.start(now+i*.16);osc.stop(now+i*.16+.22);
+  const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx),hot=grade==="hot";
+  const master=ctx.createGain();master.gain.value=.82;master.connect(out);
+  // A rising three-note pulse, with a heartbeat that tightens the suspense.
+  const notes=hot?[196,293.66,392,587.33]:[164.81,220,293.66,329.63];
+  notes.forEach((frequency,i)=>{
+    const at=i*(hot?.125:.17),osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+    osc.type="triangle";osc.frequency.setValueAtTime(frequency,now+at);
+    filter.type="lowpass";filter.frequency.setValueAtTime(900,now+at);filter.frequency.exponentialRampToValueAtTime(hot?4800:2600,now+at+.22);
+    gain.gain.setValueAtTime(.0001,now+at);gain.gain.exponentialRampToValueAtTime(hot?.17:.105,now+at+.018);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+at+.28);
+    osc.connect(filter);filter.connect(gain);gain.connect(master);osc.start(now+at);osc.stop(now+at+.3);
   });
-  const thump=ctx.createOscillator(),thumpGain=ctx.createGain();
-  thump.type="sine";thump.frequency.setValueAtTime(72,now);thump.frequency.exponentialRampToValueAtTime(42,now+.22);
-  thumpGain.gain.setValueAtTime(.0001,now);thumpGain.gain.exponentialRampToValueAtTime(hot?.28:.17,now+.012);thumpGain.gain.exponentialRampToValueAtTime(.0001,now+.26);
-  thump.connect(thumpGain);thumpGain.connect(master);thump.start(now);thump.stop(now+.28);
+  [0,.34,.62].forEach((at,i)=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";
+    osc.frequency.setValueAtTime(hot?76:66,now+at);osc.frequency.exponentialRampToValueAtTime(38,now+at+.2);
+    gain.gain.setValueAtTime(.0001,now+at);gain.gain.exponentialRampToValueAtTime(hot?.23:.14,now+at+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+at+.23);
+    osc.connect(gain);gain.connect(master);osc.start(now+at);osc.stop(now+at+.25);
+  });
 }
 function playPlutonSound(){
   if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
@@ -132,28 +136,65 @@ function playChanceActivationSound(){
 }
 function playChanceOutcomeSound(cardName){
   if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
-  const ctx=chanceAudioContext,now=ctx.currentTime;
-  const play=(from,to,offset,duration,peak=.18,wave="triangle")=>{
-    const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=wave;
-    osc.frequency.setValueAtTime(from,now+offset);
-    if(to!==from)osc.frequency.exponentialRampToValueAtTime(Math.max(1,to),now+offset+duration);
-    gain.gain.setValueAtTime(.0001,now+offset);
-    gain.gain.exponentialRampToValueAtTime(peak,now+offset+.018);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+offset+duration);
-    osc.connect(gain);gain.connect(chanceAudioOutput(ctx));osc.start(now+offset);osc.stop(now+offset+duration+.02);
+  const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx);
+  const tone=(freq,endFreq,at,duration,peak=.14,wave="sine",detune=0)=>{
+    const osc=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+    osc.type=wave;osc.frequency.setValueAtTime(Math.max(1,freq),now+at);
+    if(endFreq!==freq)osc.frequency.exponentialRampToValueAtTime(Math.max(1,endFreq),now+at+duration);
+    osc.detune.setValueAtTime(detune,now+at);
+    filter.type="lowpass";filter.frequency.setValueAtTime(wave==="sawtooth"?2600:5200,now+at);
+    filter.frequency.exponentialRampToValueAtTime(wave==="sawtooth"?620:1800,now+at+duration);
+    gain.gain.setValueAtTime(.0001,now+at);
+    gain.gain.exponentialRampToValueAtTime(peak,now+at+.012);
+    gain.gain.exponentialRampToValueAtTime(Math.max(.0001,peak*.32),now+at+duration*.55);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+at+duration);
+    osc.connect(filter);filter.connect(gain);gain.connect(out);
+    osc.start(now+at);osc.stop(now+at+duration+.025);
+  };
+  const impact=(at=.0,peak=.2,low=95)=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type="sine";osc.frequency.setValueAtTime(low,now+at);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(28,low*.42),now+at+.24);
+    gain.gain.setValueAtTime(.0001,now+at);
+    gain.gain.exponentialRampToValueAtTime(peak,now+at+.009);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+at+.34);
+    osc.connect(gain);gain.connect(out);osc.start(now+at);osc.stop(now+at+.36);
+  };
+  const sparkle=(at,peak=.055)=>{
+    const length=Math.floor(ctx.sampleRate*.18),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length)**2;
+    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+    src.buffer=buffer;filter.type="highpass";filter.frequency.value=4200;
+    gain.gain.setValueAtTime(.0001,now+at);gain.gain.exponentialRampToValueAtTime(peak,now+at+.008);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+at+.17);
+    src.connect(filter);filter.connect(gain);gain.connect(out);src.start(now+at);src.stop(now+at+.19);
   };
   if(cardName==="超大当たり"){
-    [659.25,880,1174.66,1567.98,2093].forEach((f,i)=>play(f,f,i*.105,.42,.22,i===4?"sine":"triangle"));
-    play(130.81,65,0,.62,.24,"sine");
+    // Three-stage jackpot: heavy hit, accelerating gold fanfare, then a bright crown.
+    impact(0,.27,118);
+    [659.25,830.61,987.77,1318.51,1567.98,1975.53].forEach((f,i)=>tone(f,f*1.006,.07+i*.085,.34,.16,i%2?"sine":"triangle"));
+    [0,.16,.32,.48,.64,.8].forEach((t,i)=>sparkle(t,.045+i*.004));
+    tone(98,49,.02,.82,.2,"sine");
+    tone(2637,2637,.72,.72,.075,"sine");
   }else if(cardName==="大当たり"){
-    [523.25,659.25,783.99,1046.5].forEach((f,i)=>play(f,f,i*.12,.38,.17,"sine"));
+    // Warm major fanfare with a compact resolving chord.
+    impact(0,.15,104);
+    [[523.25,0],[659.25,.12],[783.99,.24],[1046.5,.38],[1318.51,.56]].forEach(([f,t],i)=>tone(f,f,t,.42,.13,i===4?"sine":"triangle"));
+    [0,.22,.44,.66].forEach(t=>sparkle(t,.035));
+    [523.25,659.25,783.99].forEach((f,i)=>tone(f,f,.78,.72,.055,"sine",i*5));
   }else if(cardName==="ハズレ"){
-    [311.13,233.08,174.61,116.54].forEach((f,i)=>play(f,f*.72,i*.13,.42,.2,"sawtooth"));
+    // A descending, slightly comic losing phrase; short and unmistakable.
+    [392,311.13,233.08,174.61,130.81].forEach((f,i)=>tone(f,f*.985,.04+i*.115,.32,.14,"triangle"));
+    tone(155.56,77.78,.28,.62,.16,"sawtooth");
+    impact(.42,.09,72);
   }else if(cardName==="大外れ"){
-    play(110,38,0,1.05,.42,"sine");
-    play(220,55,.02,.82,.24,"sawtooth");
-    play(164.81,41,.08,.9,.22,"square");
-    play(82.41,32,.42,.72,.3,"sine");
+    // Sudden vacuum, sub impact and dissonant falling cluster.
+    impact(0,.34,126);
+    tone(440,55,.015,.92,.2,"sawtooth");
+    tone(220,41,.045,1.05,.17,"square");
+    tone(164.81,32,.08,1.12,.18,"sine");
+    tone(116.54,29,.38,.88,.2,"sine");
+    sparkle(.02,.07);
   }
 }
 function playGameLifecycleSound(eventType){
