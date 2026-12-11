@@ -199,15 +199,15 @@ function calculateHand(){
   const expected=13-state.melds.length*3;
   if(state.hand.length!==expected)throw new Error(`手牌が${expected}枚必要です（現在${state.hand.length}枚）。`);
   if(!state.win)throw new Error("和了牌を選択してください。");
-  const all=[...state.hand,state.win,...state.melds.flatMap(m=>m.tiles),...Array(kita).fill("4z"),...dora,...ura];
-  const count={};all.forEach(t=>{const k=t[0]==="0"?"5"+t[1]:t;count[k]=(count[k]||0)+1;});
-  if(Object.values(count).some(n=>n>4))throw new Error("同じ牌は合計4枚までです。");
   const dora=parseTileList($("dora").value||""),ura=parseTileList($("ura").value||"");
   if(players===3&&[...dora,...ura].some(t=>t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8))throw new Error("三麻では二萬〜八萬をドラ表示牌にできません。");
   const honba=Number($("honba").value);
   if(!Number.isInteger(honba)||honba<0||honba>99)throw new Error("本場は0〜99から選択してください。");
   const kita=players===3?Number($("kita").value||0):0;
   if(kita<0||kita>4||!Number.isInteger(kita))throw new Error("北抜き枚数は0〜4枚で入力してください。");
+  const all=[...state.hand,state.win,...state.melds.flatMap(m=>m.tiles),...Array(kita).fill("4z"),...dora,...ura];
+  const count={};all.forEach(t=>{const k=t[0]==="0"?"5"+t[1]:t;count[k]=(count[k]||0)+1;});
+  if(Object.values(count).some(n=>n>4))throw new Error("同じ牌は合計4枚までです。");
   const openMelds=state.melds.map(({type,tiles,from})=>type==="ankan"?createMeld({type,tiles}):createMeld({type,tiles,from}));
   if(players===3&&openMelds.some(m=>m.type==="run"))throw new Error("三麻ではチーできません。");
   const red={manzu:players===4?1:0,pinzu:1,souzu:1};
