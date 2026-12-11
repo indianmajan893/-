@@ -93,12 +93,15 @@ function playPlutonSound(){
   const snapGain=ctx.createGain();snapGain.gain.setValueAtTime(.0001,now);snapGain.gain.exponentialRampToValueAtTime(.26,now+.006);snapGain.gain.exponentialRampToValueAtTime(.0001,now+.19);snap.connect(snapGain);snapGain.connect(master);snap.start(now);snap.stop(now+.2);
   const suck=ctx.createOscillator();suck.type="triangle";suck.frequency.setValueAtTime(760,now);suck.frequency.exponentialRampToValueAtTime(48,now+.43);
   const suckGain=ctx.createGain();suckGain.gain.setValueAtTime(.0001,now);suckGain.gain.exponentialRampToValueAtTime(.3,now+.025);suckGain.gain.exponentialRampToValueAtTime(.0001,now+.46);suck.connect(suckGain);suckGain.connect(master);suck.start(now);suck.stop(now+.48);
-  const length=Math.floor(ctx.sampleRate*.16),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+  const length=Math.floor(ctx.sampleRate*.24),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
   for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
   const noise=ctx.createBufferSource();noise.buffer=buffer;
-  const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.setValueAtTime(1800,now);filter.frequency.exponentialRampToValueAtTime(180,now+.15);
-  const noiseGain=ctx.createGain();noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.32,now+.008);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.16);
-  noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(master);noise.start(now);noise.stop(now+.17);
+  const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.setValueAtTime(2600,now);filter.frequency.exponentialRampToValueAtTime(95,now+.22);
+  const noiseGain=ctx.createGain();noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.42,now+.006);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.24);
+  noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(master);noise.start(now);noise.stop(now+.25);
+  const rise=ctx.createOscillator(),riseGain=ctx.createGain();rise.type="sawtooth";rise.frequency.setValueAtTime(180,now);rise.frequency.exponentialRampToValueAtTime(1450,now+.31);
+  riseGain.gain.setValueAtTime(.0001,now);riseGain.gain.exponentialRampToValueAtTime(.18,now+.12);riseGain.gain.exponentialRampToValueAtTime(.0001,now+.34);
+  rise.connect(riseGain);riseGain.connect(master);rise.start(now);rise.stop(now+.35);
 }
 function playChanceActivationSound(){
   if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
