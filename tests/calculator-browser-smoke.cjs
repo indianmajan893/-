@@ -43,9 +43,21 @@ const assert = require("node:assert/strict");
   const tenpaiText = await page.locator("#discardResult .discard-current-status").innerText();
   assert.match(tenpaiText, /ツモ前の13枚は聴牌/, "tenpai before a non-winning draw must be identified");
   assert.doesNotMatch(tenpaiText, /ツモ和了成立/, "a non-winning draw must not be called agari");
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator("#players").selectOption("3");
+  assert.equal(await page.locator('#tilePalette [data-tile="2m"]').count(), 0, "sanma palette must omit 2m");
+  assert.equal(await page.locator('#tilePalette [data-tile="9m"]').count(), 1, "sanma palette must retain 9m");
+  assert.equal(await page.locator('#tilePalette [data-tile="0m"]').count(), 0, "sanma palette must omit red manzu five");
+  assert.equal(await page.locator('#meldType option[value="run"]').isDisabled(), true, "Chi must be disabled in sanma");
+  for (const tile of ["9p","1m","3s","2p","7z","1p","8s","5p"]) {
+    await page.locator('[data-tile="' + tile + '"]').click();
+  }
+  const orderedCodes = await page.locator("#handTiles svg").evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label")));
+  assert.deepEqual(orderedCodes, ["1m","1p","2p","5p","9p","3s","8s","7z"],
+    "hand must auto-sort by manzu, pinzu, souzu, honors and rank as tiles are selected");
   assert.equal(pageErrors.length, 0, "browser must not emit uncaught page errors: " + pageErrors.join(" | "));
   await browser.close();
-  console.log("Calculator browser smoke passed: sorted 14-tile display, unique draw marker, tsumo yaku/score, and pre-draw tenpai.");
+  console.log("Calculator browser smoke passed: four-player tsumo/tenpai, immediate tile sorting, and sanma tile/chi restrictions.");
 })().catch(error => {
   console.error(error);
   process.exit(1);
