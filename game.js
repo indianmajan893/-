@@ -33,7 +33,7 @@ function countEligibleChanceCards(settings,globalEnabled){
 }
 
 let currentUser=null,currentCode=null,currentRoom=null,players=[],cards=[],latestResult=null,events=[];
-let chanceChannel=null,chanceDraws=[],chanceRevealQueue=[],chanceRevealPlaying=false;
+let chanceChannel=null,chanceRealtimeReady=false,chanceDraws=[],chanceRevealQueue=[],chanceRevealPlaying=false;
 const shownChanceEventIds=new Set();
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
@@ -328,6 +328,7 @@ function chanceDrawFromRow(row){
 }
 function closeChanceChannel(){
   if(chanceChannel){client.removeChannel(chanceChannel);chanceChannel=null;}
+  chanceRealtimeReady=false;
   chanceRevealQueue=[];chanceRevealPlaying=false;
   const overlay=$("chanceReveal");if(overlay)overlay.hidden=true;
 }
@@ -342,7 +343,10 @@ function subscribeChanceChannel(){
       if(!chanceDraws.some(x=>x.id===draw.id))chanceDraws=[...chanceDraws,draw];
       renderChanceDraw();
       showChanceReveal(draw);
-    }).subscribe();
+    }).subscribe(status=>{
+      chanceRealtimeReady=status==="SUBSCRIBED";
+      renderChanceDraw();
+    });
 }
 function showChanceReveal(draw){
   if(!draw?.id||shownChanceEventIds.has(draw.id))return;
@@ -388,13 +392,14 @@ function renderChanceDraw(){
   panel.hidden=!available;
   if(!available)return;
   const own=chanceDraws.find(d=>d.player_id===me()?.id);
-  $("drawChanceButton").disabled=busy||!!own;
-  $("drawChanceButton").textContent=own?"このゲームのカードは引きました":"チャンスカードを引く";
-  $("chanceDrawHint").textContent=own?"このゲームでは既にカードを引いています。":"各プレイヤーはこのゲームで1回だけ引けます。";
+  $("drawChanceButton").disabled=busy||!!own||!chanceRealtimeReady;
+  $("drawChanceButton").textContent=own?"このゲームのカードは引きました":chanceRealtimeReady?"チャンスカードを引く":"同期接続中…";
+  $("chanceDrawHint").textContent=own?"このゲームでは既にカードを引いています。":chanceRealtimeReady?"各プレイヤーはこのゲームで1回だけ引けます。":"全員への演出同期接続を確認しています。";
   $("chanceDrawResults").innerHTML=chanceDraws.length?chanceDraws.map(d=>`<div class="chance-draw-result"><strong>${esc(d.player_name||"プレイヤー")}</strong><span>${esc(d.card_name||"")}</span><small>${esc(d.effect_text||"")}</small></div>`).join(""):"<p class=\"help-text\">まだ誰も引いていません。</p>";
 }
 async function drawChanceCard(){
   if(busy||!currentCode)return;
+  if(!chanceRealtimeReady){notify("全員への演出同期接続を確認中です。少し待ってから引いてください");return;}
   busy=true;$("drawChanceButton").disabled=true;
   try{
     const {data,error}=await client.rpc("draw_chance_card",{p_code:currentCode});
