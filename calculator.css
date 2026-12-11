@@ -348,3 +348,6 @@
 .discard-current-status>strong{color:#f0d38c;font-size:14px}
 .discard-current-status>p{margin:0;color:#c5b9a3;font-size:12px;line-height:1.5}
 @media(max-width:560px){.discard-current-hand{padding:9px}.discard-current-tiles{gap:3px}.discard-current-tile{min-width:29px}}
+
+/* 三麻ではチーを選べない。選択可能な牌だけを残してパレットを整列 */
+#meldType option:disabled{color:#888}
