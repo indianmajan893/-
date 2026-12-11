@@ -44,7 +44,7 @@ test("retry after a committed transition skips the advance RPC and retries only 
 });
 
 test("manual timing RPC is disabled and round transition remains protected",()=>{
-  const manualTiming = fs.readFileSync("supabase/migrations/20261211125200_disable_manual_chance_card_timing.sql","utf8");
+  const manualTiming = fs.readFileSync("supabase/migrations/20261211125240_disable_manual_chance_card_timing.sql","utf8");
   assert.match(manualTiming,/使用時期の指定・取り消しはできません/);
   assert.match(game,/chanceUseTransitionPending=true;renderChanceDraw\(\)/);
 });
