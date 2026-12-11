@@ -34,6 +34,8 @@ function extractFunction(name) {
       'const CHANCE_WIN_MULTIPLIERS={"追い風":1.5,"倍プッシュ":2};',
       'const CHANCE_GLOBAL_WIN_MULTIPLIERS={"全員祝福":1.5,"大荒れ":1.5};',
       extractFunction("calculateChanceUseImpact"),
+      extractFunction("chanceMultiplierText"),
+      extractFunction("chanceSourceText"),
       extractFunction("chanceUseImpactMarkup"),
       extractFunction("clearChanceRevealTimers"),
       extractFunction("showChanceReveal"),
