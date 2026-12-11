@@ -88,7 +88,7 @@ test("Supabase CDN has bounded fallback, startup watchdog, and runtime error rep
   assert.match(html, /cdn\.jsdelivr\.net\/npm\/\@supabase\/supabase-js\@2/);
   assert.match(html, /unpkg\.com\/\@supabase\/supabase-js\@2/);
   assert.match(html, /typeof window\.supabase\.createClient==="function"/);
-  assert.match(html, /game\.js\?v=20261211-connection-chance-recovery-v2/);
+  assert.match(html, /game\.js\?v=20261211-arcade-sound-room-dissolve-v3/);
   assert.match(html, /通信ライブラリの読込失敗/);
   assert.match(html, /retryConnectionButton/);
   assert.match(html, /document\.addEventListener\("DOMContentLoaded",startLoader/);
