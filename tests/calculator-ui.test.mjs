@@ -29,6 +29,14 @@ for (const mode of ["tenpai","value","balanced"]) {
   assert.ok(html.includes('data-discard-strategy="' + mode + '"'), mode + " strategy control missing");
 }
 assert.ok(js.includes("compareDiscardCandidates(a,b,state.strategy)"), "selected strategy must affect ranking");
+assert.ok(js.includes("sortTilesForDisplay"), "hand and drawn-tile view must share the tested tile sorter");
+assert.ok(js.includes("和了形（役なし）"), "complete no-yaku hand must not be mislabeled as incomplete");
+assert.ok(js.includes("tsumoAnalysis.handInterpretations[0]"), "tsumo scoring must use the engine's canonical best interpretation");
+const { sortTilesForDisplay } = await import("../mahjong-analysis.js");
+assert.deepEqual(sortTilesForDisplay(["7z","5p","0m","3s","5m","1m","1z","9p","2s"]),
+  ["1m","5m","0m","5p","9p","2s","3s","1z","7z"]);
+assert.deepEqual(sortTilesForDisplay(["1m","1m","0p","5p"]), ["1m","1m","5p","0p"],
+  "sorting must preserve duplicates and keep red five distinct but adjacent");
 assert.ok(moduleText.includes('if (strategy === "tenpai")'));
 assert.ok(moduleText.includes('if (strategy === "value")'));
 assert.ok(moduleText.includes('const rank = c => -c.sh * 100'), "balanced strategy must use its own composite score");
