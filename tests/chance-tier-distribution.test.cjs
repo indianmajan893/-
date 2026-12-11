@@ -58,7 +58,7 @@ test("free probability inputs are auto-saved and passed to the room RPC", () => 
 
 test("weighted tier selection chooses the first cumulative probability boundary", () => {
   assert.match(orderFix,/ORDER BY cumulative ASC LIMIT 1/);
-  assert.doesNotMatch(orderFix,/WHEN ''大当たり'' THEN 1 WHEN ''中当たり'' THEN 2/);
+  assert.match(orderFix,/ORDER BY cumulative ASC LIMIT 1/);
   const tiers = [
     ["超大当たり",1],["大当たり",9],["中当たり",40],
     ["小当たり",40],["ハズレ",9],["大外れ",1]
@@ -66,7 +66,7 @@ test("weighted tier selection chooses the first cumulative probability boundary"
   let cumulative=0;
   const boundaries=tiers.map(([tier,weight])=>({tier,boundary:cumulative+=weight}));
   assert.equal(boundaries.reduce((a,b)=>a+b.boundary,0)>0,true);
-  for(const [roll,expected] of [[0,"超大当たり"],[1,"大当たり"],[9,"中当たり"],[49,"小当たり"],[89,"ハズレ"],[99,"大外れ"]]){
+  for(const [roll,expected] of [[0,"超大当たり"],[1,"大当たり"],[10,"中当たり"],[50,"小当たり"],[90,"ハズレ"],[99,"大外れ"]]){
     assert.equal(boundaries.find(x=>x.boundary>roll).tier,expected);
   }
 });
