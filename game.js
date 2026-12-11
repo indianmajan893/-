@@ -60,7 +60,12 @@ function sharedEventStartDelay(createdAt,leadMs=900){
   return Math.max(0,Math.min(1800,stamp+leadMs-Date.now()));
 }
 function chanceAudioOutput(ctx){
-  if(!chanceAudioMasterGain||chanceAudioMasterGain.context!==ctx){chanceAudioMasterGain=ctx.createGain();chanceAudioMasterGain.connect(ctx.destination);}
+  if(!chanceAudioMasterGain||chanceAudioMasterGain.context!==ctx){
+    chanceAudioMasterGain=ctx.createGain();
+    const limiter=ctx.createDynamicsCompressor();
+    limiter.threshold.value=-12;limiter.knee.value=8;limiter.ratio.value=10;limiter.attack.value=.003;limiter.release.value=.16;
+    chanceAudioMasterGain.connect(limiter);limiter.connect(ctx.destination);
+  }
   chanceAudioMasterGain.gain.setTargetAtTime(chanceAudioMuted?0:chanceAudioVolume,ctx.currentTime,.025);
   return chanceAudioMasterGain;
 }
