@@ -36,7 +36,7 @@ function countEligibleChanceCards(settings,globalEnabled){
 
 let currentUser=null,currentCode=null,currentRoom=null,players=[],cards=[],latestResult=null,events=[];
 let chanceChannel=null,chanceRealtimeReady=false,chanceDraws=[],chanceRevealQueue=[],chanceRevealPlaying=false;
-let chanceRevealTimers=[],chanceRevealRunId=0;
+let chanceRevealTimers=[],chanceRevealRunId=0,chanceRevealSoundMaster=null;
 function clearChanceRevealTimers(){
   chanceRevealRunId++;
   chanceRevealTimers.forEach(timer=>clearTimeout(timer));
@@ -286,13 +286,40 @@ function playChanceOutcomeSound(cardName){
   master.gain.value=1;master.connect(out);
   const meta=CHANCE_CARDS.find(card=>card[0]===cardName),tier=meta?.[2]||"中当たり";
   if(cardName==="超大当たり"){
-    // Premium jackpot: deep slam, rapid seven-note climb, coin shower and a sustained victory chord.
-    arcadeImpact(ctx,master,0,.58,132,.62);arcadeNoise(ctx,master,.02,.44,.24,"highpass",7400,2600);
-    [523.25,659.25,783.99,1046.5,1318.51,1567.98,2093,2637].forEach((f,i)=>arcadeTone(ctx,master,f,f*1.012,.12+i*.105,.48,.18+i*.008,.19,i%2?"triangle":"sawtooth","lowpass",7200,2600));
-    [0,.16,.32,.48,.64,.8,1].forEach((at,i)=>arcadeTone(ctx,master,2400+i*380,1300+i*160,at,.14,.075,"sine","highpass",9800,4200));
-    [1046.5,1318.51,1567.98,1975.53].forEach((f,i)=>arcadeTone(ctx,master,f,f,1.12+i*.025,1.05,.115,"triangle","lowpass",6200,2400,i*3));
-    arcadeImpact(ctx,master,1.12,.34,78,.56);
-  }else if(cardName==="大当たり"){
+    // Original 10-second jackpot fanfare: rising signal, metallic pulses,
+    // accelerating arpeggios and a sustained high-energy finale.
+    chanceRevealSoundMaster=master;
+    master.gain.setValueAtTime(.0001,now);
+    master.gain.exponentialRampToValueAtTime(.78,now+.16);
+    master.gain.setValueAtTime(.72,now+8.55);
+    master.gain.exponentialRampToValueAtTime(.0001,now+10.35);
+    arcadeImpact(ctx,master,0,.5,92,.82);
+    arcadeNoise(ctx,master,.04,1.05,.19,"bandpass",520,6200);
+    arcadeTone(ctx,master,118,1480,.12,1.48,.22,"sawtooth","bandpass",180,5400);
+    [587.33,698.46,830.61,987.77,1174.66,1396.91,1661.22,1975.53].forEach((f,i)=>{
+      arcadeTone(ctx,master,f,f*1.004,.72+i*.105,.72,.105+i*.006,.13,i%2?"triangle":"sawtooth","highpass",5400,9600,i%2?5:-5);
+      arcadeTone(ctx,master,f/2,f/2,.76+i*.105,.66,.075,"triangle","lowpass",2600,4200);
+    });
+    for(let i=0;i<24;i++){
+      const at=1.72+i*.145,step=i/23;
+      arcadeTone(ctx,master,1500+step*1250,920+step*780,at,.115,.055+step*.025,"square","highpass",7600,10800);
+      if(i%2===0)arcadeNoise(ctx,master,at,.085,.035+step*.018,"highpass",7200+step*1800,3600);
+      arcadeImpact(ctx,master,at,.055+step*.035,74+step*42,.105);
+    }
+    const climb=[783.99,987.77,1174.66,1567.98,1975.53,2349.32,2637.02,3135.96];
+    for(let pass=0;pass<3;pass++)climb.forEach((f,i)=>{
+      const at=5.35+pass*.72+i*.082;
+      arcadeTone(ctx,master,f*(1+pass*.25),f*(1+pass*.25),at,.48,.075+pass*.018,"triangle","lowpass",6400,3800,i%2?7:-7);
+    });
+    [1046.5,1318.51,1567.98,1975.53,2349.32].forEach((f,i)=>{
+      arcadeTone(ctx,master,f,f,7.72+i*.045,2.45,.105,"sawtooth","lowpass",7600,4200,i*2-4);
+      arcadeTone(ctx,master,f*2,f*2,7.82+i*.045,2.18,.045,"sine","highpass",9800,6200);
+    });
+    [0,.22,.44,.66].forEach((at,i)=>arcadeImpact(ctx,master,8.58+at,.2-i*.025,118+i*22,.32));
+    arcadeNoise(ctx,master,8.62,.72,.13,"highpass",9200,3400);
+    arcadeTone(ctx,master,1567.98,1567.98,8.72,1.55,.16,"triangle","highpass",7600,5200);
+    arcadeTone(ctx,master,1975.53,1975.53,8.76,1.52,.14,"sawtooth","highpass",8200,5600);
+  }  }else if(cardName==="大当たり"){
     arcadeImpact(ctx,master,0,.38,112,.48);
     [392,523.25,659.25,783.99,1046.5,1318.51].forEach((f,i)=>arcadeTone(ctx,master,f,f*1.008,.09+i*.105,.38,.17,.155,i%2?"triangle":"sawtooth","lowpass",6200,2100));
     [783.99,987.77,1174.66].forEach((f,i)=>arcadeTone(ctx,master,f,f,.82+i*.025,.88,.105,"triangle","lowpass",6200,2200,i*4));
@@ -338,10 +365,17 @@ function playGameLifecycleSound(eventType){
     [783.99,659.25,523.25,392,261.63].forEach((f,i)=>arcadeTone(ctx,master,f,f*.985,.78+i*.13,.46,.115,"triangle","lowpass",4200,1200));
   }
 }
+function stopChanceRevealAudio(){
+  if(!chanceRevealSoundMaster)return;
+  const gain=chanceRevealSoundMaster.gain,now=chanceAudioContext?.currentTime||0;
+  try{gain.cancelScheduledValues(now);gain.setTargetAtTime(.0001,now,.025);}catch{}
+  chanceRevealSoundMaster=null;
+}
 function dismissChanceReveal(){
   const overlay=$("chanceReveal");
   if(!overlay||overlay.hidden)return;
   clearChanceRevealTimers();
+  stopChanceRevealAudio();
   overlay.classList.remove("active","tease","revealed");
   overlay.hidden=true;
   chanceRevealPlaying=false;
@@ -1026,7 +1060,7 @@ function playChanceRevealQueue(){
   // jackpot fanfare starts on its own; reveal the card only after that sound is underway.
   const sevenFlashDelay=startDelay+2350;
   const revealDelay=startDelay+(pluton?3000:grade==="hot"?1120:1480);
-  const duration=startDelay+(pluton?6900:grade==="hot"?5700:5300);
+  const duration=startDelay+(pluton?13200:grade==="hot"?5700:5300);
   if(pluton){
     chanceRevealTimers.push(setTimeout(()=>{
       if(runId!==chanceRevealRunId)return;
@@ -1040,6 +1074,7 @@ function playChanceRevealQueue(){
   },revealDelay));
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
+    stopChanceRevealAudio();
     overlay.classList.remove("active","tease","revealed");
     overlay.hidden=true;
     chanceRevealPlaying=false;
