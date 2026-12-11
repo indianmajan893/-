@@ -1191,3 +1191,14 @@ fieldset.home-rule-fields{border:0}
   .chance-reveal.pluton.tease .chance-pluton-word,
   .chance-reveal.pluton.tease .chance-reveal-backdrop:before{animation:none!important}
 }
+
+/* Full-screen announcements capture all pointer/touch input until dismissed. */
+.chance-reveal,.chance-use-reveal,.game-lifecycle-reveal{
+  pointer-events:auto;
+  touch-action:manipulation;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.chance-reveal:not([hidden]),.chance-use-reveal:not([hidden]),.game-lifecycle-reveal:not([hidden]){
+  pointer-events:auto;
+}
