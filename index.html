@@ -117,6 +117,13 @@
         </div>
       </section>
 
+      <details class="panel audio-settings-panel">
+        <summary class="section-heading"><div><span class="eyebrow">SOUND SETTINGS</span><h2>音量・効果音設定</h2><small>設定はこの端末に保存されます。</small></div></summary>
+        <label class="audio-volume-row" for="chanceAudioVolume"><span>効果音の音量</span><strong id="chanceAudioValue">72%</strong></label>
+        <input id="chanceAudioVolume" class="audio-volume-slider" type="range" min="0" max="100" step="1" value="72">
+        <label class="toggle-row" for="chanceAudioMuted"><span><strong>効果音を消音</strong><small>自分の端末だけに適用</small></span><input id="chanceAudioMuted" type="checkbox"><span class="toggle-switch" aria-hidden="true"></span></label>
+        <button id="chanceAudioTest" class="secondary-button" type="button">当たり音を試聴</button>
+      </details>
       <section class="panel game-status-panel">
         <div class="section-heading">
           <div><span class="eyebrow">CURRENT ROUND</span><h2>対局状況</h2></div>
