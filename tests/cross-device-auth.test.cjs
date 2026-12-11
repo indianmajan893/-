@@ -88,7 +88,7 @@ test("Supabase CDN has bounded fallback, startup watchdog, and runtime error rep
   assert.match(html, /cdn\.jsdelivr\.net\/npm\/\@supabase\/supabase-js\@2/);
   assert.match(html, /unpkg\.com\/\@supabase\/supabase-js\@2/);
   assert.match(html, /typeof window\.supabase\.createClient==="function"/);
-  assert.match(html, /game\.js\?v=20261211-arcade-sound-room-dissolve-v7/);
+  assert.match(html, /game\.js\?v=20261211-auto-chance-use-v10/);
   assert.match(html, /通信ライブラリの読込失敗/);
   assert.match(html, /retryConnectionButton/);
   assert.match(html, /document\.addEventListener\("DOMContentLoaded",startLoader/);
@@ -107,10 +107,11 @@ test("chance card panel remains visible in an enabled waiting room but draw stay
   assert.equal(sandbox.isChanceDrawPanelAvailable({ chance_enabled: false, half_finished: false }), false);
   assert.equal(sandbox.isChanceDrawPanelAvailable({ chance_enabled: true, half_finished: true }), false);
   const renderStart = game.indexOf("function renderChanceDraw()");
-  const renderEnd = game.indexOf("\nasync function setChanceCardUse", renderStart);
+  const renderEnd = game.indexOf("\nasync function drawChanceCard", renderStart);
   const render = game.slice(renderStart, renderEnd);
   assert.match(render, /disabled=busy\|\|!isDealt\(\)/);
   assert.match(render, /対局開始後に引けます/);
+  assert.match(render, /次局開始時に自動で使用されます/);
 });
 
 test("all fourteen chance card definitions remain in the application", () => {
