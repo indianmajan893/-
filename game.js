@@ -554,7 +554,7 @@ async function persistRoomRulesSnapshot(room){
 }
 async function loadPlayerRulePreset(){
   try{
-    const {data,error}=await client.from("player_rule_presets").select("rules").eq("user_id",currentUser.id).maybeSingle();
+    const {data,error}=await withConnectionTimeout(client.from("player_rule_presets").select("rules").eq("user_id",currentUser.id).maybeSingle(),8000,"共有ルール設定の読み込みがタイムアウトしました");
     if(error)throw error;
     if(data?.rules){lastRoomRules=data.rules;const key=JSON.stringify(data.rules);localStorage.setItem("indianMahjongLastRoomRules",key);rulePresetWriteKey=key;}
   }catch(e){console.warn("共有ルール設定を読み込めません。端末内の保存内容を使用します。",e);lastRoomRules=readLastRoomRules();}
@@ -591,8 +591,8 @@ function initializeHomeChanceSettings(){
 async function initialize(){
   try{
     $("connectionStatus").textContent="接続中…";
-    await ensureAuthenticatedSession();
-    $("connectionStatus").textContent="オンライン";if($("retryConnectionButton"))$("retryConnectionButton").hidden=true;message("接続準備完了");
+    await withConnectionTimeout(ensureAuthenticatedSession(),12000,"ログイン接続がタイムアウトしました。通信状態を確認して再試行してください");
+    $("connectionStatus").textContent="認証済み・設定読込中…";
     const savedName=localStorage.getItem("indianMahjongName");if(savedName)$("name").value=savedName;
     const savedCapacity=localStorage.getItem("indianMahjongCapacity");if(savedCapacity)$("capacity").value=savedCapacity;
     const savedMode=localStorage.getItem("indianMahjongMode");if(savedMode)$("gameMode").value=savedMode;
@@ -665,8 +665,8 @@ async function rpcWithAuth(functionName,args){
   const status=Number(result.error?.status||0);
   if(result.error&&(status===401||result.error.code==="PGRST301")){
     console.warn("認証切れを検出したため匿名ログインを更新します",result.error);
-    await client.auth.signOut({scope:"local"});
-    await ensureAuthenticatedSession();
+    await withConnectionTimeout(client.auth.signOut({scope:"local"}),8000,"ログイン情報の更新がタイムアウトしました");
+    await withConnectionTimeout(ensureAuthenticatedSession(),12000,"ログイン情報の再取得がタイムアウトしました");
     result=await withConnectionTimeout(client["rpc"](functionName,args),15000,"サーバー応答がタイムアウトしました。通信状態を確認して再試行してください");
   }
   return result;
@@ -750,11 +750,11 @@ async function refreshRoom(){
     const {data,error}=await rpcWithAuth("get_game_state",{p_code:currentCode});if(error)throw error;
     if(!data?.room)throw new Error("ルームが見つかりません");
     currentRoom=data.room;players=data.players||[];cards=data.cards||[];latestResult=data.latest_result||null;events=data.events||[];
-    const {data:chanceRows,error:chanceRowsError}=await client.from("game_events")
+    const {data:chanceRows,error:chanceRowsError}=await withConnectionTimeout(client.from("game_events")
       .select("id,player_id,half_no,event_type,payload,created_at")
       .eq("room_id",currentRoom.id).eq("half_no",currentRoom.half_no)
       .in("event_type",["chance_card_drawn","chance_card_use_selected","chance_card_use_cancelled","chance_card_use_locked","chance_cards_activated","game_started","game_finished"])
-      .order("created_at",{ascending:true});
+      .order("created_at",{ascending:true}),8000,"チャンスカード履歴の読み込みがタイムアウトしました");
     if(!chanceRowsError){
       const fresh=(chanceRows||[]).filter(x=>x.event_type==="chance_card_drawn").map(chanceDrawFromRow);
       const ids=new Set(fresh.map(x=>x.id));
