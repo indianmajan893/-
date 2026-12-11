@@ -116,6 +116,7 @@ test("audio unlock is wired to the first user gesture and starts a source synchr
   assert.ok(game.includes("function playPlutonSound()"));
   assert.ok(game.includes("oscillator.start();oscillator.stop(ctx.currentTime+0.012)"));
   assert.ok(game.includes("function resumeChanceAudio()"));
+  assert.ok(game.includes("chanceAudioResumePromise=null;\\n    resumeChanceAudio();"));
   assert.ok(game.includes("function playWhenChanceAudioReady(callback)"));
   assert.ok(game.includes('document.addEventListener("visibilitychange"'));
   assert.ok(game.includes('window.addEventListener("pageshow"'));
