@@ -13,7 +13,7 @@ test("round advance writes an immutable chance-use lock even when nobody selecte
 test("database rejects selection or cancellation after round transition begins",()=>{
   assert.ok(migration.includes("event_type='chance_card_use_locked'"),"server checks lock event");
   assert.ok(migration.includes("payload->>'round_no'"),"server checks exact round");
-  assert.ok(migration.includes("次局への進行が始まったため"),"server returns a clear rejection");
+  assert.ok(migration.includes("次局への進行が始まっているため"),"server returns a clear rejection");
 });
 
 test("UI hides reservation controls and explains the deadline after the lock event",()=>{
