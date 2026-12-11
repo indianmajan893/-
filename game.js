@@ -466,14 +466,16 @@ function renderChanceDraw(){
   panel.hidden=!available;
   if(!available)return;
   const revealed=isRevealed(),own=chanceDraws.find(d=>d.player_id===me()?.id);
+  const maxHands=players.length===3?3:4;
+  const hasNextHand=Number(currentRoom.hand_no)<maxHands||(currentRoom.wind==="東"&&currentRoom.game_mode==="hanchan");
   $("drawChanceButton").hidden=revealed;
   $("drawChanceButton").disabled=busy||!!own||!chanceRealtimeReady;
   $("drawChanceButton").textContent=own?"このゲームのカードは引きました":chanceRealtimeReady?"チャンスカードを引く":"同期接続中…";
-  $("chanceDrawHint").textContent=!revealed?(own?"このゲームでは既にカードを引いています。":chanceRealtimeReady?"各プレイヤーはこのゲームで1回だけ引けます。":"全員への演出同期接続を確認しています。"):"次局で使用するカードを選択できます。使用予約はホストが次局へ進めた時点で全員に発表されます。";
+  $("chanceDrawHint").textContent=!revealed?(own?"このゲームでは既にカードを引いています。":chanceRealtimeReady?"各プレイヤーはこのゲームで1回だけ引けます。":"全員への演出同期接続を確認しています。"):hasNextHand?"次局で使用するカードを選択できます。使用予約はホストが次局へ進めた時点で全員に発表されます。":"このゲームの最終局です。次局がないため、カード使用予約はできません。";
   $("chanceDrawResults").innerHTML=chanceDraws.length?chanceDraws.map(d=>{
     const selected=!!chanceUseSelections[d.player_id],isOwn=d.player_id===me()?.id;
     const status=selected?'<em class="chance-use-status selected">次局で使用予約中</em>':revealed&&isOwn?'<em class="chance-use-status">未使用</em>':'';
-    const action=revealed&&isOwn?'<button type="button" class="chance-use-toggle '+(selected?'is-selected':'')+'" data-chance-use="'+(selected?'off':'on')+'">'+(selected?'使用予約を取り消す':'このカードを次局で使用')+'</button>':'';
+    const action=revealed&&isOwn&&hasNextHand?'<button type="button" class="chance-use-toggle '+(selected?'is-selected':'')+'" data-chance-use="'+(selected?'off':'on')+'">'+(selected?'使用予約を取り消す':'このカードを次局で使用')+'</button>':'';
     return `<div class="chance-draw-result"><strong>${esc(d.player_name||"プレイヤー")}</strong><span>${esc(d.card_name||"")}</span><small>${esc(d.effect_text||"")}</small>${status}${action}</div>`;
   }).join(""):"<p class=\"help-text\">まだ誰も引いていません。</p>";
   $("chanceDrawResults").querySelectorAll("[data-chance-use]").forEach(button=>button.addEventListener("click",()=>setChanceCardUse(button.dataset.chanceUse==="on")));
