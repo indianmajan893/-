@@ -386,6 +386,8 @@ function closeChanceChannel(){
   chanceRealtimeReady=false;
   chanceRevealQueue=[];chanceRevealPlaying=false;
   clearChanceRevealTimers();
+  if(chanceUseRevealTimer){clearTimeout(chanceUseRevealTimer);chanceUseRevealTimer=null;}
+  const useOverlay=$("chanceUseReveal");if(useOverlay){useOverlay.classList.remove("active");useOverlay.hidden=true;useOverlay.innerHTML="";}
   const overlay=$("chanceReveal");
   if(overlay){overlay.classList.remove("active","revealed");overlay.hidden=true;overlay.innerHTML="";}
 }
