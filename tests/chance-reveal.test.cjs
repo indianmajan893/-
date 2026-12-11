@@ -333,7 +333,7 @@ test("single card totals include all opponents and players without a card", () =
   assert.deepEqual(Array.from(result.players, p => p.delta), [5000,2000,2000]);
 });
 
-test("non-fixed conditional cards are listed separately, not guessed as points", () => {
+test("win multiplier cards are included in the combined effect calculation", () => {
   const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}},CHANCE_WIN_MULTIPLIERS:{"追い風":1.5,"倍プッシュ":2},CHANCE_GLOBAL_WIN_MULTIPLIERS:{"全員祝福":1.5,"大荒れ":1.5}};
   vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
   const result = sandbox.calculateChanceUseImpact(
