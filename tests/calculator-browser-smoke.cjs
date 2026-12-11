@@ -80,6 +80,13 @@ const assert = require("node:assert/strict");
   assert.match(kitaResult, /2翻 30符/, "one kita must add exactly one han");
   assert.match(kitaResult, /2,000/, "kita bonus must flow through sanma no-tsumo-loss payments");
 
+  await page.locator("#clearHand").click();
+  await page.locator("#targetHand").click();
+  for (const tile of ["1m","1m","1m","9m","9m","9m","1p","1p","1p","9p","9p","9p","5z"]) {
+    await page.locator('[data-tile="' + tile + '"]').click();
+  }
+  await page.locator("#targetWin").click();
+  await page.locator('[data-tile="5z"]').click();
   await page.locator("#analyzeDiscards").click();
   await page.locator("#discardResult .discard-option").first().waitFor();
   const sanmaDiscardHtml = await page.locator("#discardResult").innerHTML();
