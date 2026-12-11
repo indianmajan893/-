@@ -592,7 +592,7 @@ async function initialize(){
   try{
     $("connectionStatus").textContent="接続中…";
     await ensureAuthenticatedSession();
-    $("connectionStatus").textContent="オンライン";message("接続準備完了");
+    $("connectionStatus").textContent="オンライン";if($("retryConnectionButton"))$("retryConnectionButton").hidden=true;message("接続準備完了");
     const savedName=localStorage.getItem("indianMahjongName");if(savedName)$("name").value=savedName;
     const savedCapacity=localStorage.getItem("indianMahjongCapacity");if(savedCapacity)$("capacity").value=savedCapacity;
     const savedMode=localStorage.getItem("indianMahjongMode");if(savedMode)$("gameMode").value=savedMode;
@@ -602,7 +602,7 @@ async function initialize(){
     initialiseHomeNgSettings();
     initialiseRuleChoice();
     const inviteCode=readInviteRoomCode(window.location.search);if(inviteCode){$("joinCode").value=inviteCode;notify("招待リンクからルーム番号を読み込みました。名前を入力して参加してください");}const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode)showResumeOption(savedCode);
-  }catch(e){console.error(e);$("connectionStatus").textContent="接続エラー";message("ログインエラー："+e.message);}
+  }catch(e){console.error(e);$("connectionStatus").textContent="接続エラー";if($("retryConnectionButton"))$("retryConnectionButton").hidden=false;message("ログインエラー："+e.message);}
 }
 function showResumeOption(code){
   $("resumeRoomCode").textContent=code;
