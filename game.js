@@ -219,7 +219,7 @@ async function resumeRoom(){
 function returnToHome(event){
   event?.preventDefault();
   const code=currentCode||sessionStorage.getItem("indianMahjongRoom");
-  if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;
+  if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;closeChanceChannel();chanceDraws=[];
   currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];chanceDraws=[];
   $("gamePanel").hidden=true;$("loginPanel").hidden=false;
   if(code)showResumeOption(code);
@@ -298,7 +298,11 @@ async function refreshRoom(){
       .select("id,player_id,half_no,payload,created_at")
       .eq("room_id",currentRoom.id).eq("half_no",currentRoom.half_no)
       .eq("event_type","chance_card_drawn").order("created_at",{ascending:true});
-    if(!chanceRowsError)chanceDraws=(chanceRows||[]).map(chanceDrawFromRow);
+    if(!chanceRowsError){
+      const fresh=(chanceRows||[]).map(chanceDrawFromRow);
+      const ids=new Set(fresh.map(x=>x.id));
+      chanceDraws=[...fresh,...chanceDraws.filter(x=>x.half_no===currentRoom.half_no&&!ids.has(x.id))];
+    }
     else console.warn("チャンスカード履歴を取得できません",chanceRowsError);
     persistRoomRulesSnapshot(currentRoom);
     if(!players.some(p=>p.user_id===currentUser.id)){leaveLocal("ルームから退出しています");return;}
@@ -345,7 +349,7 @@ function showChanceReveal(draw){
   const pluton=["超大当たり","大外れ"].includes(draw.card_name);
   overlay.className="chance-reveal "+(angel?"heaven":"hell")+(pluton?" pluton":" regular");
   overlay.innerHTML=`<div class="chance-reveal-backdrop"></div>
-    <div class="chance-pluton-word">P U C H U N</div>
+    <div class="chance-pluton-word">プチュン</div>
     <div class="chance-reveal-content">
       <div class="chance-aura">${angel?"✧　🪽　✧":"🔥　👿　🔥"}</div>
       <p class="chance-reveal-player">${esc(draw.player_name||"プレイヤー")} が引いた！</p>
