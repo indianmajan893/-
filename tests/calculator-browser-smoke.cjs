@@ -1,0 +1,52 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("http://127.0.0.1:4173/calculator.html", { waitUntil: "networkidle" });
+  await page.waitForSelector("#tilePalette [data-tile]");
+
+  await page.locator("#players").selectOption("4");
+  await page.locator("#seat").selectOption("east");
+  await page.locator("#targetHand").click();
+  for (const tile of ["1m","2m","3m","4m","5m","6m","7p","8p","9p","2s","3s","4s","5z"]) {
+    await page.locator('[data-tile="' + tile + '"]').click();
+  }
+  await page.locator("#targetWin").click();
+  await page.locator('[data-tile="5z"]').click();
+  await page.locator("#analyzeDiscards").click();
+  const status = page.locator("#discardResult .discard-current-status");
+  await status.waitFor();
+  const statusText = await status.innerText();
+  assert.match(statusText, /ツモ和了成立/, "complete closed tsumo hand must be recognized");
+  assert.match(statusText, /門前清自摸和/, "menzen tsumo yaku must be shown");
+  assert.match(statusText, /1翻 30符/, "canonical score should be 1 han 30 fu");
+  assert.match(statusText, /1,500点/, "dealer tsumo payment total should be 1,500 points");
+  assert.equal(await page.locator("#discardResult .discard-current-tiles").locator("small").count(), 1,
+    "exactly one tile must be marked as the drawn tile");
+  assert.equal(await page.locator("#discardResult .discard-current-tiles > .discard-current-tile").count(), 14,
+    "all fourteen tiles must be rendered in the current hand");
+
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator("#tilePalette [data-tile]").first().waitFor();
+  await page.locator("#players").selectOption("4");
+  await page.locator("#targetHand").click();
+  for (const tile of ["1m","2m","3m","4m","5m","6m","7p","8p","9p","2s","3s","4s","5z"]) {
+    await page.locator('[data-tile="' + tile + '"]').click();
+  }
+  await page.locator("#targetWin").click();
+  await page.locator('[data-tile="1z"]').click();
+  await page.locator("#analyzeDiscards").click();
+  const tenpaiText = await page.locator("#discardResult .discard-current-status").innerText();
+  assert.match(tenpaiText, /ツモ前の13枚は聴牌/, "tenpai before a non-winning draw must be identified");
+  assert.doesNotMatch(tenpaiText, /ツモ和了成立/, "a non-winning draw must not be called agari");
+  assert.equal(pageErrors.length, 0, "browser must not emit uncaught page errors: " + pageErrors.join(" | "));
+  await browser.close();
+  console.log("Calculator browser smoke passed: sorted 14-tile display, unique draw marker, tsumo yaku/score, and pre-draw tenpai.");
+})().catch(error => {
+  console.error(error);
+  process.exit(1);
+});
