@@ -41,6 +41,51 @@ function clearChanceRevealTimers(){
   chanceRevealTimers=[];
 }
 const shownChanceEventIds=new Set();
+let chanceUseSelections={};
+let chanceUseRevealTimer=null;
+let chanceAudioContext=null,chanceAudioUnlocked=false;
+function unlockChanceAudio(){
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)return;
+  if(!chanceAudioContext)chanceAudioContext=new AudioCtx();
+  if(chanceAudioContext.state==="suspended")chanceAudioContext.resume().then(()=>{chanceAudioUnlocked=true;}).catch(()=>{});
+  else chanceAudioUnlocked=true;
+}
+function playPlutonSound(){
+  if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
+  const ctx=chanceAudioContext,now=ctx.currentTime;
+  const master=ctx.createGain();master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.8,now+.018);master.gain.exponentialRampToValueAtTime(.0001,now+.72);master.connect(ctx.destination);
+  const sub=ctx.createOscillator();sub.type="sine";sub.frequency.setValueAtTime(118,now);sub.frequency.exponentialRampToValueAtTime(34,now+.48);
+  const subGain=ctx.createGain();subGain.gain.setValueAtTime(.0001,now);subGain.gain.exponentialRampToValueAtTime(.9,now+.025);subGain.gain.exponentialRampToValueAtTime(.0001,now+.62);sub.connect(subGain);subGain.connect(master);sub.start(now);sub.stop(now+.65);
+  const snap=ctx.createOscillator();snap.type="triangle";snap.frequency.setValueAtTime(920,now);snap.frequency.exponentialRampToValueAtTime(125,now+.16);
+  const snapGain=ctx.createGain();snapGain.gain.setValueAtTime(.0001,now);snapGain.gain.exponentialRampToValueAtTime(.26,now+.006);snapGain.gain.exponentialRampToValueAtTime(.0001,now+.19);snap.connect(snapGain);snapGain.connect(master);snap.start(now);snap.stop(now+.2);
+  const length=Math.floor(ctx.sampleRate*.16),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+  const noise=ctx.createBufferSource();noise.buffer=buffer;
+  const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.setValueAtTime(1800,now);filter.frequency.exponentialRampToValueAtTime(180,now+.15);
+  const noiseGain=ctx.createGain();noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.32,now+.008);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.16);
+  noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(master);noise.start(now);noise.stop(now+.17);
+}
+function playChanceActivationSound(){
+  if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
+  const ctx=chanceAudioContext,now=ctx.currentTime;
+  [523.25,659.25,783.99].forEach((freq,i)=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=freq;
+    gain.gain.setValueAtTime(.0001,now+i*.09);gain.gain.exponentialRampToValueAtTime(.16,now+i*.09+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+i*.09+.42);
+    osc.connect(gain);gain.connect(ctx.destination);osc.start(now+i*.09);osc.stop(now+i*.09+.44);
+  });
+}
+function showChanceUseReveal(payload){
+  const overlay=$("chanceUseReveal");if(!overlay)return;
+  const cards=Array.isArray(payload?.cards)?payload.cards:[];
+  if(!cards.length)return;
+  if(chanceUseRevealTimer)clearTimeout(chanceUseRevealTimer);
+  const names=cards.map(c=>`<div class="chance-use-card"><span class="chance-use-card-icon">${esc(c.emoji||"🃏")}</span><div><strong>${esc(c.player_name||"プレイヤー")} が使用！</strong><b>${esc(c.card_name||"チャンスカード")}</b><small>${esc(c.effect_text||"")}</small></div></div>`).join("");
+  overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">この局から効果スタート！</p><div class="chance-use-list">${names}</div><p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
+  overlay.hidden=false;requestAnimationFrame(()=>overlay.classList.add("active"));
+  playChanceActivationSound();
+  chanceUseRevealTimer=setTimeout(()=>{overlay.classList.remove("active");overlay.hidden=true;},6500);
+}
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
 let lastEventId=null,lastRoomRules=null,rulePresetWriteKey="";
@@ -305,13 +350,17 @@ async function refreshRoom(){
     if(!data?.room)throw new Error("ルームが見つかりません");
     currentRoom=data.room;players=data.players||[];cards=data.cards||[];latestResult=data.latest_result||null;events=data.events||[];
     const {data:chanceRows,error:chanceRowsError}=await client.from("game_events")
-      .select("id,player_id,half_no,payload,created_at")
+      .select("id,player_id,half_no,event_type,payload,created_at")
       .eq("room_id",currentRoom.id).eq("half_no",currentRoom.half_no)
-      .eq("event_type","chance_card_drawn").order("created_at",{ascending:true});
+      .in("event_type",["chance_card_drawn","chance_card_use_selected","chance_card_use_cancelled"])
+      .order("created_at",{ascending:true});
     if(!chanceRowsError){
-      const fresh=(chanceRows||[]).map(chanceDrawFromRow);
+      const fresh=(chanceRows||[]).filter(x=>x.event_type==="chance_card_drawn").map(chanceDrawFromRow);
       const ids=new Set(fresh.map(x=>x.id));
       chanceDraws=[...fresh,...chanceDraws.filter(x=>x.half_no===currentRoom.half_no&&!ids.has(x.id))];
+      chanceUseSelections={};
+      (chanceRows||[]).filter(x=>x.event_type==="chance_card_use_selected"||x.event_type==="chance_card_use_cancelled")
+        .forEach(x=>{if(Number(x.payload?.round_no)===Number(currentRoom.round_no))chanceUseSelections[x.player_id]=x.event_type==="chance_card_use_selected"?x.payload:null;});
     }
     else console.warn("チャンスカード履歴を取得できません",chanceRowsError);
     persistRoomRulesSnapshot(currentRoom);
@@ -346,11 +395,18 @@ function subscribeChanceChannel(){
   chanceChannel=client.channel("chance-draws-"+currentRoom.id)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"game_events",filter:"room_id=eq."+currentRoom.id},payload=>{
       const row=payload.new;
-      if(row?.event_type!=="chance_card_drawn"||Number(row.half_no)!==Number(currentRoom?.half_no))return;
-      const draw=chanceDrawFromRow(row);
-      if(!chanceDraws.some(x=>x.id===draw.id))chanceDraws=[...chanceDraws,draw];
-      renderChanceDraw();
-      showChanceReveal(draw);
+      if(Number(row?.half_no)!==Number(currentRoom?.half_no))return;
+      if(row.event_type==="chance_card_drawn"){
+        const draw=chanceDrawFromRow(row);
+        if(!chanceDraws.some(x=>x.id===draw.id))chanceDraws=[...chanceDraws,draw];
+        renderChanceDraw();showChanceReveal(draw);
+      }else if(row.event_type==="chance_card_use_selected"||row.event_type==="chance_card_use_cancelled"){
+        if(Number(row.payload?.round_no)===Number(currentRoom?.round_no))
+          chanceUseSelections[row.player_id]=row.event_type==="chance_card_use_selected"?row.payload:null;
+        renderChanceDraw();
+      }else if(row.event_type==="chance_cards_activated"){
+        showChanceUseReveal(row.payload);
+      }
     }).subscribe(status=>{
       chanceRealtimeReady=status==="SUBSCRIBED";
       renderChanceDraw();
@@ -373,6 +429,7 @@ function playChanceRevealQueue(){
   chanceRevealPlaying=true;
   const runId=chanceRevealRunId;
   const pluton=["超大当たり","大外れ"].includes(draw.card_name);
+  if(pluton)playPlutonSound();
   overlay.className="chance-reveal "+(angel?"heaven":"hell")+(pluton?" pluton":" regular");
   overlay.innerHTML=`<div class="chance-reveal-backdrop"></div>
     <div class="chance-pluton-word" aria-hidden="true">プチュン</div>
@@ -403,14 +460,33 @@ function playChanceRevealQueue(){
 function renderChanceDraw(){
   const panel=$("chanceDrawPanel");
   if(!panel||!currentRoom)return;
-  const available=currentRoom.chance_enabled===true&&isDealt()&&!isRevealed()&&!currentRoom.half_finished;
+  const available=currentRoom.chance_enabled===true&&isDealt()&&!currentRoom.half_finished;
   panel.hidden=!available;
   if(!available)return;
-  const own=chanceDraws.find(d=>d.player_id===me()?.id);
+  const revealed=isRevealed(),own=chanceDraws.find(d=>d.player_id===me()?.id);
+  $("drawChanceButton").hidden=revealed;
   $("drawChanceButton").disabled=busy||!!own||!chanceRealtimeReady;
   $("drawChanceButton").textContent=own?"このゲームのカードは引きました":chanceRealtimeReady?"チャンスカードを引く":"同期接続中…";
-  $("chanceDrawHint").textContent=own?"このゲームでは既にカードを引いています。":chanceRealtimeReady?"各プレイヤーはこのゲームで1回だけ引けます。":"全員への演出同期接続を確認しています。";
-  $("chanceDrawResults").innerHTML=chanceDraws.length?chanceDraws.map(d=>`<div class="chance-draw-result"><strong>${esc(d.player_name||"プレイヤー")}</strong><span>${esc(d.card_name||"")}</span><small>${esc(d.effect_text||"")}</small></div>`).join(""):"<p class=\"help-text\">まだ誰も引いていません。</p>";
+  $("chanceDrawHint").textContent=!revealed?(own?"このゲームでは既にカードを引いています。":chanceRealtimeReady?"各プレイヤーはこのゲームで1回だけ引けます。":"全員への演出同期接続を確認しています。"):"次局で使用するカードを選択できます。使用予約はホストが次局へ進めた時点で全員に発表されます。";
+  $("chanceDrawResults").innerHTML=chanceDraws.length?chanceDraws.map(d=>{
+    const selected=!!chanceUseSelections[d.player_id],isOwn=d.player_id===me()?.id;
+    const status=selected?'<em class="chance-use-status selected">次局で使用予約中</em>':revealed&&isOwn?'<em class="chance-use-status">未使用</em>':'';
+    const action=revealed&&isOwn?'<button type="button" class="chance-use-toggle '+(selected?'is-selected':'')+'" data-chance-use="'+(selected?'off':'on')+'">'+(selected?'使用予約を取り消す':'このカードを次局で使用')+'</button>':'';
+    return `<div class="chance-draw-result"><strong>${esc(d.player_name||"プレイヤー")}</strong><span>${esc(d.card_name||"")}</span><small>${esc(d.effect_text||"")}</small>${status}${action}</div>`;
+  }).join(""):"<p class=\"help-text\">まだ誰も引いていません。</p>";
+  $("chanceDrawResults").querySelectorAll("[data-chance-use]").forEach(button=>button.addEventListener("click",()=>setChanceCardUse(button.dataset.chanceUse==="on")));
+}
+async function setChanceCardUse(use){
+  if(busy||!currentCode||!chanceRealtimeReady)return;
+  busy=true;renderChanceDraw();
+  try{
+    const {data,error}=await client.rpc("set_chance_card_use",{p_code:currentCode,p_use:use});
+    if(error)throw error;
+    if(me()?.id){const draw=chanceDraws.find(d=>d.player_id===me().id);chanceUseSelections[me().id]=use?{card_name:draw?.card_name,player_name:me()?.display_name,effect_text:draw?.effect_text,emoji:draw?.emoji}:null;}
+    renderChanceDraw();
+    notify(use?"次局でのカード使用を予約しました":"カードの使用予約を取り消しました");
+  }catch(e){notify("カード使用設定エラー："+e.message);}
+  finally{busy=false;renderChanceDraw();}
 }
 async function drawChanceCard(){
   if(busy||!currentCode)return;
@@ -651,7 +727,7 @@ async function leaveRoom(){
   leaveLocal("ルームから退出しました");
 }
 function leaveLocal(msg){
-  if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;closeChanceChannel();chanceDraws=[];sessionStorage.removeItem("indianMahjongRoom");
+  if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;closeChanceChannel();chanceDraws=[];chanceUseSelections={};sessionStorage.removeItem("indianMahjongRoom");
   currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];
   $("gamePanel").hidden=true;$("loginPanel").hidden=false;$("resumePanel").hidden=true;refreshRuleChoiceFromSaved(true);notify(msg);
 }
@@ -668,6 +744,8 @@ $("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue
 $("chanceMode").addEventListener("change",()=>{const p=CHANCE_MODES[$("chanceMode").value];if(!p)return;chanceProbabilitiesValue={...p};$("probBig").value=p.大当たり;$("probMedium").value=p.中当たり;$("probSmall").value=p.小当たり;$("probLose").value=p.ハズレ;chanceDirty=true;updateChanceCount();});
 $("dealButton").addEventListener("click",dealCards);
 $("drawChanceButton").addEventListener("click",drawChanceCard);
+document.addEventListener("pointerdown",unlockChanceAudio,{once:true,passive:true});
+document.addEventListener("keydown",unlockChanceAudio,{once:true});
 $("exchangeButton").addEventListener("click",exchangeCard);
 $("resultPanel").addEventListener("change",e=>{if(e.target.matches('input[name="resultType"]'))renderResultForm();});
 $("submitResultButton").addEventListener("click",submitResult);
