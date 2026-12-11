@@ -36,6 +36,8 @@ jobs:
         run: node --test tests/chance-tier-distribution.test.cjs
       - name: Test chance-card use deadline before next hand
         run: node --test tests/chance-card-use-timing.test.cjs
+      - name: Test automatic chance-card use and NG effect display
+        run: node --test tests/chance-card-auto-use.test.cjs
       - name: Test cross-device room invitations
         run: node --test tests/cross-device-invite.test.cjs
       - name: Test room-number-only joining (two independent scenarios)
@@ -103,6 +105,9 @@ jobs:
           test -s supabase/migrations/20261211123000_fix_special_chance_tier_eligibility_and_order.sql
           test -s supabase/migrations/20261211124000_set_six_tier_chance_probability_default.sql
           test -s supabase/migrations/20261211130000_fix_chance_tier_weighted_selection_order.sql
+          test -s supabase/migrations/20261211125049_automatic_chance_card_use_on_next_hand.sql
+          test -s supabase/migrations/20261211125108_prevent_chance_draw_without_next_hand.sql
+          test -s supabase/migrations/20261211125200_disable_manual_chance_card_timing.sql
           test -s calculator.html
           test -s calculator.js
           test -s calculator.css
