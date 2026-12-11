@@ -28,6 +28,7 @@ function extractFunction(name) {
       'function playPlutonSound(){} function playChanceActivationSound(){} function playChanceOutcomeSound(){} function playGameLifecycleSound(){}',
       'function $(id){return document.getElementById(id)}',
       'function esc(v){return String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;", "\\x27":"&#39;"}[c]))}',
+      extractFunction("chanceCardDisplayName"),
       extractFunction("clearChanceRevealTimers"),
       extractFunction("showChanceReveal"),
       extractFunction("playChanceRevealQueue"),
@@ -37,10 +38,10 @@ function extractFunction(name) {
     await page.addScriptTag({ content: script });
 
     const cases = [
-      { name: "超大当たり", side: "heaven", mode: "pluton", delay: 1050 },
-      { name: "大当たり", side: "heaven", mode: "regular", delay: 180 },
-      { name: "ハズレ", side: "hell", mode: "regular", delay: 180 },
-      { name: "大外れ", side: "hell", mode: "pluton", delay: 1050 }
+      { name: "超大当たり", display: "独り勝ち", side: "heaven", mode: "pluton", delay: 1050 },
+      { name: "大当たり", display: "全員福招き", side: "heaven", mode: "regular", delay: 180 },
+      { name: "ハズレ", display: "貧乏くじ", side: "hell", mode: "regular", delay: 180 },
+      { name: "大外れ", display: "共倒れ", side: "hell", mode: "pluton", delay: 1050 }
     ];
 
     for (const item of cases) {
@@ -85,7 +86,7 @@ function extractFunction(name) {
           effect: root.querySelector(".chance-reveal-effect")?.textContent
         };
       });
-      if (!revealed.revealed || revealed.contentOpacity < 0.9 || revealed.backdropOpacity < 0.9 || revealed.title !== item.name || revealed.effect !== "演出表示テスト") {
+      if (!revealed.revealed || revealed.contentOpacity < 0.9 || revealed.backdropOpacity < 0.9 || revealed.title !== item.display || revealed.effect !== "演出表示テスト") {
         throw new Error(item.name + " reveal stage mismatch: " + JSON.stringify(revealed));
       }
 
@@ -108,8 +109,8 @@ function extractFunction(name) {
       visible:!$("chanceUseReveal").hidden,
       active:$("chanceUseReveal").classList.contains("active"),
       hasHeadline:$("chanceUseReveal").textContent.includes("チャンスカード発動"),
-      hasFirst:$("chanceUseReveal").textContent.includes("超大当たり"),
-      hasSecond:$("chanceUseReveal").textContent.includes("大外れ"),
+      hasFirst:$("chanceUseReveal").textContent.includes("独り勝ち"),
+      hasSecond:$("chanceUseReveal").textContent.includes("共倒れ"),
       hasEffect:$("chanceUseReveal").textContent.includes("本人＋8,000点／他−3,000点")
     }));
     if(!activation.visible||!activation.active||!activation.hasHeadline||!activation.hasFirst||!activation.hasSecond||!activation.hasEffect)
