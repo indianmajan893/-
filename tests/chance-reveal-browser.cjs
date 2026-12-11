@@ -20,15 +20,17 @@ function extractFunction(name) {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
-    await page.setContent('<style>' + css + '</style><div id="chanceReveal" class="chance-reveal" role="alert" aria-live="assertive" hidden></div>');
+    await page.setContent('<style>' + css + '</style><div id="chanceReveal" class="chance-reveal" role="alert" aria-live="assertive" hidden></div><div id="chanceUseReveal" class="chance-use-reveal" role="alert" aria-live="assertive" hidden></div>');
     const script = [
       'let chanceRevealQueue=[],chanceRevealPlaying=false,chanceRevealTimers=[],chanceRevealRunId=0;',
-      'const shownChanceEventIds=new Set();',
+      'const shownChanceEventIds=new Set();let chanceUseRevealTimer=null;',
+      'function playPlutonSound(){} function playChanceActivationSound(){}',
       'function $(id){return document.getElementById(id)}',
       'function esc(v){return String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;", "\\x27":"&#39;"}[c]))}',
       extractFunction("clearChanceRevealTimers"),
       extractFunction("showChanceReveal"),
-      extractFunction("playChanceRevealQueue")
+      extractFunction("playChanceRevealQueue"),
+      extractFunction("showChanceUseReveal")
     ].join("\n");
     await page.addScriptTag({ content: script });
 
@@ -93,7 +95,21 @@ function extractFunction(name) {
         $("chanceReveal").innerHTML = "";
       });
     }
-    process.stdout.write("PASS: Chromium rendered all four chance reveal effects, including pluton and angel/devil stages.\\n");
+    await page.evaluate(() => showChanceUseReveal({cards:[
+      {player_name:"東",card_name:"超大当たり",emoji:"🌟",effect_text:"本人＋8,000点／他−3,000点"},
+      {player_name:"南",card_name:"大外れ",emoji:"💀",effect_text:"本人−8,000点／他−4,000点"}
+    ]}));
+    const activation=await page.evaluate(()=>({
+      visible:!$("chanceUseReveal").hidden,
+      active:$("chanceUseReveal").classList.contains("active"),
+      hasHeadline:$("chanceUseReveal").textContent.includes("チャンスカード発動"),
+      hasFirst:$("chanceUseReveal").textContent.includes("超大当たり"),
+      hasSecond:$("chanceUseReveal").textContent.includes("大外れ"),
+      hasEffect:$("chanceUseReveal").textContent.includes("本人＋8,000点／他−3,000点")
+    }));
+    if(!activation.visible||!activation.active||!activation.hasHeadline||!activation.hasFirst||!activation.hasSecond||!activation.hasEffect)
+      throw new Error("card-use announcement mismatch: "+JSON.stringify(activation));
+    process.stdout.write("PASS: Chromium rendered four draw effects and the multi-card use announcement.\\n");
   } finally {
     await browser.close();
   }
