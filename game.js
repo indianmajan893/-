@@ -230,7 +230,8 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=
   if(chanceUseRevealStartTimer)clearTimeout(chanceUseRevealStartTimer);
   const names=cards.map(c=>`<div class="chance-use-card"><span class="chance-use-card-icon">${esc(c.emoji||"🃏")}</span><div><strong>${esc(c.player_name||"プレイヤー")} が使用！</strong><b>${esc(chanceCardDisplayName(c.card_name||"チャンスカード"))}</b><small>${esc(c.effect_text||"")}</small></div></div>`).join("");
   const nextLabel=payload?.to_wind&&payload?.to_hand_no?esc(payload.to_wind+payload.to_hand_no+"局"):"次局";
-  const impact=chanceUseImpactMarkup(cards,players);\n  overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">${nextLabel}から効果スタート！</p><div class="chance-use-list">${names}</div>${impact}<p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
+  const impact=chanceUseImpactMarkup(cards,players);
+  overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">${nextLabel}から効果スタート！</p><div class="chance-use-list">${names}</div>${impact}<p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
   overlay.hidden=false;
   const startDelay=sharedEventStartDelay(createdAt);
   chanceUseRevealStartTimer=setTimeout(()=>{
