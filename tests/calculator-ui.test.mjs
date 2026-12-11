@@ -53,7 +53,7 @@ assert.ok(js.includes('redDora:countAkaDora(scoreTiles)'), "red dora in melds mu
 assert.ok(js.includes("countIndicatorDora(scoreTiles,dora,players)"), "visible dora must be included");
 assert.ok(js.includes('state.melds.every(m=>m.type==="ankan")?countIndicatorDora(scoreTiles,ura,players):0'),
   "ura dora should only be estimated for a closed hand");
-assert.ok(js.includes('./assets/tiles/\u0024{group}.svg?v=20261212-original-photo-tiles-v2#tile-\u0024{tileId}'), "each tile code must resolve to an individual tile symbol");
+assert.ok(js.includes('./assets/tiles/\u0024{group}.svg?v=20261212-original-photo-tiles-v3#tile-\u0024{tileId}'), "each tile code must resolve to an individual tile symbol");
 assert.ok(!js.includes("if(pairs>=2)hints.push"), "old blanket Toitoi heuristic must be absent");
 
 console.log("Calculator UI integration tests passed.");
