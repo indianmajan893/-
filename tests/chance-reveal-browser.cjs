@@ -43,8 +43,8 @@ function extractFunction(name) {
 
     const cases = [
       { name: "超大当たり", display: "独り勝ち", side: "heaven", mode: "pluton", delay: 1050 },
-      { name: "大当たり", display: "全員福招き", side: "heaven", mode: "regular", delay: 180 },
-      { name: "ハズレ", display: "貧乏くじ", side: "hell", mode: "regular", delay: 180 },
+      { name: "大当たり", display: "全員福招き", side: "heaven", mode: "regular", delay: 500 },
+      { name: "ハズレ", display: "貧乏くじ", side: "hell", mode: "regular", delay: 500 },
       { name: "大外れ", display: "共倒れ", side: "hell", mode: "pluton", delay: 1050 }
     ];
 
