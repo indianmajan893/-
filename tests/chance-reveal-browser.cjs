@@ -48,6 +48,7 @@ function extractFunction(name) {
         effect_text: "演出表示テスト"
       }), item.name);
 
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
       const initial = await page.evaluate(() => {
         const root = $("chanceReveal");
         const word = root.querySelector(".chance-pluton-word");
