@@ -134,6 +134,13 @@
         <div id="homeNgEditor" class="home-ng-editor"></div>
         <p id="homeNgMessage" class="help-text" aria-live="polite"></p>
       </details>
+      <details class="panel audio-settings-panel">
+        <summary class="section-heading"><div><span class="eyebrow">SOUND SETTINGS</span><h2>音量・効果音設定</h2><small>設定はこの端末に保存されます。</small></div></summary>
+        <label class="audio-volume-row" for="chanceAudioVolume"><span>効果音の音量</span><strong id="chanceAudioValue">72%</strong></label>
+        <input id="chanceAudioVolume" class="audio-volume-slider" type="range" min="0" max="100" step="1" value="72">
+        <label class="toggle-row" for="chanceAudioMuted"><span><strong>効果音を消音</strong><small>自分の端末だけに適用</small></span><input id="chanceAudioMuted" type="checkbox"><span class="toggle-switch" aria-hidden="true"></span></label>
+        <button id="chanceAudioTest" class="secondary-button" type="button">当たり音を試聴</button>
+      </details>
       <details id="homeChanceSettings" class="settings-card home-chance-settings">
         <summary><strong>チャンスカード設定</strong><small>ルーム作成前に設定できます。作成したルームに引き継がれます。</small></summary>
         <label class="toggle-row chance-toggle" for="homeChanceEnabled">
@@ -142,7 +149,7 @@
           <span class="toggle-switch" aria-hidden="true"></span>
         </label>
         <label class="toggle-row chance-toggle" for="homeChanceGlobalEnabled">
-          <span><strong>全体効果カードを許可</strong><small>全員祝福・大荒れ・追加4枚の全員影響を有効化</small></span>
+          <span><strong>全体効果カードを許可</strong><small>全員祝福・大荒れを有効化</small></span>
           <input id="homeChanceGlobalEnabled" type="checkbox">
           <span class="toggle-switch" aria-hidden="true"></span>
         </label>
@@ -150,12 +157,14 @@
         <label class="chance-mode-label">抽選モード<select id="homeChanceMode"><option value="heaven">天国</option><option value="normal" selected>普通</option><option value="hell">地獄</option><option value="custom">自由設定</option></select></label>
         <h3 class="subheading chance-prob-heading">抽選確率（合計100%）</h3>
         <div class="chance-prob-grid">
-          <label>大当たり <input id="homeProbBig" type="number" min="0" max="100" value="10"></label>
+          <label>超大当たり <input id="homeProbSuper" type="number" min="0" max="100" value="1"></label>
+          <label>大当たり <input id="homeProbBig" type="number" min="0" max="100" value="9"></label>
           <label>中当たり <input id="homeProbMedium" type="number" min="0" max="100" value="40"></label>
           <label>小当たり <input id="homeProbSmall" type="number" min="0" max="100" value="40"></label>
-          <label>ハズレ <input id="homeProbLose" type="number" min="0" max="100" value="10"></label>
+          <label>ハズレ <input id="homeProbLose" type="number" min="0" max="100" value="9"></label>
+          <label>大外れ <input id="homeProbBust" type="number" min="0" max="100" value="1"></label>
         </div>
-        <p id="homeChanceMessage" class="help-text" aria-live="polite">初期設定：大当たり10%・中当たり40%・小当たり40%・ハズレ10%。</p>
+        <p id="homeChanceMessage" class="help-text" aria-live="polite">初期設定：超大当たり1%・大当たり9%・中当たり40%・小当たり40%・ハズレ9%・大外れ1%。</p>
       </details>
       </fieldset>
       <button id="createButton" class="primary-button" type="button">ルームを作成</button>
@@ -176,13 +185,6 @@
         </div>
       </section>
 
-      <details class="panel audio-settings-panel">
-        <summary class="section-heading"><div><span class="eyebrow">SOUND SETTINGS</span><h2>音量・効果音設定</h2><small>設定はこの端末に保存されます。</small></div></summary>
-        <label class="audio-volume-row" for="chanceAudioVolume"><span>効果音の音量</span><strong id="chanceAudioValue">72%</strong></label>
-        <input id="chanceAudioVolume" class="audio-volume-slider" type="range" min="0" max="100" step="1" value="72">
-        <label class="toggle-row" for="chanceAudioMuted"><span><strong>効果音を消音</strong><small>自分の端末だけに適用</small></span><input id="chanceAudioMuted" type="checkbox"><span class="toggle-switch" aria-hidden="true"></span></label>
-        <button id="chanceAudioTest" class="secondary-button" type="button">当たり音を試聴</button>
-      </details>
       <section class="panel game-status-panel">
         <div class="section-heading">
           <div><span class="eyebrow">CURRENT ROUND</span><h2>対局状況</h2></div>
@@ -231,7 +233,7 @@
           <span class="toggle-switch" aria-hidden="true"></span>
         </label>
         <label class="toggle-row chance-toggle" for="chanceGlobalEnabled">
-          <span><strong>全体効果カードを許可</strong><small>全員祝福・大荒れ・追加4枚の全員影響を有効化</small></span>
+          <span><strong>全体効果カードを許可</strong><small>全員祝福・大荒れを有効化</small></span>
           <input id="chanceGlobalEnabled" type="checkbox">
           <span class="toggle-switch" aria-hidden="true"></span>
         </label>
@@ -239,10 +241,12 @@
         <label class="chance-mode-label">抽選モード<select id="chanceMode"><option value="heaven">天国</option><option value="normal" selected>普通</option><option value="hell">地獄</option><option value="custom">自由設定</option></select></label>
         <h3 class="subheading chance-prob-heading">抽選確率（合計100%）</h3>
         <div class="chance-prob-grid">
-          <label>大当たり <input id="probBig" type="number" min="0" max="100" value="10"></label>
+          <label>超大当たり <input id="probSuper" type="number" min="0" max="100" value="1"></label>
+          <label>大当たり <input id="probBig" type="number" min="0" max="100" value="9"></label>
           <label>中当たり <input id="probMedium" type="number" min="0" max="100" value="40"></label>
           <label>小当たり <input id="probSmall" type="number" min="0" max="100" value="40"></label>
-          <label>ハズレ <input id="probLose" type="number" min="0" max="100" value="10"></label>
+          <label>ハズレ <input id="probLose" type="number" min="0" max="100" value="9"></label>
+          <label>大外れ <input id="probBust" type="number" min="0" max="100" value="1"></label>
         </div>
         <div class="settings-total"><span>抽選対象</span><strong id="chanceCount">14/14種類</strong></div>
         <p id="chanceMinimum" class="help-text">最低6種類必要です。</p>
