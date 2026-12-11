@@ -84,12 +84,33 @@ test("authentication and RPC waits fail with bounded timeouts instead of hanging
   assert.match(game, /ログイン接続がタイムアウトしました/);
 });
 
-test("Supabase CDN has a fallback and game.js loads only after the client is available", () => {
+test("Supabase CDN has bounded fallback, startup watchdog, and runtime error reporting", () => {
   assert.match(html, /cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/);
   assert.match(html, /unpkg\.com\/@supabase\/supabase-js@2/);
   assert.match(html, /typeof window\.supabase\.createClient==="function"/);
-  assert.match(html, /game\.js\?v=20261211-room-connection-fix-v1/);
+  assert.match(html, /game\.js\?v=20261211-connection-chance-recovery-v2/);
   assert.match(html, /通信ライブラリの読込失敗/);
   assert.match(html, /retryConnectionButton/);
   assert.match(html, /document\.addEventListener\("DOMContentLoaded",startLoader/);
+});
+
+test("chance card panel remains visible in an enabled waiting room but draw stays locked until deal", () => {
+  const helperStart = game.indexOf("function isChanceDrawPanelAvailable(room)");
+  const helperEnd = game.indexOf("\nfunction renderChanceDraw()", helperStart);
+  const sandbox = {};
+  vm.runInNewContext(game.slice(helperStart, helperEnd), sandbox);
+  assert.equal(sandbox.isChanceDrawPanelAvailable({ chance_enabled: true, half_finished: false }), true);
+  assert.equal(sandbox.isChanceDrawPanelAvailable({ chance_enabled: false, half_finished: false }), false);
+  assert.equal(sandbox.isChanceDrawPanelAvailable({ chance_enabled: true, half_finished: true }), false);
+  const renderStart = game.indexOf("function renderChanceDraw()");
+  const renderEnd = game.indexOf("\nasync function setChanceCardUse", renderStart);
+  const render = game.slice(renderStart, renderEnd);
+  assert.match(render, /disabled=busy\\|\\|!isDealt\\(\\)/);
+  assert.match(render, /対局開始後に引けます/);
+});
+test("all fourteen chance card definitions remain in the application", () => {
+  const start = game.indexOf("const CHANCE_CARDS = [");
+  const end = game.indexOf("];", start) + 2;
+  const block = game.slice(start, end);
+  assert.equal((block.match(/^\\s*\\[/gm) || []).length, 14);
 });
