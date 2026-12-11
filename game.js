@@ -602,6 +602,7 @@ async function initialize(){
     initialiseHomeNgSettings();
     initialiseRuleChoice();
     const inviteCode=readInviteRoomCode(window.location.search);if(inviteCode){$("joinCode").value=inviteCode;notify("招待リンクからルーム番号を読み込みました。名前を入力して参加してください");}const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode)showResumeOption(savedCode);
+    $("connectionStatus").textContent="オンライン";if($("retryConnectionButton"))$("retryConnectionButton").hidden=true;message("接続準備完了");
   }catch(e){console.error(e);$("connectionStatus").textContent="接続エラー";if($("retryConnectionButton"))$("retryConnectionButton").hidden=false;message("ログインエラー："+e.message);}
 }
 function showResumeOption(code){
