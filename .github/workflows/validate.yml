@@ -28,6 +28,8 @@ jobs:
         run: node --check game.js
       - name: Check calculator script syntax
         run: node --check calculator.js
+      - name: Test synchronized chance-card reveal sequence
+        run: node --test tests/chance-reveal.test.cjs
       - name: Browser-test calculator tenpai and tsumo results
         run: |
           npm install --no-save playwright
