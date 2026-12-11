@@ -182,6 +182,42 @@ function chanceActivationKey(payload,halfNo=currentRoom?.half_no){
   const ids=(Array.isArray(payload?.cards)?payload.cards:[]).map(c=>c.player_id+":"+c.card_name).join("|");
   return String(halfNo)+":"+String(payload?.from_round)+":"+String(payload?.to_round)+":"+ids;
 }
+const CHANCE_POINT_EFFECTS={
+  "超大当たり":{self:8000,others:-3000},
+  "大当たり":{self:5000,others:2000},
+  "ハズレ":{self:-4000,others:2000},
+  "大外れ":{self:-8000,others:-4000}
+};
+function calculateChanceUseImpact(cards,roster){
+  const participants=Array.isArray(roster)?roster:[];
+  const byId=new Map();
+  participants.forEach(p=>{if(p?.id)byId.set(p.id,{player_id:p.id,player_name:p.display_name||p.player_name||"プレイヤー",delta:0});});
+  (Array.isArray(cards)?cards:[]).forEach(card=>{
+    if(card?.player_id&&!byId.has(card.player_id))byId.set(card.player_id,{player_id:card.player_id,player_name:card.player_name||"プレイヤー",delta:0});
+  });
+  const conditionalCards=[];
+  (Array.isArray(cards)?cards:[]).forEach(card=>{
+    const effect=CHANCE_POINT_EFFECTS[card?.card_name];
+    if(!effect){if(card?.card_name)conditionalCards.push({player_name:card.player_name||"プレイヤー",card_name:card.card_name,effect_text:card.effect_text||""});return;}
+    byId.forEach(player=>{
+      player.delta+=player.player_id===card.player_id?effect.self:effect.others;
+    });
+  });
+  return {players:[...byId.values()],conditionalCards};
+}
+function chanceUseImpactMarkup(cards,roster){
+  const impact=calculateChanceUseImpact(cards,roster);
+  if(!impact.players.length)return "";
+  const rows=impact.players.map(p=>{
+    const value=p.delta>0?"+"+p.delta.toLocaleString("ja-JP"):p.delta.toLocaleString("ja-JP");
+    const tone=p.delta>0?"positive":p.delta<0?"negative":"zero";
+    return `<div class="chance-impact-row"><strong>${esc(p.player_name)}</strong><b class="${tone}">${value}点</b></div>`;
+  }).join("");
+  const conditional=impact.conditionalCards.length
+    ?`<div class="chance-impact-note"><strong>点数以外の条件付き効果</strong>${impact.conditionalCards.map(c=>`<p>${esc(c.player_name)}：${esc(chanceCardDisplayName(c.card_name))} — ${esc(c.effect_text)}</p>`).join("")}<small>条件を満たした局面で別途適用。上の合算点には含めていません。</small></div>`
+    :"";
+  return `<section class="chance-use-impact"><h3>同時使用の合算結果</h3><p>各カードの固定点数効果を全員分合算した目安です。</p><div class="chance-impact-rows">${rows}</div>${conditional}</section>`;
+}
 function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=null){
   const overlay=$("chanceUseReveal");
   const cards=Array.isArray(payload?.cards)?payload.cards:[];
@@ -194,7 +230,7 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=
   if(chanceUseRevealStartTimer)clearTimeout(chanceUseRevealStartTimer);
   const names=cards.map(c=>`<div class="chance-use-card"><span class="chance-use-card-icon">${esc(c.emoji||"🃏")}</span><div><strong>${esc(c.player_name||"プレイヤー")} が使用！</strong><b>${esc(chanceCardDisplayName(c.card_name||"チャンスカード"))}</b><small>${esc(c.effect_text||"")}</small></div></div>`).join("");
   const nextLabel=payload?.to_wind&&payload?.to_hand_no?esc(payload.to_wind+payload.to_hand_no+"局"):"次局";
-  overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">${nextLabel}から効果スタート！</p><div class="chance-use-list">${names}</div><p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
+  const impact=chanceUseImpactMarkup(cards,players);\n  overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">${nextLabel}から効果スタート！</p><div class="chance-use-list">${names}</div>${impact}<p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
   overlay.hidden=false;
   const startDelay=sharedEventStartDelay(createdAt);
   chanceUseRevealStartTimer=setTimeout(()=>{
