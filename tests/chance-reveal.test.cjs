@@ -308,7 +308,7 @@ test("renamed rare-card descriptions retain the exact point effects", () => {
 });
 
 test("simultaneous fixed-point cards are summed correctly for every player", () => {
-  const sandbox = {};
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}}};
   vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
   const roster = [{id:"a",display_name:"東家"},{id:"b",display_name:"南家"},{id:"c",display_name:"西家"}];
   const cards = [
@@ -323,7 +323,7 @@ test("simultaneous fixed-point cards are summed correctly for every player", () 
 });
 
 test("single card totals include all opponents and players without a card", () => {
-  const sandbox = {};
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}}};
   vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
   const result = sandbox.calculateChanceUseImpact(
     [{player_id:"a",player_name:"東家",card_name:"大当たり"}],
@@ -333,7 +333,7 @@ test("single card totals include all opponents and players without a card", () =
 });
 
 test("non-fixed conditional cards are listed separately, not guessed as points", () => {
-  const sandbox = {};
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}}};
   vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
   const result = sandbox.calculateChanceUseImpact(
     [{player_id:"a",player_name:"東家",card_name:"追い風",effect_text:"次の和了点数が1.5倍！"}],
