@@ -115,11 +115,11 @@ test("duplicate join attempts while one request is in progress are ignored", asy
 });
 
 test("HTML points to fresh CSS and JavaScript cache keys", () => {
-  assert.match(html, /style\\.css\\?v=20261211-roomjoin2/);
-  assert.match(html, /game\\.js\\?v=20261211-roomjoin2/);
+  assert.match(html, /style\.css\?v=20261211-roomjoin2/);
+  assert.match(html, /game\.js\?v=20261211-roomjoin2/);
 });
 
 test("join button and Enter key are both wired to the same join handler", () => {
-  assert.match(game, /\\$\\("joinButton"\\)\\.addEventListener\\("click",joinRoom\\)/);
-  assert.match(game, /\\$\\("joinCode"\\)\\.addEventListener\\("keydown",event=>\\{if\\(event\\.key==="Enter"\\)/);
+  assert.match(game, /\$\("joinButton"\)\.addEventListener\("click",joinRoom\)/);
+  assert.match(game, /\$\("joinCode"\)\.addEventListener\("keydown",event=>\{if\(event\.key==="Enter"\)/);
 });
