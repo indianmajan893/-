@@ -120,6 +120,9 @@ function unlockChanceAudio(){
     if(ctx.addEventListener)ctx.addEventListener("statechange",()=>{
       if(ctx.state==="running"){chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();}
     });
+    // A prior iOS PWA resume() can remain pending after the app returns from background.
+    // A fresh trusted gesture is allowed to make a new resume attempt.
+    chanceAudioResumePromise=null;
     resumeChanceAudio();
     return true;
   }catch(error){console.warn("音声の初期化に失敗しました",error);return false;}
