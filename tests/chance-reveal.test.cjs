@@ -370,7 +370,7 @@ test("iOS-style first gesture starts a silent source synchronously and resumes a
   const sandbox = {
     window:{AudioContext:class {constructor(){return ctx;}}},
     chanceAudioContext:null,chanceAudioUnlocked:false,chanceAudioMasterGain:null,
-    chanceAudioResumePromise:null,chanceAudioPending:[]
+    chanceAudioResumePromise:null,chanceAudioResumeStartedAt:0,chanceAudioResumeAttempt:0,chanceAudioPending:[]
   };
   vm.runInNewContext([
     extractFunction("flushChanceAudioQueue"),
@@ -388,7 +388,7 @@ test("sound cues queue and play after Safari resumes a suspended AudioContext", 
   const played=[];
   const ctx={state:"suspended",resume(){this.state="running";return Promise.resolve();}};
   const sandbox={
-    chanceAudioContext:ctx,chanceAudioUnlocked:true,chanceAudioResumePromise:null,
+    chanceAudioContext:ctx,chanceAudioUnlocked:true,chanceAudioResumePromise:null,chanceAudioResumeStartedAt:0,chanceAudioResumeAttempt:0,
     chanceAudioPending:[],chanceAudioMasterGain:null
   };
   vm.runInNewContext([
