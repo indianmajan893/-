@@ -9,6 +9,7 @@ on:
       - feature/jra-track-weather-observations
       - feature/cross-device-invite-link
       - fix/cross-device-auth-session
+      - feature/chance-card-combined-impact-20261212
   pull_request:
     branches:
       - main
