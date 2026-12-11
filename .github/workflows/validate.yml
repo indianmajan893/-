@@ -55,6 +55,7 @@ jobs:
           done
           node tests/calculator-browser-smoke.cjs
           node tests/chance-reveal-browser.cjs
+          node tests/mahjong-app-browser-smoke.cjs
       - name: Check mahjong analysis module syntax
         run: node --experimental-default-type=module --check mahjong-analysis.js
       - name: Run mahjong analysis regression tests
