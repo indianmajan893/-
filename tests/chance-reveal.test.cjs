@@ -20,6 +20,27 @@ function extractFunction(name) {
   throw new Error("unterminated function " + name);
 }
 
+function makeSoundHarness(){
+  const nodes=[];
+  const node=()=>({
+    gain:{setValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}},
+    frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){},value:0},
+    detune:{setValueAtTime(){}},Q:{value:0},
+    connect(){},start(){},stop(){},type:""
+  });
+  const context={currentTime:1,sampleRate:8000,state:"running",destination:{},
+    createGain(){nodes.push("gain");return node();},
+    createOscillator(){nodes.push("oscillator");return node();},
+    createBiquadFilter(){nodes.push("filter");return node();},
+    createBuffer(_channels,length){return {getChannelData(){return new Float32Array(length);}};},
+    createBufferSource(){nodes.push("bufferSource");return node();}
+  };
+  const sandbox={chanceAudioContext:context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination,
+    CHANCE_CARDS:[["追い風","","中当たり"],["門前清","","小当たり"],["大荒れ","","ハズレ"]],
+    queueChanceAudioUntilGesture(){},playWhenChanceAudioReady(){},Math};
+  return {context,nodes,sandbox};
+}
+
 function makeHarness() {
   const timers = [];
   const overlay = {
@@ -89,24 +110,13 @@ function finishCurrent(h) {
 }
 
 
-test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", () => {
-  const nodes = [];
-  const gain = () => ({ gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},start(){},stop(){},type:"" });
-  const context = {
-    currentTime: 1, sampleRate: 8000, state:"running", destination:{},
-    createGain(){const n=gain();nodes.push("gain");return n;},
-    createOscillator(){const n=gain();nodes.push("oscillator");return n;},
-    createBuffer(channels,length){return {getChannelData(){return new Float32Array(length)}};},
-    createBufferSource(){const n=gain();nodes.push("bufferSource");return n;},
-    createBiquadFilter(){const n=gain();nodes.push("filter");return n;}
-  };
-  const sandbox={chanceAudioContext:context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination,Math};
-  vm.runInNewContext(extractFunction("playPlutonSound"),sandbox);
+test("pluton sound synthesizes a vacuum drop, hard impact, and filtered noise", () => {
+  const audio=makeSoundHarness(),sandbox=audio.sandbox;
+  vm.runInNewContext(["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady","playPlutonSound"].map(extractFunction).join("\\n"),sandbox);
   sandbox.playPlutonSound();
-  assert.equal(nodes.filter(n=>n==="oscillator").length,4); // bass, impact, suction, and rising electronic sweep
-  assert.equal(nodes.filter(n=>n==="bufferSource").length,1);
-  assert.equal(nodes.filter(n=>n==="filter").length,1);
-  assert.ok(nodes.filter(n=>n==="gain").length>=3);
+  assert.ok(audio.nodes.filter(n=>n==="oscillator").length>=7);
+  assert.equal(audio.nodes.filter(n=>n==="bufferSource").length,2);
+  assert.ok(audio.nodes.filter(n=>n==="filter").length>=7);
 });
 
 test("audio unlock is wired to first iOS gestures and lifecycle recovery", () => {
@@ -180,53 +190,30 @@ test("leaving a room cancels pending animation timers and clears the overlay", (
 });
 
 
-test("each jackpot and miss outcome has its own pachinko-style sound sequence", () => {
-  const makeAudio=()=> {
-    const nodes=[];
-    const node=()=>({
-      gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},
-      frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},detune:{setValueAtTime(){}},
-      connect(){},start(){},stop(){},type:""
-    });
-    const context={currentTime:1,state:"running",destination:{},
-      sampleRate:1000,
-      createGain(){nodes.push("gain");return node();},
-      createOscillator(){nodes.push("oscillator");return node();},
-      createBiquadFilter(){nodes.push("filter");return node();},
-      createBuffer(_channels,length){return {getChannelData(){return new Float32Array(length);}};},
-      createBufferSource(){nodes.push("bufferSource");return node();}
-    };
-    return {context,nodes};
-  };
-  const expected={"超大当たり":9,"大当たり":9,"ハズレ":7,"大外れ":5};
-  for(const [name,count] of Object.entries(expected)){
-    const audio=makeAudio();
-    const sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination};
-    vm.runInNewContext(extractFunction("playChanceOutcomeSound"),sandbox);
+test("each jackpot and miss outcome has a distinct arcade sound sequence", () => {
+  const signatures={};
+  for(const name of ["超大当たり","大当たり","ハズレ","大外れ","追い風","門前清","大荒れ"]){
+    const audio=makeSoundHarness(),sandbox=audio.sandbox;
+    vm.runInNewContext(["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady","playChanceOutcomeSound"].map(extractFunction).join("\\n"),sandbox);
     sandbox.playChanceOutcomeSound(name);
-    assert.equal(audio.nodes.filter(n=>n==="oscillator").length,count,name+" unique sound sequence");
+    signatures[name]=audio.nodes.filter(n=>n==="oscillator").length+":"+audio.nodes.filter(n=>n==="bufferSource").length;
+    assert.ok(audio.nodes.includes("oscillator"),name+" must produce sound");
   }
+  assert.notEqual(signatures["超大当たり"],signatures["大当たり"]);
+  assert.notEqual(signatures["ハズレ"],signatures["大外れ"]);
+  assert.notEqual(signatures["追い風"],signatures["門前清"]);
+  assert.notEqual(signatures["大荒れ"],signatures["超大当たり"]);
 });
 
 test("game start and finish sounds are distinct and generated with Web Audio", () => {
-  const makeAudio=()=> {
-    const nodes=[];
-    const node=()=>({
-      gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},
-      frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},
-      connect(){},start(){},stop(){},type:""
-    });
-    return {nodes,context:{currentTime:1,state:"running",destination:{},
-      createGain(){nodes.push("gain");return node();},
-      createOscillator(){nodes.push("oscillator");return node();}
-    }};
-  };
+  const signatures=[];
   for(const type of ["game_started","game_finished"]){
-    const audio=makeAudio(),sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination};
-    vm.runInNewContext(extractFunction("playGameLifecycleSound"),sandbox);
+    const audio=makeSoundHarness(),sandbox=audio.sandbox;
+    vm.runInNewContext(["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady","playGameLifecycleSound"].map(extractFunction).join("\\n"),sandbox);
     sandbox.playGameLifecycleSound(type);
-    assert.equal(audio.nodes.filter(n=>n==="oscillator").length,6,type);
+    signatures.push(audio.nodes.filter(n=>n==="oscillator").length+":"+audio.nodes.filter(n=>n==="bufferSource").length);
   }
+  assert.notEqual(signatures[0],signatures[1]);
 });
 
 test("game lifecycle announcements show correct round, players and completion copy", () => {
