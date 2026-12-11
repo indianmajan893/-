@@ -210,7 +210,7 @@ test("game lifecycle announcements show correct round, players and completion co
   const overlay=makeOverlay(),timers=[];
   const sandbox={
     shownGameLifecycleEventIds:new Set(),gameLifecycleTimer:null,
-    $("gameLifecycleReveal"){return overlay;},
+    $:id=>id==="gameLifecycleReveal"?overlay:null,
     esc:v=>String(v),
     requestAnimationFrame:fn=>fn(),
     playGameLifecycleSound:type=>{sandbox.lastSound=type;},
