@@ -34,6 +34,12 @@ function countEligibleChanceCards(settings,globalEnabled){
 
 let currentUser=null,currentCode=null,currentRoom=null,players=[],cards=[],latestResult=null,events=[];
 let chanceChannel=null,chanceRealtimeReady=false,chanceDraws=[],chanceRevealQueue=[],chanceRevealPlaying=false;
+let chanceRevealTimers=[],chanceRevealRunId=0;
+function clearChanceRevealTimers(){
+  chanceRevealRunId++;
+  chanceRevealTimers.forEach(timer=>clearTimeout(timer));
+  chanceRevealTimers=[];
+}
 const shownChanceEventIds=new Set();
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
@@ -330,7 +336,9 @@ function closeChanceChannel(){
   if(chanceChannel){client.removeChannel(chanceChannel);chanceChannel=null;}
   chanceRealtimeReady=false;
   chanceRevealQueue=[];chanceRevealPlaying=false;
-  const overlay=$("chanceReveal");if(overlay)overlay.hidden=true;
+  clearChanceRevealTimers();
+  const overlay=$("chanceReveal");
+  if(overlay){overlay.classList.remove("active","revealed");overlay.hidden=true;overlay.innerHTML="";}
 }
 function subscribeChanceChannel(){
   closeChanceChannel();
@@ -358,15 +366,16 @@ function playChanceRevealQueue(){
   if(chanceRevealPlaying||!chanceRevealQueue.length)return;
   const draw=chanceRevealQueue.shift();
   const overlay=$("chanceReveal");
-  if(!overlay)return;
+  if(!overlay){chanceRevealQueue=[];return;}
   const angel=["超大当たり","大当たり"].includes(draw.card_name);
   const devil=["ハズレ","大外れ"].includes(draw.card_name);
   if(!angel&&!devil){playChanceRevealQueue();return;}
   chanceRevealPlaying=true;
+  const runId=chanceRevealRunId;
   const pluton=["超大当たり","大外れ"].includes(draw.card_name);
   overlay.className="chance-reveal "+(angel?"heaven":"hell")+(pluton?" pluton":" regular");
   overlay.innerHTML=`<div class="chance-reveal-backdrop"></div>
-    <div class="chance-pluton-word">プチュン</div>
+    <div class="chance-pluton-word" aria-hidden="true">プチュン</div>
     <div class="chance-reveal-content">
       <div class="chance-aura">${angel?"✧　🪽　✧":"🔥　👿　🔥"}</div>
       <p class="chance-reveal-player">${esc(draw.player_name||"プレイヤー")} が引いた！</p>
@@ -375,15 +384,21 @@ function playChanceRevealQueue(){
       <p class="chance-reveal-effect">${esc(draw.effect_text||"")}</p>
     </div>`;
   overlay.hidden=false;
-  requestAnimationFrame(()=>overlay.classList.add("active"));
-  const duration=pluton?5600:4200;
-  setTimeout(()=>overlay.classList.add("revealed"),pluton?850:100);
-  setTimeout(()=>{
+  requestAnimationFrame(()=>{if(runId===chanceRevealRunId)overlay.classList.add("active");});
+  const revealDelay=pluton?1050:180;
+  const duration=pluton?5900:4400;
+  chanceRevealTimers.push(setTimeout(()=>{
+    if(runId!==chanceRevealRunId)return;
+    overlay.classList.add("revealed");
+  },revealDelay));
+  chanceRevealTimers.push(setTimeout(()=>{
+    if(runId!==chanceRevealRunId)return;
     overlay.classList.remove("active","revealed");
     overlay.hidden=true;
     chanceRevealPlaying=false;
+    chanceRevealTimers=[];
     playChanceRevealQueue();
-  },duration);
+  },duration));
 }
 function renderChanceDraw(){
   const panel=$("chanceDrawPanel");
