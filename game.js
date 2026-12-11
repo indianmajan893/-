@@ -958,14 +958,15 @@ function renderChanceDraw(){
   const revealed=isRevealed(),own=chanceDraws.find(d=>d.player_id===me()?.id);
   const useLocked=chanceUseLockedRounds.has(String(currentRoom.id)+":"+String(currentRoom.half_no)+":"+String(currentRoom.round_no))||chanceUseTransitionPending;
   const maxHands=players.length===3?3:4;
+  const finalHandWithoutGuaranteedRepeat=Number(currentRoom.hand_no)>=maxHands&&(currentRoom.game_mode==="tonpu"||currentRoom.wind==="南");
   const result=latestResult,winner=players.find(p=>p.id===result?.winner_player_id);
   const willRepeat=result?.result_type==="ng"||
     (result?.result_type==="normal"&&Number(winner?.seat)===Number(currentRoom.dealer_seat))||
     (result?.result_type==="draw"&&result?.dealer_tenpai===true);
   const hasNextHand=willRepeat||Number(currentRoom.hand_no)<maxHands||(currentRoom.wind==="東"&&currentRoom.game_mode==="hanchan");
   $("drawChanceButton").hidden=revealed;
-  $("drawChanceButton").disabled=busy||!isDealt()||!!own||!chanceRealtimeReady;
-  $("drawChanceButton").textContent=own?"このゲームのカードは引きました":!isDealt()?"対局開始後に引けます":chanceRealtimeReady?"チャンスカードを引く":"同期接続中…";
+  $("drawChanceButton").disabled=busy||!isDealt()||!!own||!chanceRealtimeReady||finalHandWithoutGuaranteedRepeat;
+  $("drawChanceButton").textContent=finalHandWithoutGuaranteedRepeat?"最終局では引けません":own?"このゲームのカードは引きました":!isDealt()?"対局開始後に引けます":chanceRealtimeReady?"チャンスカードを引く":"同期接続中…";
   $("chanceDrawHint").textContent=!isDealt()?"チャンスカード機能はONです。対局開始後に各プレイヤー1回だけ引けます。":!revealed?(own?"このゲームでは既にカードを引いています。次局開始時に自動で使用されます。":chanceRealtimeReady?"引いたカードは次局開始時に自動で使用されます。使用時期の指定・取り消しはできません。":"全員への演出同期接続を確認しています。"):useLocked?"次局への進行が始まっています。カードは次局開始時に自動で使用されます。":hasNextHand?"引いたカードは次局開始時に自動で使用されます。使用時期の指定・取り消しはできません。":"最終局ではチャンスカードを引けません。";
   $("chanceDrawResults").innerHTML=chanceDraws.length?chanceDraws.map(d=>{
     const used=chanceUsedPlayerIds.has(d.player_id);
