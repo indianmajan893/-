@@ -102,7 +102,7 @@ test("chance-card and game lifecycle sounds use the rebuilt arcade sound engine"
     assert.ok(game.includes("function " + name + "("), "missing function " + name);
   }
   for (const name of ["playChanceAnticipationSound","playPlutonSound","playChanceActivationSound","playChanceOutcomeSound","playGameLifecycleSound"]) {
-    assert.match(game, new RegExp("function " + name + "\\\\("));
+    assert.ok(game.includes("function " + name + "("), "missing function " + name);
   }
   for (const name of ["超大当たり","大当たり","ハズレ","大外れ"]) {
     assert.ok(game.includes('cardName==="' + name + '"'));
