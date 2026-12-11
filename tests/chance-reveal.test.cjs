@@ -178,7 +178,7 @@ test("each jackpot and miss outcome has its own pachinko-style sound sequence", 
     const nodes=[];
     const node=()=>({
       gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},
-      frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},
+      frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},detune:{setValueAtTime(){}},
       connect(){},start(){},stop(){},type:""
     });
     const context={currentTime:1,state:"running",destination:{},
