@@ -89,7 +89,8 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload)){
   shownChanceActivationKeys.add(key);
   if(chanceUseRevealTimer)clearTimeout(chanceUseRevealTimer);
   const names=cards.map(c=>`<div class="chance-use-card"><span class="chance-use-card-icon">${esc(c.emoji||"🃏")}</span><div><strong>${esc(c.player_name||"プレイヤー")} が使用！</strong><b>${esc(c.card_name||"チャンスカード")}</b><small>${esc(c.effect_text||"")}</small></div></div>`).join("");
-  overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">この局から効果スタート！</p><div class="chance-use-list">${names}</div><p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
+  const nextLabel=payload?.to_wind&&payload?.to_hand_no?esc(payload.to_wind+payload.to_hand_no+"局"):"次局";
+  overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">${nextLabel}から効果スタート！</p><div class="chance-use-list">${names}</div><p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
   overlay.hidden=false;requestAnimationFrame(()=>overlay.classList.add("active"));
   playChanceActivationSound();
   chanceUseRevealTimer=setTimeout(()=>{overlay.classList.remove("active");overlay.hidden=true;},6500);
@@ -489,7 +490,7 @@ function renderChanceDraw(){
   $("chanceDrawHint").textContent=!revealed?(own?"このゲームでは既にカードを引いています。":chanceRealtimeReady?"各プレイヤーはこのゲームで1回だけ引けます。":"全員への演出同期接続を確認しています。"):hasNextHand?"次局で使用するカードを選択できます。使用予約はホストが次局へ進めた時点で全員に発表されます。":"このゲームの最終局です。次局がないため、カード使用予約はできません。";
   $("chanceDrawResults").innerHTML=chanceDraws.length?chanceDraws.map(d=>{
     const selected=!!chanceUseSelections[d.player_id],used=chanceUsedPlayerIds.has(d.player_id),isOwn=d.player_id===me()?.id;
-    const status=used?'<em class="chance-use-status selected">このゲームで使用済み</em>':selected?'<em class="chance-use-status selected">次局で使用予約中</em>':revealed&&isOwn?'<em class="chance-use-status">未使用</em>':'';
+    const status=used?'<em class="chance-use-status selected">このゲームで使用済み</em>':selected?'<em class="chance-use-status selected">次局で使用予約中</em>':revealed?'<em class="chance-use-status">未使用</em>':'';
     const action=revealed&&isOwn&&hasNextHand&&!used?'<button type="button" class="chance-use-toggle '+(selected?'is-selected':'')+'" data-chance-use="'+(selected?'off':'on')+'" '+(busy||!chanceRealtimeReady?'disabled':'')+'>'+(selected?'使用予約を取り消す':'このカードを次局で使用')+'</button>':'';
     return `<div class="chance-draw-result"><strong>${esc(d.player_name||"プレイヤー")}</strong><span>${esc(d.card_name||"")}</span><small>${esc(d.effect_text||"")}</small>${status}${action}</div>`;
   }).join(""):"<p class=\"help-text\">まだ誰も引いていません。</p>";
