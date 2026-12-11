@@ -88,3 +88,30 @@ test("iOS resume hangs are bounded and retried from a fresh user gesture", () =>
   assert.match(game, /Date\.now\(\)-chanceAudioResumeStartedAt>1200/);
   assert.match(game, /chanceAudioStateListener=null/);
 });
+
+
+test("room dissolve and leave controls are wired to their handlers", () => {
+  assert.match(game, /\$\("dissolveButton"\)\.addEventListener\("click",dissolveRoom\)/);
+  assert.match(game, /\$\("leaveButton"\)\.addEventListener\("click",leaveRoom\)/);
+  assert.match(game, /rpcWithAuth\("dissolve_game_room",\{p_code:code\}\)/);
+  assert.match(game, /if\(v_host_id is distinct from auth\.uid\(\)\) then/);
+});
+
+test("chance-card and game lifecycle sounds use the rebuilt arcade sound engine", () => {
+  for (const name of ["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady"]) {
+    assert.match(game, new RegExp("function " + name + "\\\\("));
+  }
+  for (const name of ["playChanceAnticipationSound","playPlutonSound","playChanceActivationSound","playChanceOutcomeSound","playGameLifecycleSound"]) {
+    assert.match(game, new RegExp("function " + name + "\\\\("));
+  }
+  for (const name of ["超大当たり","大当たり","ハズレ","大外れ"]) {
+    assert.ok(game.includes('cardName==="' + name + '"'));
+  }
+  assert.match(game, /tier==="大当たり枠"/);
+  assert.match(game, /eventType==="game_started"/);
+});
+
+test("the chance-card panel does not advertise sound-effect features", () => {
+  assert.doesNotMatch(html, /効果音付き/);
+  assert.doesNotMatch(html, /音声を有効にするため/);
+});
