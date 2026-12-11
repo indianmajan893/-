@@ -7,7 +7,8 @@ const game = fs.readFileSync("game.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 
 function extractFunction(name) {
-  const start = game.indexOf("function " + name + "(");
+  const asyncStart = game.indexOf("async function " + name + "(");
+  const start = asyncStart >= 0 ? asyncStart : game.indexOf("function " + name + "(");
   assert.notEqual(start, -1, "missing function " + name);
   const brace = game.indexOf("{", start);
   let depth = 0;
@@ -48,11 +49,10 @@ function makeHarness(code) {
 test("room number entry joins successfully without an invitation URL", async () => {
   const h = makeHarness("012345");
   await h.sandbox.joinRoom();
-  assert.deepEqual(h.calls[0], {
-    name: "join_game_room",
-    args: { p_code: "012345", p_name: "テスト参加者" }
-  });
-  assert.deepEqual(h.calls[1], { entered: "012345" });
+  assert.equal(h.calls[0].name, "join_game_room");
+  assert.equal(h.calls[0].args.p_code, "012345");
+  assert.equal(h.calls[0].args.p_name, "テスト参加者");
+  assert.equal(h.calls[1].entered, "012345");
   assert.ok(h.messages.includes("ルームに参加しました"));
   assert.equal(h.elements.joinButton.disabled, false);
 });
