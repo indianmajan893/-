@@ -1,5 +1,12 @@
 const WIND_VALUE = { east: 1, south: 2, west: 3, north: 4 };
 
+// 理牌順：萬子→筒子→索子→字牌。赤五は通常の五の直後。
+export function sortTilesForDisplay(tiles) {
+  return [...tiles].sort((a, b) =>
+    tileIndex(a) - tileIndex(b) || Number(a[0] === "0") - Number(b[0] === "0")
+  );
+}
+
 export function tileIndex(code) {
   const rank = Number(code[0]);
   const suit = code[1];
