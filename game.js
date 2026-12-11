@@ -514,6 +514,8 @@ function closeChanceChannel(){
   chanceRevealQueue=[];chanceRevealPlaying=false;
   clearChanceRevealTimers();
   if(chanceUseRevealTimer){clearTimeout(chanceUseRevealTimer);chanceUseRevealTimer=null;}
+  if(chanceUseRevealStartTimer){clearTimeout(chanceUseRevealStartTimer);chanceUseRevealStartTimer=null;}
+  if(gameLifecycleStartTimer){clearTimeout(gameLifecycleStartTimer);gameLifecycleStartTimer=null;}
   if(gameLifecycleTimer){clearTimeout(gameLifecycleTimer);gameLifecycleTimer=null;}
   if(gameLifecycleStartTimer){clearTimeout(gameLifecycleStartTimer);gameLifecycleStartTimer=null;}
   if(chanceUseRevealStartTimer){clearTimeout(chanceUseRevealStartTimer);chanceUseRevealStartTimer=null;}
@@ -576,9 +578,14 @@ function playChanceRevealQueue(){
       <p class="chance-reveal-effect">${esc(draw.effect_text||"")}</p>
     </div>`;
   overlay.hidden=false;
-  requestAnimationFrame(()=>{if(runId===chanceRevealRunId)overlay.classList.add("active");});
-  const revealDelay=pluton?1050:180;
-  const duration=pluton?5900:4400;
+  const startDelay=sharedEventStartDelay(draw.created_at);
+  chanceRevealTimers.push(setTimeout(()=>{
+    if(runId!==chanceRevealRunId)return;
+    requestAnimationFrame(()=>overlay.classList.add("active"));
+    if(pluton)playPlutonSound();
+  },startDelay));
+  const revealDelay=startDelay+(pluton?1050:180);
+  const duration=startDelay+(pluton?5900:4400);
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
     overlay.classList.add("revealed");
