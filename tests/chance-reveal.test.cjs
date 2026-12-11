@@ -396,3 +396,16 @@ test("all full-screen announcements are dismissible and cancel their timers",()=
   assert.ok(game.includes("chanceRevealTimers.forEach(timer=>clearTimeout(timer))"));
   assert.ok(game.includes("pointer-events:auto"));
 });
+
+
+test("all fourteen chance cards render their dedicated original artwork", () => {
+  const art = fs.readFileSync("assets/chance-art.svg", "utf8");
+  assert.equal((art.match(/<symbol id="art-/g) || []).length, 14);
+  for (let i = 1; i <= 14; i++) {
+    assert.ok(art.includes('id="art-' + String(i).padStart(2, "0") + '"'));
+  }
+  assert.ok(game.includes('function chanceCardArtMarkup(cardName)'));
+  assert.ok(game.includes('${chanceCardArtMarkup(name)}'));
+  assert.ok(game.includes('${chanceCardArtMarkup(name)}<strong class="chance-card-name"'));
+  assert.ok(game.includes('assets/chance-art.svg#${symbol}'));
+});
