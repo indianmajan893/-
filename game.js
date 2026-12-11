@@ -160,6 +160,7 @@ function showGameLifecycleReveal(row){
   const overlay=$("gameLifecycleReveal");if(!overlay)return;
   shownGameLifecycleEventIds.add(row.id);
   if(gameLifecycleTimer)clearTimeout(gameLifecycleTimer);
+  if(gameLifecycleStartTimer)clearTimeout(gameLifecycleStartTimer);
   const payload=row.payload||{},started=row.event_type==="game_started";
   const round=payload.wind&&payload.hand_no?payload.wind+payload.hand_no+"局":payload.final_round_label||"全局";
   const people=Array.isArray(payload.players)?payload.players.map(p=>esc(p.display_name||p.name||"プレイヤー")).join(" ・ "):"全員集合！";
@@ -187,6 +188,7 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=
   if(!overlay||shownChanceActivationKeys.has(key))return;
   shownChanceActivationKeys.add(key);
   if(chanceUseRevealTimer)clearTimeout(chanceUseRevealTimer);
+  if(chanceUseRevealStartTimer)clearTimeout(chanceUseRevealStartTimer);
   const names=cards.map(c=>`<div class="chance-use-card"><span class="chance-use-card-icon">${esc(c.emoji||"🃏")}</span><div><strong>${esc(c.player_name||"プレイヤー")} が使用！</strong><b>${esc(c.card_name||"チャンスカード")}</b><small>${esc(c.effect_text||"")}</small></div></div>`).join("");
   const nextLabel=payload?.to_wind&&payload?.to_hand_no?esc(payload.to_wind+payload.to_hand_no+"局"):"次局";
   overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">${nextLabel}から効果スタート！</p><div class="chance-use-list">${names}</div><p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
