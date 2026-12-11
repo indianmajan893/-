@@ -380,7 +380,7 @@ test("iOS-style first gesture starts a silent source synchronously and resumes a
   assert.equal(sandbox.unlockChanceAudio(),true);
   assert.equal(started,1,"source node must start synchronously inside the gesture");
   assert.equal(resumed,1,"resume must be requested from the gesture");
-  await Promise.resolve();
+  await new Promise(resolve=>setImmediate(resolve));
   assert.equal(sandbox.chanceAudioUnlocked,true);
 });
 
@@ -397,6 +397,6 @@ test("sound cues queue and play after Safari resumes a suspended AudioContext", 
     extractFunction("playWhenChanceAudioReady")
   ].join("\n"),sandbox);
   assert.equal(sandbox.playWhenChanceAudioReady(()=>played.push("cue")),false);
-  await Promise.resolve();
+  await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(played,["cue"]);
 });
