@@ -411,7 +411,7 @@ async function initialize(){
     initializeHomeChanceSettings();
     initialiseHomeNgSettings();
     initialiseRuleChoice();
-    const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode)showResumeOption(savedCode);
+    const inviteCode=readInviteRoomCode(window.location.search);if(inviteCode){$("joinCode").value=inviteCode;notify("招待リンクからルーム番号を読み込みました。名前を入力して参加してください");}const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode)showResumeOption(savedCode);
   }catch(e){console.error(e);$("connectionStatus").textContent="接続エラー";message("ログインエラー："+e.message);}
 }
 function showResumeOption(code){
@@ -905,7 +905,10 @@ function render(){
   else if(isRevealed())message("結果確認中。全員で確認後、ホストが次局へ進めます。");
   else message("対局中です。ご自身のNGカードは表示されません。");
 }
+function readInviteRoomCode(search){const code=new URLSearchParams(search||"").get("room");return /^\d{6}$/.test(code||"")?code:"";}
+function roomInviteUrl(locationLike,code){const url=new URL(locationLike.href);url.searchParams.set("room",String(code));return url.toString();}
 async function copyCode(){try{await navigator.clipboard.writeText(currentCode);notify("ルーム番号をコピーしました");}catch{notify("ルーム番号："+currentCode);}}
+async function copyInviteLink(){if(!currentCode)return;const inviteUrl=roomInviteUrl(window.location,currentCode);try{await navigator.clipboard.writeText(inviteUrl);notify("招待リンクをコピーしました。別端末・別回線の相手に送ってください");}catch{notify("招待リンク："+inviteUrl);}}
 async function dissolveRoom(){
   if(busy||!currentCode||!isHost())return;
   if(!confirm("このルームを解散しますか？\\n参加者全員がルームから退出し、前回のルームへの再接続情報も無効になります。\\nこの操作は取り消せません。"))return;
@@ -939,6 +942,7 @@ $("resumeButton").addEventListener("click",resumeRoom);
 $("createButton").addEventListener("click",createRoom);
 $("joinButton").addEventListener("click",joinRoom);
 $("copyButton").addEventListener("click",copyCode);
+$("copyInviteButton").addEventListener("click",copyInviteLink);
 $("saveSettingsButton").addEventListener("click",saveCardSettings);
 $("saveChanceButton").addEventListener("click",saveChanceSettings);
 $("chanceEnabled").addEventListener("change",()=>{chanceEnabledValue=$("chanceEnabled").checked;chanceDirty=true;updateChanceCount();});
