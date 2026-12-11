@@ -31,6 +31,8 @@ function extractFunction(name) {
       'function esc(v){return String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;", "\\x27":"&#39;"}[c]))}',
       extractFunction("chanceCardDisplayName"),
       'const CHANCE_POINT_EFFECTS={"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}};',
+      'const CHANCE_WIN_MULTIPLIERS={"追い風":1.5,"倍プッシュ":2};',
+      'const CHANCE_GLOBAL_WIN_MULTIPLIERS={"全員祝福":1.5,"大荒れ":1.5};',
       extractFunction("calculateChanceUseImpact"),
       extractFunction("chanceUseImpactMarkup"),
       extractFunction("clearChanceRevealTimers"),
