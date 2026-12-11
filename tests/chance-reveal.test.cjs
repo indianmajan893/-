@@ -79,7 +79,7 @@ test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", (
   const nodes = [];
   const gain = () => ({ gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},start(){},stop(){},type:"" });
   const context = {
-    currentTime: 1, sampleRate: 8000, destination:{},
+    currentTime: 1, sampleRate: 8000, state:"running", destination:{},
     createGain(){const n=gain();nodes.push("gain");return n;},
     createOscillator(){const n=gain();nodes.push("oscillator");return n;},
     createBuffer(channels,length){return {getChannelData(){return new Float32Array(length)}};},
