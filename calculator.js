@@ -31,7 +31,7 @@ const tileFace = code => {
  const honorId=({1:"east",2:"south",3:"west",4:"north",5:"white",6:"green",7:"red"})[rank];
  const tileId=s==="z"?honorId:code;
  if(!group||!tileId)return '<span class="tile-art tile-art-fallback">?</span>';
- return `<svg class="tile-art" viewBox="0 0 33 47" role="img" aria-label="${code}"><use href="./assets/tiles/${group}.svg?v=20261212-hq-vector-tiles#tile-${tileId}"></use></svg>`;
+ return `<svg class="tile-art" viewBox="0 0 33 47" role="img" aria-label="${code}"><use href="./assets/tiles/${group}.svg?v=20261212-restore-previous-tile-art#tile-${tileId}"></use></svg>`;
 };
 const tileName = code => {
  const rank=Number(code[0]),s=code[1];
