@@ -27,6 +27,8 @@ const CHANCE_CARDS = [
   ["大外れ","引いた本人−8,000点／他プレイヤーも各−4,000点！","ハズレ枠","💀","本人−8,000／他−4,000"]
 ];
 const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
+const CHANCE_CARD_DISPLAY_NAMES={"超大当たり":"独り勝ち","大当たり":"全員福招き","ハズレ":"貧乏くじ","大外れ":"共倒れ"};
+function chanceCardDisplayName(cardName){return CHANCE_CARD_DISPLAY_NAMES[cardName]||cardName;}
 const GLOBAL_CHANCE_CARDS=new Set(["全員祝福","大荒れ","超大当たり","大当たり","ハズレ","大外れ"]);
 function countEligibleChanceCards(settings,globalEnabled){
   return CHANCE_CARDS.filter(([name])=>settings[name]===true&&(globalEnabled||!GLOBAL_CHANCE_CARDS.has(name))).length;
@@ -190,7 +192,7 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=
   shownChanceActivationKeys.add(key);
   if(chanceUseRevealTimer)clearTimeout(chanceUseRevealTimer);
   if(chanceUseRevealStartTimer)clearTimeout(chanceUseRevealStartTimer);
-  const names=cards.map(c=>`<div class="chance-use-card"><span class="chance-use-card-icon">${esc(c.emoji||"🃏")}</span><div><strong>${esc(c.player_name||"プレイヤー")} が使用！</strong><b>${esc(c.card_name||"チャンスカード")}</b><small>${esc(c.effect_text||"")}</small></div></div>`).join("");
+  const names=cards.map(c=>`<div class="chance-use-card"><span class="chance-use-card-icon">${esc(c.emoji||"🃏")}</span><div><strong>${esc(c.player_name||"プレイヤー")} が使用！</strong><b>${esc(chanceCardDisplayName(c.card_name||"チャンスカード"))}</b><small>${esc(c.effect_text||"")}</small></div></div>`).join("");
   const nextLabel=payload?.to_wind&&payload?.to_hand_no?esc(payload.to_wind+payload.to_hand_no+"局"):"次局";
   overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">${nextLabel}から効果スタート！</p><div class="chance-use-list">${names}</div><p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
   overlay.hidden=false;
@@ -211,7 +213,7 @@ let chanceProbabilitiesValue={大当たり:10,中当たり:40,小当たり:40,�
 const CHANCE_MODES={heaven:{大当たり:25,中当たり:35,小当たり:30,ハズレ:10},normal:{大当たり:10,中当たり:40,小当たり:40,ハズレ:10},hell:{大当たり:5,中当たり:25,小当たり:40,ハズレ:30}};
 function probabilityMode(p){for(const [name,values] of Object.entries(CHANCE_MODES)){if(["大当たり","中当たり","小当たり","ハズレ"].every(k=>Number(p?.[k])===values[k]))return name;}return "custom";}
 function setProbabilityInputs(prefix,p){const ids=["Big","Medium","Small","Lose"],keys=["大当たり","中当たり","小当たり","ハズレ"];ids.forEach((suffix,i)=>{const el=$(prefix+suffix);if(el)el.value=p[keys[i]];});}
-function chanceCardMarkup(card,checkboxName,checked,disabled=false){const [name,desc,rarity,icon,effect]=card;return `<label class="chance-option chance-card-option"><input type="checkbox" data-${checkboxName}="${esc(name)}" ${checked?"checked":""} ${disabled?"disabled":""}><span class="chance-card-visual"><span class="chance-card-rarity">${esc(rarity)}</span><span class="chance-card-icon">${icon}</span><strong class="chance-card-name">${esc(name)}</strong><b class="chance-card-effect">${esc(effect)}</b><small>${esc(desc)}</small></span></label>`;}
+function chanceCardMarkup(card,checkboxName,checked,disabled=false){const [name,desc,rarity,icon,effect]=card;return `<label class="chance-option chance-card-option"><input type="checkbox" data-${checkboxName}="${esc(name)}" ${checked?"checked":""} ${disabled?"disabled":""}><span class="chance-card-visual"><span class="chance-card-rarity">${esc(rarity)}</span><span class="chance-card-icon">${icon}</span><strong class="chance-card-name">${esc(chanceCardDisplayName(name))}</strong><b class="chance-card-effect">${esc(effect)}</b><small>${esc(desc)}</small></span></label>`;}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function notify(v){const e=$("toast");e.textContent=v;e.hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>e.hidden=true,2800);}
 function message(v){$("status").textContent=v;}
@@ -577,7 +579,7 @@ function playChanceRevealQueue(){
       <div class="chance-aura">${angel?"✧　🪽　✧":"🔥　👿　🔥"}</div>
       <p class="chance-reveal-player">${esc(draw.player_name||"プレイヤー")} が引いた！</p>
       <div class="chance-reveal-icon">${esc(draw.emoji|| (angel?"👼":"😈"))}</div>
-      <h2>${esc(draw.card_name)}</h2>
+      <h2>${esc(chanceCardDisplayName(draw.card_name))}</h2>
       <p class="chance-reveal-effect">${esc(draw.effect_text||"")}</p>
     </div>`;
   overlay.hidden=false;
@@ -624,7 +626,7 @@ function renderChanceDraw(){
     const selected=!!chanceUseSelections[d.player_id],used=chanceUsedPlayerIds.has(d.player_id),isOwn=d.player_id===me()?.id;
     const status=used?'<em class="chance-use-status selected">このゲームで使用済み</em>':selected?'<em class="chance-use-status selected">次局で使用予約中</em>':revealed?'<em class="chance-use-status">未使用</em>':'';
     const action=revealed&&isOwn&&hasNextHand&&!used?'<button type="button" class="chance-use-toggle '+(selected?'is-selected':'')+'" data-chance-use="'+(selected?'off':'on')+'" '+(busy||!chanceRealtimeReady?'disabled':'')+'>'+(selected?'使用予約を取り消す':'このカードを次局で使用')+'</button>':'';
-    return `<div class="chance-draw-result"><strong>${esc(d.player_name||"プレイヤー")}</strong><span>${esc(d.card_name||"")}</span><small>${esc(d.effect_text||"")}</small>${status}${action}</div>`;
+    return `<div class="chance-draw-result"><strong>${esc(d.player_name||"プレイヤー")}</strong><span>${esc(chanceCardDisplayName(d.card_name||""))}</span><small>${esc(d.effect_text||"")}</small>${status}${action}</div>`;
   }).join(""):"<p class=\"help-text\">まだ誰も引いていません。</p>";
   $("chanceDrawResults").querySelectorAll("[data-chance-use]").forEach(button=>button.addEventListener("click",()=>setChanceCardUse(button.dataset.chanceUse==="on")));
 }
