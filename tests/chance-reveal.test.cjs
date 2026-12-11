@@ -72,6 +72,33 @@ function finishCurrent(h) {
   finish.callback();
 }
 
+
+test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", () => {
+  const nodes = [];
+  const gain = () => ({ gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},start(){},stop(){},type:"" });
+  const context = {
+    currentTime: 1, sampleRate: 8000, destination:{},
+    createGain(){const n=gain();nodes.push("gain");return n;},
+    createOscillator(){const n=gain();nodes.push("oscillator");return n;},
+    createBuffer(channels,length){return {getChannelData(){return new Float32Array(length)}};},
+    createBufferSource(){const n=gain();nodes.push("bufferSource");return n;},
+    createBiquadFilter(){const n=gain();nodes.push("filter");return n;}
+  };
+  const sandbox={chanceAudioContext:context,chanceAudioUnlocked:true,Math};
+  vm.runInNewContext(extractFunction("playPlutonSound"),sandbox);
+  sandbox.playPlutonSound();
+  assert.equal(nodes.filter(n=>n==="oscillator").length,2);
+  assert.equal(nodes.filter(n=>n==="bufferSource").length,1);
+  assert.equal(nodes.filter(n=>n==="filter").length,1);
+  assert.ok(nodes.filter(n=>n==="gain").length>=3);
+});
+
+test("audio unlock is wired to the first user gesture", () => {
+  assert.match(game,/document\\.addEventListener\\(["']pointerdown["'],\\s*unlockChanceAudio/);
+  assert.match(game,/document\\.addEventListener\\(["']keydown["'],\\s*unlockChanceAudio/);
+  assert.match(game,/function playPlutonSound\\(\\)/);
+});
+
 test("all four rare cards select the correct angel/devil and pluton states", () => {
   const cases = [
     ["超大当たり", "heaven", "pluton", "👼", 1050, 5900],
