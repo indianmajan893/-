@@ -2,6 +2,7 @@ const fs=require("node:fs");
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const game=fs.readFileSync("game.js","utf8");
+const g=game;
 const migration=fs.readFileSync("supabase/migrations/20261211100819_lock_chance_card_use_at_round_transition.sql","utf8");
 const hardening=fs.readFileSync("supabase/migrations/20261211101500_prevent_duplicate_round_transition.sql","utf8");
 
@@ -32,6 +33,11 @@ test("UI hides reservation controls and explains the deadline after the lock eve
   assert.match(game,/chance_card_use_locked/);
   assert.match(game,/!used&&!useLocked/);
   assert.match(game,/局が始まると変更・取り消しはできません/);
+});
+
+test("retry after a committed transition skips the advance RPC and retries only the deal",()=>{
+  assert.match(g, /const transitionAlreadyLocked=chanceUseLockedRounds\\.has\\(transitionKey\\);[\\s\\S]*?if\\(!transitionAlreadyLocked\\)\\{const \\{error\\}=await rpcWithAuth\\("advance_game_round"/);
+  assert.match(g, /rpcWithAuth\\("deal_game_cards"/);
 });
 
 test("attempts to change a locked reservation are rejected client-side too",()=>{
