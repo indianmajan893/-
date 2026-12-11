@@ -1025,6 +1025,10 @@ fieldset.home-rule-fields{border:0}
 .chance-impact-row b.positive{color:#8ee6ae}
 .chance-impact-row b.negative{color:#ff9b9b}
 .chance-impact-row b.zero{color:#d6d8e2}
+.chance-impact-player{padding:7px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(0,0,0,.12)}
+.chance-impact-details{display:grid;gap:4px;padding:7px 10px 2px;color:#d7dbea;font-size:12px;line-height:1.55}
+.chance-impact-details p{margin:0}
+.chance-impact-details strong{color:#f5d78e;font-variant-numeric:tabular-nums}
 .chance-impact-note{margin-top:12px;padding:10px;border-radius:10px;background:rgba(245,211,135,.08);color:#f3d895;font-size:13px}
 .chance-impact-note p{margin:5px 0;color:#e1e3ec}
 .chance-impact-note small{color:#c3c7d5}
