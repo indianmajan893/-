@@ -11,25 +11,21 @@ const assert = require("node:assert/strict");
 
   // Force the primary CDN to fail and verify that the fallback still boots the app.
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route => route.abort());
+  const supabaseStub = [
+    "window.supabase = {",
+    "  createClient: () => ({",
+    "    auth: {",
+    "      getSession: async () => ({ data: { session: { access_token: 'browser-smoke-token', user: { id: 'browser-smoke-user' } } }, error: null }),",
+    "      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })",
+    "    },",
+    "    from: () => ({ select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: null, error: null }) })",
+    "  })",
+    "};"
+  ].join("\n");
   await page.route("https://unpkg.com/@supabase/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
-    body: \`window.supabase = {
-      createClient: () => ({
-        auth: {
-          getSession: async () => ({
-            data: { session: { access_token: "browser-smoke-token", user: { id: "browser-smoke-user" } } },
-            error: null
-          }),
-          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
-        },
-        from: () => ({
-          select() { return this; },
-          eq() { return this; },
-          maybeSingle: async () => ({ data: null, error: null })
-        })
-      })
-    };\`
+    body: supabaseStub
   }));
 
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
