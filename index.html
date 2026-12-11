@@ -9,9 +9,41 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261211-ios-audio-recovery-v6">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./game.js?v=20261211-ios-audio-recovery-v6" defer></script>
+  <link rel="stylesheet" href="./style.css?v=20261211-room-connection-fix-v1">
+  <script>
+    (function(){
+      const status=()=>document.getElementById("connectionStatus");
+      const retry=()=>document.getElementById("retryConnectionButton");
+      const setFailure=(label)=>{
+        if(status())status().textContent=label;
+        if(retry())retry().hidden=false;
+      };
+      const loadGame=()=>{
+        const script=document.createElement("script");
+        script.src="./game.js?v=20261211-room-connection-fix-v1";
+        script.onload=()=>{};
+        script.onerror=()=>setFailure("アプリ本体の読込失敗");
+        document.body.appendChild(script);
+      };
+      const sources=[
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+        "https://unpkg.com/@supabase/supabase-js@2"
+      ];
+      const loadSupabase=index=>{
+        if(window.supabase&&typeof window.supabase.createClient==="function"){loadGame();return;}
+        if(index>=sources.length){setFailure("通信ライブラリの読込失敗");return;}
+        const script=document.createElement("script");
+        script.src=sources[index];
+        script.onload=()=>{
+          if(window.supabase&&typeof window.supabase.createClient==="function")loadGame();
+          else loadSupabase(index+1);
+        };
+        script.onerror=()=>loadSupabase(index+1);
+        document.head.appendChild(script);
+      };
+      loadSupabase(0);
+    })();
+  </script>
 </head>
 <body>
   <header class="app-header">
@@ -20,7 +52,7 @@
         <span class="eyebrow">MAHJONG TABLE SUPPORT</span>
         <h1><a id="homeLink" class="home-title" href="./" aria-label="トップページに戻る">🀄 インディアン麻雀</a></h1>
       </div>
-      <div class="header-tools"><a class="small-button calculator-link" href="./calculator.html">点数計算</a><span id="connectionStatus" class="connection-status" role="status">接続準備中…</span></div>
+      <div class="header-tools"><a class="small-button calculator-link" href="./calculator.html">点数計算</a><span id="connectionStatus" class="connection-status" role="status">接続準備中…</span><button id="retryConnectionButton" class="small-button" type="button" hidden onclick="location.reload()">再接続</button></div>
     </div>
   </header>
 
