@@ -55,6 +55,21 @@ const assert = require("node:assert/strict");
   const orderedCodes = await page.locator("#handTiles svg").evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label")));
   assert.deepEqual(orderedCodes, ["1m","1p","2p","5p","9p","3s","8s","7z"],
     "hand must auto-sort by manzu, pinzu, souzu, honors and rank as tiles are selected");
+
+  await page.locator("#clearHand").click();
+  await page.locator("#seat").selectOption("south");
+  for (const tile of ["1p","2p","3p","4p","5p","6p","7p","8p","9p","9s","9s","9s","5z"]) {
+    await page.locator('[data-tile="' + tile + '"]').click();
+  }
+  await page.locator("#targetWin").click();
+  await page.locator('[data-tile="5z"]').click();
+  await page.locator("#calculate").click();
+  const sanmaResult = await page.locator("#calcResult").innerText();
+  assert.match(sanmaResult, /門前清自摸和/, "sanma tsumo must calculate a valid yaku");
+  assert.match(sanmaResult, /1翻 30符/, "sanma child tsumo example should be 1 han 30 fu");
+  assert.match(sanmaResult, /1,000/, "sanma no-tsumo-loss child payment should total 1,000 points");
+  assert.match(sanmaResult, /東家の支払い[\\s\\S]*600点/, "sanma dealer share should be 600 points");
+  assert.match(sanmaResult, /西家の支払い[\\s\\S]*400点/, "sanma remaining-child share should be 400 points");
   assert.equal(pageErrors.length, 0, "browser must not emit uncaught page errors: " + pageErrors.join(" | "));
   await browser.close();
   console.log("Calculator browser smoke passed: four-player tsumo/tenpai, immediate tile sorting, and sanma tile/chi restrictions.");
