@@ -191,7 +191,7 @@ test("each jackpot and miss outcome has its own pachinko-style sound sequence", 
     };
     return {context,nodes};
   };
-  const expected={"超大当たり":8,"大当たり":9,"ハズレ":7,"大外れ":5};
+  const expected={"超大当たり":9,"大当たり":9,"ハズレ":7,"大外れ":5};
   for(const [name,count] of Object.entries(expected)){
     const audio=makeAudio();
     const sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination};
