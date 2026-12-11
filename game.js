@@ -425,6 +425,30 @@ const CHANCE_MODES={
 };
 const CHANCE_PROBABILITY_KEYS=["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"];
 function probabilityMode(p){for(const [name,values] of Object.entries(CHANCE_MODES)){if(CHANCE_PROBABILITY_KEYS.every(k=>Number(p?.[k])===values[k]))return name;}return "custom";}
+function rebalanceChanceProbabilities(previous,editedKey,rawValue){
+  if(rawValue===""||rawValue===null||rawValue===undefined)return null;
+  const selected=Number(rawValue);
+  if(!Number.isInteger(selected)||selected<0||selected>100)return null;
+  const restKeys=CHANCE_PROBABILITY_KEYS.filter(k=>k!==editedKey);
+  const oldWeights=restKeys.map(k=>Math.max(0,Number(previous[k])||0));
+  const oldTotal=oldWeights.reduce((a,b)=>a+b,0);
+  const remaining=100-selected;
+  const exact=oldWeights.map(w=>oldTotal>0?remaining*w/oldTotal:remaining/restKeys.length);
+  const allocated=exact.map(Math.floor);
+  let left=remaining-allocated.reduce((a,b)=>a+b,0);
+  const order=exact.map((v,i)=>({i,fraction:v-allocated[i]})).sort((a,b)=>b.fraction-a.fraction||a.i-b.i);
+  for(let i=0;i<left;i++)allocated[order[i].i]++;
+  const next={[editedKey]:selected};
+  restKeys.forEach((k,i)=>next[k]=allocated[i]);
+  return next;
+}
+function applyChanceProbabilityInput(prefix,index,previous){
+  const key=CHANCE_PROBABILITY_KEYS[index],input=$(prefix+["Super","Big","Medium","Small","Lose","Bust"][index]);
+  const next=rebalanceChanceProbabilities(previous,key,input?.value);
+  if(!next)return null;
+  setProbabilityInputs(prefix,next);
+  return next;
+}
 function setProbabilityInputs(prefix,p){const ids=["Super","Big","Medium","Small","Lose","Bust"];CHANCE_PROBABILITY_KEYS.forEach((key,i)=>{const el=$(prefix+ids[i]);if(el)el.value=Number(p?.[key]??CHANCE_MODES.normal[key]);});}
 function chanceCardMarkup(card,checkboxName,checked,disabled=false){const [name,desc,rarity,icon,effect]=card;return `<label class="chance-option chance-card-option"><input type="checkbox" data-${checkboxName}="${esc(name)}" ${checked?"checked":""} ${disabled?"disabled":""}><span class="chance-card-visual"><span class="chance-card-rarity">${esc(rarity)}</span><span class="chance-card-icon">${icon}</span><strong class="chance-card-name">${esc(chanceCardDisplayName(name))}</strong><b class="chance-card-effect">${esc(effect)}</b><small>${esc(desc)}</small></span></label>`;}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -581,8 +605,18 @@ function initializeHomeChanceSettings(){
   $("homeChanceMode").value=config.mode||probabilityMode(config.probabilities);
   setProbabilityInputs("homeProb",config.probabilities);
   $("homeChanceMode").addEventListener("change",()=>{const p=CHANCE_MODES[$("homeChanceMode").value];if(p)setProbabilityInputs("homeProb",p);saveHomeChanceConfig();});
-  $("homeChanceSettings").addEventListener("change",e=>{if(e.target.id.startsWith("homeProb"))$("homeChanceMode").value=probabilityMode(homeChanceConfig().probabilities);saveHomeChanceConfig();});
-  $("homeChanceSettings").addEventListener("input",e=>{if(e.target.id.startsWith("homeProb"))$("homeChanceMode").value=probabilityMode(homeChanceConfig().probabilities);saveHomeChanceConfig();});
+  $("homeChanceSettings").addEventListener("change",e=>{
+    if(e.target.id.startsWith("homeProb")){
+      const index=["homeProbSuper","homeProbBig","homeProbMedium","homeProbSmall","homeProbLose","homeProbBust"].indexOf(e.target.id);
+      if(index>=0){const next=applyChanceProbabilityInput("homeProb",index,homeChanceConfig().probabilities);if(!next)return;}
+      $("homeChanceMode").value=probabilityMode(homeChanceConfig().probabilities);
+    }
+    saveHomeChanceConfig();
+  });
+  $("homeChanceSettings").addEventListener("input",e=>{
+    if(e.target.id.startsWith("homeProb"))return;
+    saveHomeChanceConfig();
+  });
   saveHomeChanceConfig();
 }
 async function initialize(){
@@ -1225,7 +1259,7 @@ $("saveSettingsButton").addEventListener("click",saveCardSettings);
 $("saveChanceButton").addEventListener("click",saveChanceSettings);
 $("chanceEnabled").addEventListener("change",()=>{chanceEnabledValue=$("chanceEnabled").checked;chanceDirty=true;updateChanceCount();});
 $("chanceGlobalEnabled").addEventListener("change",()=>{chanceGlobalEnabledValue=$("chanceGlobalEnabled").checked;chanceDirty=true;updateChanceCount();});
-["probSuper","probBig","probMedium","probSmall","probLose","probBust"].forEach((id,i)=>$(id).addEventListener("input",()=>{chanceProbabilitiesValue[CHANCE_PROBABILITY_KEYS[i]]=Number($(id).value);$("chanceMode").value=probabilityMode(chanceProbabilitiesValue);chanceDirty=true;updateChanceCount();}));
+["probSuper","probBig","probMedium","probSmall","probLose","probBust"].forEach((id,i)=>$(id).addEventListener("change",()=>{const next=applyChanceProbabilityInput("prob",i,chanceProbabilitiesValue);if(!next)return;chanceProbabilitiesValue=next;$("chanceMode").value=probabilityMode(chanceProbabilitiesValue);chanceDirty=true;updateChanceCount();}));
 $("chanceMode").addEventListener("change",()=>{const p=CHANCE_MODES[$("chanceMode").value];if(!p)return;chanceProbabilitiesValue={...p};setProbabilityInputs("prob",p);chanceDirty=true;updateChanceCount();});
 $("dealButton").addEventListener("click",dealCards);
 $("drawChanceButton").addEventListener("click",drawChanceCard);
