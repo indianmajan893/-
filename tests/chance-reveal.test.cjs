@@ -110,12 +110,12 @@ function finishCurrent(h) {
 }
 
 
-test("pluton sound synthesizes a vacuum drop, hard impact, and filtered noise", () => {
+test("pluton sound synthesizes an original pressure-drop, relay impacts, and rising fanfare", () => {
   const audio=makeSoundHarness(),sandbox=audio.sandbox;
   vm.runInNewContext(["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady","playPlutonSound"].map(extractFunction).join("\n"),sandbox);
   sandbox.playPlutonSound();
   assert.ok(audio.nodes.filter(n=>n==="oscillator").length>=7);
-  assert.equal(audio.nodes.filter(n=>n==="bufferSource").length,2);
+  assert.equal(audio.nodes.filter(n=>n==="bufferSource").length,4);
   assert.ok(audio.nodes.filter(n=>n==="filter").length>=7);
 });
 
@@ -134,10 +134,10 @@ test("audio unlock is wired to first iOS gestures and lifecycle recovery", () =>
 
 test("all four rare cards select the correct angel/devil and pluton states", () => {
   const cases = [
-    ["超大当たり", "heaven", "pluton", "👼", 1680, 6500],
+    ["超大当たり", "heaven", "pluton", "👼", 2180, 6900],
     ["大当たり", "heaven", "regular", "👼", 1120, 5700],
     ["ハズレ", "hell", "regular", "😈", 1120, 5700],
-    ["大外れ", "hell", "pluton", "😈", 1680, 6500]
+    ["大外れ", "hell", "pluton", "😈", 2180, 6900]
   ];
   for (const [name, side, mode, icon, revealDelay, duration] of cases) {
     const h = makeHarness();
@@ -149,7 +149,7 @@ test("all four rare cards select the correct angel/devil and pluton states", () 
     assert.ok(h.overlay.innerHTML.includes("プチュン"), name + " has pluton stage element");
     assert.ok(h.overlay.innerHTML.includes("効果テスト"), name + " effect text");
     assert.ok(h.timers.some(t => t.delay === 0), name + " synchronized start timing");
-    assert.ok(h.timers.some(t => t.delay === (mode==="pluton"?620:420)), name + " anticipation timing");
+    assert.ok(h.timers.some(t => t.delay === (mode==="pluton"?560:420)), name + " anticipation timing");
     assert.ok(h.timers.some(t => t.delay === revealDelay), name + " reveal timing");
     assert.ok(h.timers.some(t => t.delay === duration), name + " duration");
     finishCurrent(h);
