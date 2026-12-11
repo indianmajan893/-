@@ -351,11 +351,3 @@
 
 /* 三麻ではチーを選べない。選択可能な牌だけを残してパレットを整列 */
 #meldType option:disabled{color:#888}
-
-
-/* 実物の麻雀牌をイメージした乳白樹脂・自然な厚み */
-.tile-button,.chosen-tile{background:linear-gradient(112deg,#fffefa 0%,#f8f5ed 46%,#e8e2d5 100%);border:1px solid #d2cabb;border-bottom:4px solid #b8ad9b;border-radius:6px;box-shadow:0 4px 6px rgba(0,0,0,.28),inset 1px 1px 2px rgba(255,255,255,.98),inset -1px -1px 2px rgba(128,111,84,.12);}
-.tile-button:before,.chosen-tile:before{content:"";position:absolute;inset:2px 2px auto;height:2px;border-radius:4px;background:rgba(255,255,255,.88);pointer-events:none}
-.tile-button .tile-art,.chosen-tile .tile-art{filter:drop-shadow(0 1px .5px rgba(45,38,29,.16));}
-.tile-button[data-tile^="0"],.red-tile{background:linear-gradient(112deg,#fffaf6 0%,#f8e9e3 48%,#e9c9bd 100%);border-color:#d5a99d;border-bottom-color:#b87e70}
-.tile-button:hover,.chosen-tile:hover{box-shadow:0 6px 9px rgba(0,0,0,.32),inset 1px 1px 2px rgba(255,255,255,.98);}
