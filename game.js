@@ -47,7 +47,7 @@ let chanceUseSelections={},chanceUsedPlayerIds=new Set(),chanceUseLockedRounds=n
 let chanceUseRevealTimer=null;
 let chanceAudioContext=null,chanceAudioUnlocked=false,chanceAudioMasterGain=null;
 let chanceAudioResumePromise=null,chanceAudioResumeStartedAt=0,chanceAudioResumeAttempt=0,chanceAudioPending=[];
-let chanceAudioHiddenClock=null,chanceAudioForegroundCheck=null,chanceAudioStateListener=null;
+let chanceAudioHiddenClock=null,chanceAudioForegroundCheck=null,chanceAudioStateListener=null,chanceAudioAwaitingGesture=false;
 let chanceAudioVolume=0.72,chanceAudioMuted=false;
 try{const saved=JSON.parse(localStorage.getItem("indianMahjongAudioSettings")||"null");if(saved){chanceAudioVolume=Math.max(0,Math.min(1,Number(saved.volume??.72)));chanceAudioMuted=saved.muted===true;}}catch{}
 let shownGameLifecycleEventIds=new Set(),gameLifecycleTimer=null,gameLifecycleStartTimer=null;
@@ -89,7 +89,7 @@ function resumeChanceAudio(){
     const resume=Promise.resolve().then(()=>ctx.resume());
     const timeout=new Promise(resolve=>setTimeout(()=>resolve(false),1400));
     chanceAudioResumePromise=Promise.race([resume.then(()=>ctx.state==="running").catch(()=>false),timeout]).then(running=>{
-      if(running&&ctx===chanceAudioContext){chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();}
+      if(running&&ctx===chanceAudioContext){chanceAudioUnlocked=true;chanceAudioAwaitingGesture=false;chanceAudioMasterGain=null;flushChanceAudioQueue();}
       return running;
     }).finally(()=>{if(attempt===chanceAudioResumeAttempt)chanceAudioResumePromise=null;});
   }catch{chanceAudioResumePromise=Promise.resolve(false);}
@@ -97,8 +97,9 @@ function resumeChanceAudio(){
 }
 function discardChanceAudioContext(){
   const old=chanceAudioContext;
+  if(old)chanceAudioAwaitingGesture=true;
   chanceAudioContext=null;chanceAudioUnlocked=false;chanceAudioMasterGain=null;
-  chanceAudioResumePromise=null;chanceAudioResumeAttempt++;
+  chanceAudioResumePromise=null;chanceAudioResumeAttempt++;chanceAudioStateListener=null;
   if(old&&old.state!=="closed"){try{const closing=old.close?.();if(closing?.catch)closing.catch(()=>{});}catch{}}
 }
 function handleChanceAudioPageHide(){
@@ -107,6 +108,7 @@ function handleChanceAudioPageHide(){
   chanceAudioUnlocked=false;
 }
 function handleChanceAudioPageShow(){
+  if(chanceAudioForegroundCheck&&chanceAudioHiddenClock===null)return;
   const ctx=chanceAudioContext;
   if(!ctx)return;
   if(ctx.state!=="running"){discardChanceAudioContext();return;}
@@ -151,7 +153,7 @@ function unlockChanceAudio(){
     if(!chanceAudioContext)chanceAudioContext=new AudioCtx();
     const ctx=chanceAudioContext;
     if(ctx.state==="running"){
-      chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();return true;
+      chanceAudioUnlocked=true;chanceAudioAwaitingGesture=false;chanceAudioMasterGain=null;flushChanceAudioQueue();return true;
     }
     // iOS Safari/PWA: synchronously start a near-silent source in the actual
     // touch/pointer/key event, then request resume without waiting for a promise.
@@ -162,7 +164,7 @@ function unlockChanceAudio(){
     if(ctx.addEventListener&&!chanceAudioStateListener){
       chanceAudioStateListener=()=>{
         if(ctx!==chanceAudioContext)return;
-        if(ctx.state==="running"){chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();}
+        if(ctx.state==="running"){chanceAudioUnlocked=true;chanceAudioAwaitingGesture=false;chanceAudioMasterGain=null;flushChanceAudioQueue();}
         else if(ctx.state==="interrupted"||ctx.state==="closed")chanceAudioUnlocked=false;
       };
       ctx.addEventListener("statechange",chanceAudioStateListener);
