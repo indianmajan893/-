@@ -1,16 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 75">
-<symbol id="art-01" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-288" y="0" width="384" height="300"/></symbol>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 75"><symbol id="art-01" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="0" y="0" width="384" height="300"/></symbol>
 <symbol id="art-02" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-96" y="0" width="384" height="300"/></symbol>
 <symbol id="art-03" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-192" y="0" width="384" height="300"/></symbol>
-<symbol id="art-04" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-96" y="-75" width="384" height="300"/></symbol>
+<symbol id="art-04" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-288" y="0" width="384" height="300"/></symbol>
 <symbol id="art-05" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="0" y="-75" width="384" height="300"/></symbol>
-<symbol id="art-06" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-192" y="-75" width="384" height="300"/></symbol>
-<symbol id="art-07" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-96" y="-150" width="384" height="300"/></symbol>
+<symbol id="art-06" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-96" y="-75" width="384" height="300"/></symbol>
+<symbol id="art-07" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-192" y="-75" width="384" height="300"/></symbol>
 <symbol id="art-08" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-288" y="-75" width="384" height="300"/></symbol>
 <symbol id="art-09" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="0" y="-150" width="384" height="300"/></symbol>
-<symbol id="art-10" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-192" y="-150" width="384" height="300"/></symbol>
-<symbol id="art-11" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="0" y="-225" width="384" height="300"/></symbol>
-<symbol id="art-12" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-96" y="-225" width="384" height="300"/></symbol>
-<symbol id="art-13" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-192" y="-225" width="384" height="300"/></symbol>
-<symbol id="art-14" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-288" y="-225" width="384" height="300"/></symbol>
-</svg>
+<symbol id="art-10" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-96" y="-150" width="384" height="300"/></symbol>
+<symbol id="art-11" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-192" y="-150" width="384" height="300"/></symbol>
+<symbol id="art-12" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-288" y="-150" width="384" height="300"/></symbol>
+<symbol id="art-13" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="0" y="-225" width="384" height="300"/></symbol>
+<symbol id="art-14" viewBox="0 0 96 75"><image href="chance-card-art.webp" x="-96" y="-225" width="384" height="300"/></symbol></svg>
