@@ -22,8 +22,8 @@ function extractFunction(name) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
     await page.setContent('<style>' + css + '</style><div id="chanceReveal" class="chance-reveal" role="alert" aria-live="assertive" hidden></div><div id="chanceUseReveal" class="chance-use-reveal" role="alert" aria-live="assertive" hidden></div><div id="gameLifecycleReveal" class="game-lifecycle-reveal" role="alert" aria-live="assertive" hidden></div>');
     const script = [
-      'const CHANCE_CARD_DISPLAY_NAMES={"超大当たり":"独り勝ち","大当たり":"全員福招き","ハズレ":"貧乏くじ","大外れ":"共倒れ"};',
-      'const CHANCE_CARDS=[["超大当たり"],["大当たり"],["ハズレ"],["大外れ"]];',
+      'const CHANCE_CARD_DISPLAY_NAMES={"超大当たり":"独り勝ち","大当たり":"全員福招き","ハズレ":"貧乏くじ","道連れ":"道連れ"};',
+      'const CHANCE_CARDS=[["超大当たり"],["大当たり"],["ハズレ"],["道連れ"]];',
       'let chanceRevealQueue=[],chanceRevealPlaying=false,chanceRevealTimers=[],chanceRevealRunId=0;',
       'const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set(),shownGameLifecycleEventIds=new Set();let chanceUseRevealTimer=null,chanceUseRevealStartTimer=null,chanceUsedPlayerIds=new Set(),chanceDraws=[],gameLifecycleTimer=null,gameLifecycleStartTimer=null,players=[{id:"a",display_name:"東家"},{id:"b",display_name:"南家"},{id:"c",display_name:"西家"}];',
       'function chanceActivationKey(){return "test-activation"} function renderChanceDraw(){} function sharedEventStartDelay(){return 0;}',
@@ -32,7 +32,7 @@ function extractFunction(name) {
       'function esc(v){return String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;", "\\x27":"&#39;"}[c]))}',
       extractFunction("chanceCardDisplayName"),
       extractFunction("chanceCardArtMarkup"),
-      'const CHANCE_POINT_EFFECTS={"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}};',
+      'const CHANCE_POINT_EFFECTS={"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"道連れ":{self:-8000,others:-4000}};',
       'const CHANCE_WIN_MULTIPLIERS={"追い風":1.5,"倍プッシュ":2};',
       'const CHANCE_GLOBAL_WIN_MULTIPLIERS={"全員祝福":1.5,"大荒れ":1.5};',
       extractFunction("calculateChanceUseImpact"),
@@ -51,7 +51,7 @@ function extractFunction(name) {
       { name: "超大当たり", display: "独り勝ち", side: "heaven", mode: "pluton", delay: 3000 },
       { name: "大当たり", display: "全員福招き", side: "heaven", mode: "regular", delay: 500 },
       { name: "ハズレ", display: "貧乏くじ", side: "hell", mode: "regular", delay: 500 },
-      { name: "大外れ", display: "共倒れ", side: "hell", mode: "regular", delay: 1480 }
+      { name: "道連れ", display: "道連れ", side: "hell", mode: "regular", delay: 1480 }
     ];
 
     for (const item of cases) {
@@ -123,7 +123,7 @@ function extractFunction(name) {
     }
     await page.evaluate(() => showChanceUseReveal({cards:[
       {player_id:"a",player_name:"東家",card_name:"超大当たり",emoji:"🌟",effect_text:"本人＋8,000点／他−3,000点"},
-      {player_id:"b",player_name:"南家",card_name:"大外れ",emoji:"💀",effect_text:"本人−8,000点／他−4,000点"}
+      {player_id:"b",player_name:"南家",card_name:"道連れ",emoji:"💀",effect_text:"本人−8,000点／他−4,000点"}
     ]}));
     await page.waitForTimeout(30);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
@@ -132,7 +132,7 @@ function extractFunction(name) {
       active:$("chanceUseReveal").classList.contains("active"),
       hasHeadline:$("chanceUseReveal").textContent.includes("チャンスカード発動"),
       hasFirst:$("chanceUseReveal").textContent.includes("独り勝ち"),
-      hasSecond:$("chanceUseReveal").textContent.includes("共倒れ"),
+      hasSecond:$("chanceUseReveal").textContent.includes("道連れ"),
       hasEffect:$("chanceUseReveal").textContent.includes("本人＋8,000点／他−3,000点"),
       hasTotals:$("chanceUseReveal").textContent.includes("東家")&&$("chanceUseReveal").textContent.includes("固定点数変動 +4,000点")&&$("chanceUseReveal").textContent.includes("固定点数変動 -11,000点")&&$("chanceUseReveal").textContent.includes("固定点数変動 -7,000点")
     }));
