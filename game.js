@@ -725,10 +725,10 @@ function saveHomeChanceConfig(){
   const config=homeChanceConfig(),values=Object.values(config.probabilities);
   const valid=values.every(v=>Number.isInteger(v)&&v>=0&&v<=100)&&values.reduce((a,b)=>a+b,0)===100;
   const count=countEligibleChanceCards(config.cards,config.globalEnabled);
-  if(!valid){$("homeChanceMessage").textContent="抽選確率の合計を100%にしてください。";return false;}
-  if(config.enabled&&count<6){$("homeChanceMessage").textContent="チャンスカードONの場合は、全体効果設定を含めて抽選対象を最低6種類にしてください。";return false;}
+  if(!valid){$("homeChanceMessage").textContent=`抽選対象：${count}/14種類。抽選確率の合計を100%にしてください。`;return false;}
+  if(config.enabled&&count<6){$("homeChanceMessage").textContent=`抽選対象：${count}/14種類。チャンスカードONの場合は最低6種類必要です。全体効果カードを使う場合は全体効果をONにしてください。`;return false;}
   localStorage.setItem("indianMahjongChanceSettings",JSON.stringify(config));
-  $("homeChanceMessage").textContent="設定を保存しました。次に作成するルームへ引き継がれます。";
+  $("homeChanceMessage").textContent=`抽選対象：${count}/14種類。設定を保存しました。次に作成するルームへ引き継がれます。`;
   return true;
 }
 function initializeHomeChanceSettings(){
