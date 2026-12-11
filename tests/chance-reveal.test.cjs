@@ -96,7 +96,7 @@ test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", (
     createBufferSource(){const n=gain();nodes.push("bufferSource");return n;},
     createBiquadFilter(){const n=gain();nodes.push("filter");return n;}
   };
-  const sandbox={chanceAudioContext:context,chanceAudioUnlocked:true,Math};
+  const sandbox={chanceAudioContext:context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination,Math};
   vm.runInNewContext(extractFunction("playPlutonSound"),sandbox);
   sandbox.playPlutonSound();
   assert.equal(nodes.filter(n=>n==="oscillator").length,3);
@@ -185,7 +185,7 @@ test("each jackpot and miss outcome has its own pachinko-style sound sequence", 
   const expected={"超大当たり":6,"大当たり":4,"ハズレ":4,"大外れ":4};
   for(const [name,count] of Object.entries(expected)){
     const audio=makeAudio();
-    const sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true};
+    const sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination};
     vm.runInNewContext(extractFunction("playChanceOutcomeSound"),sandbox);
     sandbox.playChanceOutcomeSound(name);
     assert.equal(audio.nodes.filter(n=>n==="oscillator").length,count,name+" unique sound sequence");
@@ -206,7 +206,7 @@ test("game start and finish sounds are distinct and generated with Web Audio", (
     }};
   };
   for(const type of ["game_started","game_finished"]){
-    const audio=makeAudio(),sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true};
+    const audio=makeAudio(),sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination};
     vm.runInNewContext(extractFunction("playGameLifecycleSound"),sandbox);
     sandbox.playGameLifecycleSound(type);
     assert.equal(audio.nodes.filter(n=>n==="oscillator").length,6,type);
