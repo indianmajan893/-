@@ -416,7 +416,7 @@ test("all fourteen chance cards render their dedicated original artwork", () => 
   assert.ok(game.includes('${chanceCardArtMarkup(name)}<strong class="chance-card-name"'));
   assert.ok(game.includes('assets/chance-art.svg?v=20261212-manga-individual-art-v19#${symbol}'));
   assert.ok((art.match(/<image href="chance-card-\d{2}\.webp"/g)||[]).length===14);
-  assert.ok(art.includes('viewBox="0 0 96 75"'));
+  assert.ok(art.includes('viewBox="0 0 80 62"'));
 });
 
 
