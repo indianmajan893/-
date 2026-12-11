@@ -18,11 +18,20 @@
         if(status())status().textContent=label;
         if(retry())retry().hidden=false;
       };
+      // Surface script parse/runtime errors instead of leaving the initial status forever.
+      window.addEventListener("error",event=>{
+        if(!window.__mahjongAppBooted){
+          const detail=event.message?": "+String(event.message).slice(0,100):"";
+          setFailure("アプリ起動エラー"+detail);
+        }
+      });
       const loadGame=()=>{
         const script=document.createElement("script");
-        script.src="./game.js?v=20261211-room-connection-fix-v1";
-        script.onload=()=>{};
+        script.src="./game.js?v=20261211-connection-chance-recovery-v2";
         script.onerror=()=>setFailure("アプリ本体の読込失敗");
+        window.__mahjongAppBootTimer=setTimeout(()=>{
+          if(!window.__mahjongAppBooted)setFailure("アプリ起動を確認できません。再接続してください");
+        },12000);
         document.body.appendChild(script);
       };
       const sources=[
@@ -33,12 +42,23 @@
         if(window.supabase&&typeof window.supabase.createClient==="function"){loadGame();return;}
         if(index>=sources.length){setFailure("通信ライブラリの読込失敗");return;}
         const script=document.createElement("script");
+        let settled=false;
+        const timer=setTimeout(()=>{
+          if(settled)return;
+          settled=true;
+          loadSupabase(index+1);
+        },10000);
         script.src=sources[index];
         script.onload=()=>{
+          if(settled)return;
+          settled=true;clearTimeout(timer);
           if(window.supabase&&typeof window.supabase.createClient==="function")loadGame();
           else loadSupabase(index+1);
         };
-        script.onerror=()=>loadSupabase(index+1);
+        script.onerror=()=>{
+          if(settled)return;
+          settled=true;clearTimeout(timer);loadSupabase(index+1);
+        };
         document.head.appendChild(script);
       };
       const startLoader=()=>loadSupabase(0);
