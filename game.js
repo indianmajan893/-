@@ -77,6 +77,11 @@ function flushChanceAudioQueue(){
   const pending=chanceAudioPending.splice(0);
   pending.forEach(play=>{try{play();}catch(error){console.warn("効果音の再生に失敗しました",error);}});
 }
+function queueChanceAudioUntilGesture(callback){
+  if(!chanceAudioAwaitingGesture)return false;
+  chanceAudioPending.push(callback);
+  return true;
+}
 function resumeChanceAudio(){
   const ctx=chanceAudioContext;
   if(!ctx||ctx.state==="closed")return Promise.resolve(false);
@@ -178,7 +183,7 @@ function unlockChanceAudio(){
   }
 }
 function playChanceAnticipationSound(grade){
-  if(!chanceAudioContext)return;
+  if(!chanceAudioContext){queueChanceAudioUntilGesture(()=>playChanceAnticipationSound(grade));return;}
   if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
     playWhenChanceAudioReady(()=>playChanceAnticipationSound(grade));
     return;
@@ -204,7 +209,7 @@ function playChanceAnticipationSound(grade){
   });
 }
 function playPlutonSound(){
-  if(!chanceAudioContext)return;
+  if(!chanceAudioContext){queueChanceAudioUntilGesture(()=>playPlutonSound());return;}
   if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
     playWhenChanceAudioReady(()=>playPlutonSound());
     return;
@@ -228,7 +233,7 @@ function playPlutonSound(){
   rise.connect(riseGain);riseGain.connect(master);rise.start(now);rise.stop(now+.35);
 }
 function playChanceActivationSound(){
-  if(!chanceAudioContext)return;
+  if(!chanceAudioContext){queueChanceAudioUntilGesture(()=>playChanceActivationSound());return;}
   if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
     playWhenChanceAudioReady(()=>playChanceActivationSound());
     return;
@@ -241,7 +246,7 @@ function playChanceActivationSound(){
   });
 }
 function playChanceOutcomeSound(cardName){
-  if(!chanceAudioContext)return;
+  if(!chanceAudioContext){queueChanceAudioUntilGesture(()=>playChanceOutcomeSound(cardName));return;}
   if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
     playWhenChanceAudioReady(()=>playChanceOutcomeSound(cardName));
     return;
@@ -308,7 +313,7 @@ function playChanceOutcomeSound(cardName){
   }
 }
 function playGameLifecycleSound(eventType){
-  if(!chanceAudioContext)return;
+  if(!chanceAudioContext){queueChanceAudioUntilGesture(()=>playGameLifecycleSound(eventType));return;}
   if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
     playWhenChanceAudioReady(()=>playGameLifecycleSound(eventType));
     return;
