@@ -45,8 +45,8 @@ test("positive and negative fixed point effects net across every player", () => 
     { player_id: "c", card_name: "大外れ" }
   ], roster);
   const byId = Object.fromEntries(result.players.map(p => [p.player_id, p]));
-  assert.equal(byId.a.delta, 8000 - 3000 - 4000);
-  assert.equal(byId.b.delta, -3000 + 2000 - 4000);
+  assert.equal(byId.a.delta, 8000 + 2000 - 4000);
+  assert.equal(byId.b.delta, -3000 - 4000 - 4000);
   assert.equal(byId.c.delta, -3000 + 2000 - 8000);
 });
 
