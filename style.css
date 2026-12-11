@@ -1029,3 +1029,13 @@ fieldset.home-rule-fields{border:0}
 .chance-impact-note{margin-top:12px;padding:10px;border-radius:10px;background:rgba(245,211,135,.08);color:#f3d895;font-size:13px}
 .chance-impact-note p{margin:5px 0;color:#e1e3ec}
 .chance-impact-note small{color:#c3c7d5}
+
+
+/* 番号入力だけで参加できるクイック参加欄 */
+.quick-join-panel{display:grid;gap:10px;margin:18px 0 24px;padding:17px;border:1px solid var(--gold);border-radius:12px;background:linear-gradient(145deg,rgba(233,200,120,.12),rgba(0,0,0,.16))}
+.quick-join-heading h3{margin:4px 0 5px;color:var(--white);font-size:18px}
+.quick-join-heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.quick-join-panel>label{color:var(--muted);font-size:13px;font-weight:700}
+.quick-join-panel input{font-size:22px;font-weight:800;letter-spacing:.28em;text-align:center;font-variant-numeric:tabular-nums}
+.quick-join-panel .secondary-button{margin-top:0;min-height:52px;background:var(--gold);color:#25251e}
+.quick-join-panel .help-text{margin:0;font-size:11px}
