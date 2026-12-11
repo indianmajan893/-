@@ -415,7 +415,7 @@ test("all fourteen chance cards render their dedicated original artwork", () => 
   assert.ok(game.includes('${chanceCardArtMarkup(name)}'));
   assert.ok(game.includes('${chanceCardArtMarkup(name)}<strong class="chance-card-name"'));
   assert.ok(game.includes('assets/chance-art.svg?v=20261212-manga-individual-art-v19#${symbol}'));
-  assert.ok((art.match(/<image href="chance-card-art\.webp"/g)||[]).length===14);
+  assert.ok((art.match(/<image href="chance-card-\d{2}\.webp"/g)||[]).length===14);
   assert.ok(art.includes('viewBox="0 0 96 75"'));
 });
 
@@ -429,5 +429,5 @@ test("the former 大外れ card is now 道連れ with a paired-fall illustration
   const end=art.indexOf('</symbol>',start);
   const finalArt=art.slice(start,end);
   assert.ok(finalArt.includes('href="chance-card-art.webp"'));
-  assert.ok(finalArt.includes('x="-96" y="-225"'));
+  assert.ok(finalArt.includes('href="chance-card-14.webp"'));
 });
