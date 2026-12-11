@@ -82,7 +82,7 @@ test("editing a percentage preserves that exact probability and redistributes th
     assert.equal(Object.values(result).reduce((a,b)=>a+b,0),100);
     assert.ok(Object.values(result).every(x=>Number.isInteger(x)&&x>=0&&x<=100));
   }
-  assert.equal(rebalance(base,"超大当たり","").超大当たり,1);
+  assert.equal(rebalance(base,"超大当たり",""),null);
 });
 
 test("home and in-room probability controls rebalance only after a committed change", () => {
