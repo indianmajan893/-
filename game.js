@@ -293,7 +293,7 @@ function playChanceOutcomeSound(cardName){
   }else if(tier==="大当たり枠"||tier==="大当たり"||tier==="中当たり"||tier==="小当たり"){
     const level=tier==="大当たり枠"?1:tier==="大当たり"?.86:tier==="中当たり"?.66:.48;
     arcadeImpact(ctx,master,0,.18+level*.17,90+level*35,.34);
-    const notes=tier==="大当たり枠"?[523.25,659.25,783.99,1046.5,1318.51]:tier==="大当たり"?[440,554.37,659.25,880]:tier==="中当たり"?[392,493.88,587.33]:[349.23,440,523.25];
+    const notes=tier==="大当たり枠"?[523.25,659.25,783.99,1046.5,1318.51]:tier==="大当たり"?[440,554.37,659.25,880]:tier==="中当たり"?[392,493.88,587.33,783.99]:[349.23,440];
     notes.forEach((f,i)=>arcadeTone(ctx,master,f,f*1.006,.07+i*.12,.38,.14,.09+level*.055,"triangle","lowpass",5600,1800));
     arcadeNoise(ctx,master,.25,.38,.045+level*.06,"highpass",7600,3400);
   }else{
