@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261211-arcade-sound-room-dissolve-v7">
+  <link rel="stylesheet" href="./style.css?v=20261211-auto-chance-use-v8">
   <script>
     (function(){
       const status=()=>document.getElementById("connectionStatus");
@@ -27,7 +27,7 @@
       });
       const loadGame=()=>{
         const script=document.createElement("script");
-        script.src="./game.js?v=20261211-arcade-sound-room-dissolve-v7";
+        script.src="./game.js?v=20261211-auto-chance-use-v8";
         script.onerror=()=>setFailure("アプリ本体の読込失敗");
         window.__mahjongAppBootTimer=setTimeout(()=>{
           if(!window.__mahjongAppBooted)setFailure("アプリ起動を確認できません。再接続してください");
@@ -266,7 +266,7 @@
 
       <section id="chanceDrawPanel" class="panel chance-draw-panel" hidden>
         <div class="section-heading"><div><span class="eyebrow">CHANCE CARD</span><h2>チャンスカード</h2></div></div>
-        <p class="help-text">各プレイヤーはこのゲームで1回だけ引けます。同じゲーム内でカードは重複しません。引くと参加者全員のスマホで同時に演出が再生されます。</p>
+        <p class="help-text">各プレイヤーはこのゲームで1回だけ引けます。同じゲーム内でカードは重複しません。引いたカードは次局開始時に自動で使用され、全員にカード名と効果が通知・演出されます。使用時期の指定や取り消しはできません。</p>
         
         <p class="help-text">効果の点数精算は卓上で行ってください。</p>
         <p class="help-text">チャンスカード特別精算：3,900点なら4,000点に切り上げ、1,000点単位で分けて支払います。通常の麻雀点数計算には適用しません。</p>
