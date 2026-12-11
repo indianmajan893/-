@@ -419,3 +419,17 @@ test("all fourteen chance cards render their dedicated original artwork", () => 
   assert.ok(art.includes('M18 182L18 142') && art.includes('M58 43L35 9'));
   assert.ok(art.includes('fill="#ffd7b7"') && art.includes('stroke-width="5"'));
 });
+
+
+test("the former 大外れ card is now 道連れ with a paired-fall illustration", () => {
+  assert.ok(game.includes('["道連れ","引いた本人−8,000点／他プレイヤーも各−4,000点！"'));
+  assert.ok(game.includes('"道連れ":"道連れ"') || game.includes("function chanceCardDisplayName"));
+  assert.ok(!game.includes('"大外れ"'));
+  const art=fs.readFileSync("assets/chance-art.svg","utf8");
+  const start=art.indexOf('<symbol id="art-14"');
+  const end=art.indexOf('</symbol>',start);
+  const finalArt=art.slice(start,end);
+  assert.ok((finalArt.match(/<g transform="rotate/g)||[]).length>=2);
+  assert.ok(finalArt.includes("chainMetal"));
+  assert.ok(finalArt.includes("Q40 130 51 147"));
+});
