@@ -7,6 +7,7 @@ on:
       - feature/indian-mahjong-app
       - feature/daily-bias-first
       - feature/jra-track-weather-observations
+      - feature/cross-device-invite-link
   pull_request:
     branches:
       - main
