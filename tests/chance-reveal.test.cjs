@@ -56,8 +56,8 @@ function makeHarness() {
     }
   };
   const sandbox = {
-    CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "大外れ":"共倒れ" },
-    CHANCE_CARDS: [["超大当たり"],["大当たり"],["ハズレ"],["大外れ"]],
+    CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "道連れ":"道連れ" },
+    CHANCE_CARDS: [["超大当たり"],["大当たり"],["ハズレ"],["道連れ"]],
     chanceChannel: { unsubscribe: true },
     chanceRealtimeReady: true,
     chanceRevealQueue: [],
@@ -144,7 +144,7 @@ test("all four rare cards select the correct angel/devil and pluton states", () 
     ["超大当たり", "heaven", "pluton", "👼", 3000, 13200],
     ["大当たり", "heaven", "regular", "👼", 1120, 5700],
     ["ハズレ", "hell", "regular", "😈", 1120, 5700],
-    ["大外れ", "hell", "regular", "😈", 1480, 5300]
+    ["道連れ", "hell", "regular", "😈", 1480, 5300]
   ];
   for (const [name, side, mode, icon, revealDelay, duration] of cases) {
     const h = makeHarness();
@@ -152,11 +152,11 @@ test("all four rare cards select the correct angel/devil and pluton states", () 
     assert.equal(h.overlay.hidden, false, name + " overlay should show");
     assert.ok(h.overlay.className.includes(side), name + " angel/devil class");
     assert.ok(h.overlay.className.includes(mode), name + " pluton/regular class");
-    assert.ok(h.overlay.innerHTML.includes(({超大当たり:"独り勝ち",大当たり:"全員福招き",ハズレ:"貧乏くじ",大外れ:"共倒れ"})[name]), name + " display title");
+    assert.ok(h.overlay.innerHTML.includes(({超大当たり:"独り勝ち",大当たり:"全員福招き",ハズレ:"貧乏くじ",道連れ:"道連れ"})[name]), name + " display title");
     assert.ok(h.overlay.innerHTML.includes("プチュン"), name + " has pluton stage element");
     assert.ok(h.overlay.innerHTML.includes("効果テスト"), name + " effect text");
     assert.ok(h.timers.some(t => t.delay === 0), name + " synchronized start timing");
-    assert.ok(h.timers.some(t => t.delay === (mode==="pluton"?560:name==="大外れ"?700:420)), name + " anticipation timing");
+    assert.ok(h.timers.some(t => t.delay === (mode==="pluton"?560:name==="道連れ"?700:420)), name + " anticipation timing");
     assert.ok(h.timers.some(t => t.delay === revealDelay), name + " reveal timing");
     assert.ok(h.timers.some(t => t.delay === duration), name + " duration");
     finishCurrent(h);
@@ -177,7 +177,7 @@ test("duplicate realtime delivery cannot replay the same card", () => {
 test("queued reveals play sequentially without overwriting each other", () => {
   const h = makeHarness();
   h.sandbox.showChanceReveal({ id: "first", card_name: "超大当たり" });
-  h.sandbox.showChanceReveal({ id: "second", card_name: "大外れ" });
+  h.sandbox.showChanceReveal({ id: "second", card_name: "道連れ" });
   assert.equal(h.sandbox.chanceRevealQueue.length, 1);
   finishCurrent(h);
   assert.equal(h.sandbox.chanceRevealPlaying, true);
@@ -199,7 +199,7 @@ test("leaving a room cancels pending animation timers and clears the overlay", (
 
 test("each jackpot and miss outcome has a distinct arcade sound sequence", () => {
   const signatures={};
-  for(const name of ["超大当たり","大当たり","ハズレ","大外れ","追い風","門前清","大荒れ"]){
+  for(const name of ["超大当たり","大当たり","ハズレ","道連れ","追い風","門前清","大荒れ"]){
     const audio=makeSoundHarness(),sandbox=audio.sandbox;
     vm.runInNewContext(["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady","playChanceOutcomeSound"].map(extractFunction).join("\n"),sandbox);
     sandbox.playChanceOutcomeSound(name);
@@ -207,7 +207,7 @@ test("each jackpot and miss outcome has a distinct arcade sound sequence", () =>
     assert.ok(audio.nodes.includes("oscillator"),name+" must produce sound");
   }
   assert.notEqual(signatures["超大当たり"],signatures["大当たり"]);
-  assert.notEqual(signatures["ハズレ"],signatures["大外れ"]);
+  assert.notEqual(signatures["ハズレ"],signatures["道連れ"]);
   assert.notEqual(signatures["追い風"],signatures["門前清"]);
   assert.notEqual(signatures["大荒れ"],signatures["超大当たり"]);
 });
@@ -286,13 +286,13 @@ test("game lifecycle events are replayed from room history and delivered over re
 });
 
 test("rare card labels are renamed without changing stable card identifiers", () => {
-  const sandbox = { CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "大外れ":"共倒れ" }, CHANCE_CARDS: [["超大当たり"],["大当たり"],["ハズレ"],["大外れ"]], esc: value => String(value ?? "") };
+  const sandbox = { CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "道連れ":"道連れ" }, CHANCE_CARDS: [["超大当たり"],["大当たり"],["ハズレ"],["道連れ"]], esc: value => String(value ?? "") };
   vm.runInNewContext(extractFunction("chanceCardDisplayName") + "\n" + extractFunction("chanceCardArtMarkup") + "\n" + extractFunction("chanceCardMarkup"), sandbox);
   const expected = {
     "超大当たり": "独り勝ち",
     "大当たり": "全員福招き",
     "ハズレ": "貧乏くじ",
-    "大外れ": "共倒れ"
+    "道連れ": "道連れ"
   };
   for (const [stableName, displayName] of Object.entries(expected)) {
     assert.equal(sandbox.chanceCardDisplayName(stableName), displayName);
@@ -308,7 +308,7 @@ test("renamed rare-card descriptions retain the exact point effects", () => {
     ["超大当たり", "引いた本人＋8,000点／他プレイヤーは各−3,000点！"],
     ["大当たり", "引いた本人＋5,000点／他プレイヤーは各＋2,000点！"],
     ["ハズレ", "引いた本人−4,000点／他プレイヤーは各＋2,000点！"],
-    ["大外れ", "引いた本人−8,000点／他プレイヤーも各−4,000点！"]
+    ["道連れ", "引いた本人−8,000点／他プレイヤーも各−4,000点！"]
   ];
   for (const [stableName, effect] of expected) {
     assert.ok(game.includes('["' + stableName + '","' + effect + '"'), stableName + " score effect remains unchanged");
@@ -316,12 +316,12 @@ test("renamed rare-card descriptions retain the exact point effects", () => {
 });
 
 test("simultaneous fixed-point cards are summed correctly for every player", () => {
-  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}},CHANCE_WIN_MULTIPLIERS:{"追い風":1.5,"倍プッシュ":2},CHANCE_GLOBAL_WIN_MULTIPLIERS:{"全員祝福":1.5,"大荒れ":1.5}};
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"道連れ":{self:-8000,others:-4000}},CHANCE_WIN_MULTIPLIERS:{"追い風":1.5,"倍プッシュ":2},CHANCE_GLOBAL_WIN_MULTIPLIERS:{"全員祝福":1.5,"大荒れ":1.5}};
   vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
   const roster = [{id:"a",display_name:"東家"},{id:"b",display_name:"南家"},{id:"c",display_name:"西家"}];
   const cards = [
     {player_id:"a",player_name:"東家",card_name:"超大当たり"},
-    {player_id:"b",player_name:"南家",card_name:"大外れ"}
+    {player_id:"b",player_name:"南家",card_name:"道連れ"}
   ];
   const result = sandbox.calculateChanceUseImpact(cards, roster);
   assert.deepEqual(Array.from(result.players, p => [p.player_id,p.player_name,p.delta]), [
@@ -331,7 +331,7 @@ test("simultaneous fixed-point cards are summed correctly for every player", () 
 });
 
 test("single card totals include all opponents and players without a card", () => {
-  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}},CHANCE_WIN_MULTIPLIERS:{"追い風":1.5,"倍プッシュ":2},CHANCE_GLOBAL_WIN_MULTIPLIERS:{"全員祝福":1.5,"大荒れ":1.5}};
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"道連れ":{self:-8000,others:-4000}},CHANCE_WIN_MULTIPLIERS:{"追い風":1.5,"倍プッシュ":2},CHANCE_GLOBAL_WIN_MULTIPLIERS:{"全員祝福":1.5,"大荒れ":1.5}};
   vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
   const result = sandbox.calculateChanceUseImpact(
     [{player_id:"a",player_name:"東家",card_name:"大当たり"}],
@@ -341,7 +341,7 @@ test("single card totals include all opponents and players without a card", () =
 });
 
 test("win multiplier cards are included in the combined effect calculation", () => {
-  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}},CHANCE_WIN_MULTIPLIERS:{"追い風":1.5,"倍プッシュ":2},CHANCE_GLOBAL_WIN_MULTIPLIERS:{"全員祝福":1.5,"大荒れ":1.5}};
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"道連れ":{self:-8000,others:-4000}},CHANCE_WIN_MULTIPLIERS:{"追い風":1.5,"倍プッシュ":2},CHANCE_GLOBAL_WIN_MULTIPLIERS:{"全員祝福":1.5,"大荒れ":1.5}};
   vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
   const result = sandbox.calculateChanceUseImpact(
     [{player_id:"a",player_name:"東家",card_name:"追い風",effect_text:"次の和了点数が1.5倍！"}],
