@@ -37,6 +37,11 @@ assert.deepEqual(sortTilesForDisplay(["7z","5p","0m","3s","5m","1m","1z","9p","2
   ["1m","5m","0m","5p","9p","2s","3s","1z","7z"]);
 assert.deepEqual(sortTilesForDisplay(["1m","1m","0p","5p"]), ["1m","1m","5p","0p"],
   "sorting must preserve duplicates and keep red five distinct but adjacent");
+assert.deepEqual(sortTilesForDisplay([
+  {tile:"7z",isDrawn:false},{tile:"5p",isDrawn:false},{tile:"0m",isDrawn:false},
+  {tile:"5m",isDrawn:false},{tile:"1m",isDrawn:false},{tile:"1z",isDrawn:true}
+]).map(x=>x.tile), ["1m","5m","0m","5p","1z","7z"],
+  "sorting tagged draw tiles must preserve their metadata and order by tile identity");
 assert.ok(moduleText.includes('if (strategy === "tenpai")'));
 assert.ok(moduleText.includes('if (strategy === "value")'));
 assert.ok(moduleText.includes('const rank = c => -c.sh * 100'), "balanced strategy must use its own composite score");
