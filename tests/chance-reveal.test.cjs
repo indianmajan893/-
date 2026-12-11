@@ -40,7 +40,9 @@ function makeHarness() {
     chanceRevealTimers: [],
     chanceRevealRunId: 0,
     chanceUseRevealTimer: null,
+    chanceUseRevealStartTimer: null,
     gameLifecycleTimer: null,
+    gameLifecycleStartTimer: null,
     chanceUseRevealOverlay: {hidden:true,innerHTML:"",classList:{remove(){}}},
     gameLifecycleRevealOverlay: {hidden:true,innerHTML:"",classList:{remove(){}}},
     shownChanceEventIds: new Set(),
@@ -50,6 +52,8 @@ function makeHarness() {
     esc: value => String(value ?? ""),
     playPlutonSound() {},
     playChanceOutcomeSound() {},
+    chanceAudioOutput: ctx => ctx.destination,
+    sharedEventStartDelay: () => 0,
     requestAnimationFrame: callback => callback(),
     setTimeout: (callback, delay) => {
       const timer = { callback: () => { timer.executed = true; callback(); }, delay, cleared: false, executed: false };
@@ -70,9 +74,11 @@ function makeHarness() {
 
 function finishCurrent(h) {
   const pending = h.timers.filter(t => !t.cleared && !t.executed);
-  assert.equal(pending.length, 2);
-  const reveal = pending.reduce((a, b) => a.delay < b.delay ? a : b);
+  assert.equal(pending.length, 3);
+  const start = pending.reduce((a, b) => a.delay < b.delay ? a : b);
   const finish = pending.reduce((a, b) => a.delay > b.delay ? a : b);
+  const reveal = pending.find(t => t !== start && t !== finish);
+  start.callback();
   reveal.callback();
   assert.equal(h.overlay.classList.contains("revealed"), true);
   finish.callback();
@@ -90,7 +96,7 @@ test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", (
     createBufferSource(){const n=gain();nodes.push("bufferSource");return n;},
     createBiquadFilter(){const n=gain();nodes.push("filter");return n;}
   };
-  const sandbox={chanceAudioContext:context,chanceAudioUnlocked:true,Math};
+  const sandbox={chanceAudioContext:context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination,Math};
   vm.runInNewContext(extractFunction("playPlutonSound"),sandbox);
   sandbox.playPlutonSound();
   assert.equal(nodes.filter(n=>n==="oscillator").length,3);
@@ -121,6 +127,7 @@ test("all four rare cards select the correct angel/devil and pluton states", () 
     assert.ok(h.overlay.innerHTML.includes(name), name + " card title");
     assert.ok(h.overlay.innerHTML.includes("プチュン"), name + " has pluton stage element");
     assert.ok(h.overlay.innerHTML.includes("効果テスト"), name + " effect text");
+    assert.ok(h.timers.some(t => t.delay === 0), name + " synchronized start timing");
     assert.ok(h.timers.some(t => t.delay === revealDelay), name + " reveal timing");
     assert.ok(h.timers.some(t => t.delay === duration), name + " duration");
     finishCurrent(h);
@@ -135,7 +142,7 @@ test("duplicate realtime delivery cannot replay the same card", () => {
   h.sandbox.showChanceReveal(draw);
   h.sandbox.showChanceReveal(draw);
   assert.equal(h.sandbox.chanceRevealQueue.length, 0);
-  assert.equal(h.timers.length, 2);
+  assert.equal(h.timers.length, 3);
 });
 
 test("queued reveals play sequentially without overwriting each other", () => {
@@ -146,7 +153,7 @@ test("queued reveals play sequentially without overwriting each other", () => {
   finishCurrent(h);
   assert.equal(h.sandbox.chanceRevealPlaying, true);
   assert.equal(h.overlay.className.includes("hell"), true);
-  assert.equal(h.timers.filter(t => !t.cleared && !t.executed).length, 2);
+  assert.equal(h.timers.filter(t => !t.cleared && !t.executed).length, 3);
 });
 
 test("leaving a room cancels pending animation timers and clears the overlay", () => {
@@ -178,7 +185,7 @@ test("each jackpot and miss outcome has its own pachinko-style sound sequence", 
   const expected={"超大当たり":6,"大当たり":4,"ハズレ":4,"大外れ":4};
   for(const [name,count] of Object.entries(expected)){
     const audio=makeAudio();
-    const sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true};
+    const sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination};
     vm.runInNewContext(extractFunction("playChanceOutcomeSound"),sandbox);
     sandbox.playChanceOutcomeSound(name);
     assert.equal(audio.nodes.filter(n=>n==="oscillator").length,count,name+" unique sound sequence");
@@ -199,7 +206,7 @@ test("game start and finish sounds are distinct and generated with Web Audio", (
     }};
   };
   for(const type of ["game_started","game_finished"]){
-    const audio=makeAudio(),sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true};
+    const audio=makeAudio(),sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true,chanceAudioOutput:ctx=>ctx.destination};
     vm.runInNewContext(extractFunction("playGameLifecycleSound"),sandbox);
     sandbox.playGameLifecycleSound(type);
     assert.equal(audio.nodes.filter(n=>n==="oscillator").length,6,type);
@@ -213,7 +220,8 @@ test("game lifecycle announcements show correct round, players and completion co
   });
   const overlay=makeOverlay(),timers=[];
   const sandbox={
-    shownGameLifecycleEventIds:new Set(),gameLifecycleTimer:null,
+    shownGameLifecycleEventIds:new Set(),gameLifecycleTimer:null,gameLifecycleStartTimer:null,
+    chanceDraws:[],chanceUsedPlayerIds:new Set(),sharedEventStartDelay:()=>0,
     $:id=>id==="gameLifecycleReveal"?overlay:null,
     esc:v=>String(v),
     requestAnimationFrame:fn=>fn(),
@@ -228,16 +236,21 @@ test("game lifecycle announcements show correct round, players and completion co
   assert.ok(overlay.innerHTML.includes("ゲームスタート！"));
   assert.ok(overlay.innerHTML.includes("東1局"));
   assert.ok(overlay.innerHTML.includes("東家 ・ 南家"));
+  assert.equal(timers[0].delay,0);
+  assert.equal(timers[1].delay,5200);
+  timers[0].fn();
   assert.equal(sandbox.lastSound,"game_started");
-  assert.equal(timers[0].delay,5200);
   sandbox.showGameLifecycleReveal({id:"end-1",event_type:"game_finished",payload:{wind:"南",hand_no:4}});
   assert.ok(overlay.className.includes("is-finish"));
   assert.ok(overlay.innerHTML.includes("ゲーム終了！"));
   assert.ok(overlay.innerHTML.includes("最終局：南4局"));
+  assert.equal(timers[2].delay,0);
+  assert.equal(timers[3].delay,6200);
+  timers[2].fn();
   assert.equal(sandbox.lastSound,"game_finished");
-  assert.equal(timers[1].delay,6200);
+  assert.ok(overlay.innerHTML.includes("チャンスカード抽選"));
   sandbox.showGameLifecycleReveal({id:"end-1",event_type:"game_finished",payload:{wind:"南",hand_no:4}});
-  assert.equal(timers.length,2,"duplicate event must not replay");
+  assert.equal(timers.length,4,"duplicate event must not replay");
 });
 
 

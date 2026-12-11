@@ -1001,3 +1001,9 @@ fieldset.home-rule-fields{border:0}
 .game-lifecycle-footer{margin:18px 0 0;font-size:16px;font-weight:800;letter-spacing:.06em}
 @keyframes game-lifecycle-symbol{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.045)}}
 @media(prefers-reduced-motion:reduce){.game-lifecycle-reveal,.game-lifecycle-content{transition:none!important}.game-lifecycle-symbol{animation:none!important}}
+
+
+/* Per-device chance-card sound controls */
+.audio-settings-panel{margin-bottom:14px}.audio-settings-panel>summary{cursor:pointer}.audio-volume-row{display:flex;justify-content:space-between;align-items:center;margin:12px 0 6px;font-weight:700}.audio-volume-slider{width:100%;accent-color:var(--gold,#d6b56d);margin:4px 0 14px}.audio-settings-panel .toggle-row{margin:8px 0 14px}
+
+.game-lifecycle-recap{margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.18);font-size:.92rem;opacity:.9}

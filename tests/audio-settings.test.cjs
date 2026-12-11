@@ -1,0 +1,72 @@
+const fs = require("node:fs");
+const vm = require("node:vm");
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const game = fs.readFileSync("game.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
+
+function extractFunction(name) {
+  const start = game.indexOf("function " + name + "(");
+  assert.notEqual(start, -1, "missing function " + name);
+  const brace = game.indexOf("{", start);
+  let depth = 0;
+  for (let i = brace; i < game.length; i++) {
+    if (game[i] === "{") depth++;
+    if (game[i] === "}" && --depth === 0) return game.slice(start, i + 1);
+  }
+  throw new Error("unterminated function " + name);
+}
+
+test("per-device sound settings have volume, mute and preview controls", () => {
+  assert.match(html, /id="chanceAudioVolume"[^>]*type="range"/);
+  assert.match(html, /id="chanceAudioMuted"[^>]*type="checkbox"/);
+  assert.match(html, /id="chanceAudioTest"/);
+  assert.match(game, /localStorage\.setItem\("indianMahjongAudioSettings"/);
+  assert.match(game, /chanceAudioVolume=Math\.max\(0,Math\.min\(1,/);
+  assert.match(game, /chanceAudioMuted\?0:chanceAudioVolume/);
+});
+
+test("all chance-card and lifecycle sounds pass through the local master gain", () => {
+  const directDestinations = [...game.matchAll(/\.connect\(ctx\.destination\)/g)];
+  assert.equal(directDestinations.length, 1, "only the master gain may connect directly to destination");
+  assert.match(game, /gain\.connect\(chanceAudioOutput\(ctx\)\)/);
+  assert.match(game, /master\.connect\(chanceAudioOutput\(ctx\)\)/);
+  assert.match(game, /bassGain\.connect\(chanceAudioOutput\(ctx\)\)/);
+});
+
+test("master gain applies the saved volume and mute state", () => {
+  const calls = [];
+  const destination = { name: "destination" };
+  const gainNode = {
+    context: null,
+    gain: { setTargetAtTime: (...args) => calls.push(args) },
+    connect: node => calls.push(["connect", node])
+  };
+  const ctx = { currentTime: 3, destination, createGain: () => gainNode };
+  gainNode.context = ctx;
+  const sandbox = { chanceAudioMasterGain: null, chanceAudioVolume: 0.35, chanceAudioMuted: false };
+  vm.runInNewContext(extractFunction("chanceAudioOutput"), sandbox);
+  const output = sandbox.chanceAudioOutput(ctx);
+  assert.equal(output, gainNode);
+  assert.deepEqual(calls[0], ["connect", destination]);
+  assert.equal(calls[1][0], 0.35);
+  sandbox.chanceAudioMuted = true;
+  sandbox.chanceAudioOutput(ctx);
+  assert.equal(calls[2][0], 0);
+});
+
+test("shared event cue targets the same timestamp and clamps late arrivals", () => {
+  const sandbox = { Date: { parse: Date.parse, now: () => 10000, }, Math };
+  vm.runInNewContext(extractFunction("sharedEventStartDelay"), sandbox);
+  assert.equal(sandbox.sharedEventStartDelay(new Date(10000 - 200).toISOString()), 700);
+  assert.equal(sandbox.sharedEventStartDelay(new Date(10000 - 1500).toISOString()), 0);
+  assert.equal(sandbox.sharedEventStartDelay(new Date(10000 + 10000).toISOString()), 1800);
+  assert.equal(sandbox.sharedEventStartDelay("invalid"), 0);
+});
+
+test("recent missed activation and lifecycle events are replayed after reconnect", () => {
+  assert.match(game, /const replayWindowMs=120000/);
+  assert.match(game, /showChanceUseReveal\(x\.payload,chanceActivationKey\(x\.payload,x\.half_no\),x\.created_at\)/);
+  assert.match(game, /showGameLifecycleReveal\(x\)/);
+});

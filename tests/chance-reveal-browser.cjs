@@ -23,8 +23,8 @@ function extractFunction(name) {
     await page.setContent('<style>' + css + '</style><div id="chanceReveal" class="chance-reveal" role="alert" aria-live="assertive" hidden></div><div id="chanceUseReveal" class="chance-use-reveal" role="alert" aria-live="assertive" hidden></div><div id="gameLifecycleReveal" class="game-lifecycle-reveal" role="alert" aria-live="assertive" hidden></div>');
     const script = [
       'let chanceRevealQueue=[],chanceRevealPlaying=false,chanceRevealTimers=[],chanceRevealRunId=0;',
-      'const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set(),shownGameLifecycleEventIds=new Set();let chanceUseRevealTimer=null,chanceUsedPlayerIds=new Set(),gameLifecycleTimer=null;',
-      'function chanceActivationKey(){return "test-activation"} function renderChanceDraw(){}',
+      'const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set(),shownGameLifecycleEventIds=new Set();let chanceUseRevealTimer=null,chanceUseRevealStartTimer=null,chanceUsedPlayerIds=new Set(),chanceDraws=[],gameLifecycleTimer=null,gameLifecycleStartTimer=null;',
+      'function chanceActivationKey(){return "test-activation"} function renderChanceDraw(){} function sharedEventStartDelay(){return 0;}',
       'function playPlutonSound(){} function playChanceActivationSound(){} function playChanceOutcomeSound(){} function playGameLifecycleSound(){}',
       'function $(id){return document.getElementById(id)}',
       'function esc(v){return String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;", "\\x27":"&#39;"}[c]))}',
@@ -52,6 +52,7 @@ function extractFunction(name) {
         effect_text: "演出表示テスト"
       }), item.name);
 
+      await page.waitForTimeout(30);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
       const initial = await page.evaluate(() => {
         const root = $("chanceReveal");
@@ -101,6 +102,7 @@ function extractFunction(name) {
       {player_name:"東",card_name:"超大当たり",emoji:"🌟",effect_text:"本人＋8,000点／他−3,000点"},
       {player_name:"南",card_name:"大外れ",emoji:"💀",effect_text:"本人−8,000点／他−4,000点"}
     ]}));
+    await page.waitForTimeout(30);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
     const activation=await page.evaluate(()=>({
       visible:!$("chanceUseReveal").hidden,
@@ -123,18 +125,22 @@ function extractFunction(name) {
           ? {wind:"東",hand_no:1,players:[{display_name:"親"},{display_name:"子"},{display_name:"南家"}]}
           : {wind:"東",hand_no:4}
       }),item);
+      await page.waitForTimeout(30);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
       const lifecycle=await page.evaluate(()=>({
         visible:!$("gameLifecycleReveal").hidden,
         active:$("gameLifecycleReveal").classList.contains("active"),
         headline:$("gameLifecycleReveal").querySelector("h2")?.textContent,
         round:$("gameLifecycleReveal").querySelector(".game-lifecycle-round")?.textContent,
-        players:$("gameLifecycleReveal").querySelector(".game-lifecycle-players")?.textContent
+        players:$("gameLifecycleReveal").querySelector(".game-lifecycle-players")?.textContent,
+        recap:$("gameLifecycleReveal").querySelector(".game-lifecycle-recap")?.textContent
       }));
       if(!lifecycle.visible||!lifecycle.active||lifecycle.headline!==item.headline||lifecycle.round!==item.round)
         throw new Error(item.type+" lifecycle announcement mismatch: "+JSON.stringify(lifecycle));
       if(item.type==="game_started"&&!lifecycle.players.includes("親"))
         throw new Error("game start announcement is missing player names");
+      if(item.type==="game_finished"&&!lifecycle.recap?.includes("チャンスカード抽選"))
+        throw new Error("game finish announcement is missing the card activity recap");
       await page.evaluate(()=>{$("gameLifecycleReveal").hidden=true;$("gameLifecycleReveal").className="game-lifecycle-reveal";});
     }
     process.stdout.write("PASS: Chromium rendered four draw effects, card-use and game lifecycle announcements.\\n");
