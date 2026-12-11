@@ -43,8 +43,28 @@ function clearChanceRevealTimers(){
 const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set();
 let chanceUseSelections={},chanceUsedPlayerIds=new Set();
 let chanceUseRevealTimer=null;
-let chanceAudioContext=null,chanceAudioUnlocked=false;
+let chanceAudioContext=null,chanceAudioUnlocked=false,chanceAudioMasterGain=null;
+let chanceAudioVolume=0.72,chanceAudioMuted=false;
+try{const saved=JSON.parse(localStorage.getItem("indianMahjongAudioSettings")||"null");if(saved){chanceAudioVolume=Math.max(0,Math.min(1,Number(saved.volume??.72)));chanceAudioMuted=saved.muted===true;}}catch{}
 let shownGameLifecycleEventIds=new Set(),gameLifecycleTimer=null;
+function chanceAudioOutput(ctx){
+  if(!chanceAudioMasterGain||chanceAudioMasterGain.context!==ctx){chanceAudioMasterGain=ctx.createGain();chanceAudioMasterGain.connect(ctx.destination);}
+  chanceAudioMasterGain.gain.setTargetAtTime(chanceAudioMuted?0:chanceAudioVolume,ctx.currentTime,.025);
+  return chanceAudioMasterGain;
+}
+function saveChanceAudioSettings(){
+  try{localStorage.setItem("indianMahjongAudioSettings",JSON.stringify({volume:chanceAudioVolume,muted:chanceAudioMuted}));}catch{}
+  if(chanceAudioContext&&chanceAudioContext.state==="running")chanceAudioOutput(chanceAudioContext);
+  const volume=$("chanceAudioVolume"),mute=$("chanceAudioMuted"),label=$("chanceAudioValue");
+  if(volume)volume.value=String(Math.round(chanceAudioVolume*100));
+  if(mute)mute.checked=chanceAudioMuted;
+  if(label)label.textContent=chanceAudioMuted?"消音":Math.round(chanceAudioVolume*100)+"%";
+}
+function playAudioTest(){
+  unlockChanceAudio();
+  if(chanceAudioContext?.state==="running")playChanceOutcomeSound("超大当たり");
+  else notify("音声を有効にできません。もう一度画面をタップしてください。");
+}
 function unlockChanceAudio(){
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
   if(!AudioCtx)return;
@@ -55,7 +75,7 @@ function unlockChanceAudio(){
 function playPlutonSound(){
   if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
   const ctx=chanceAudioContext,now=ctx.currentTime;
-  const master=ctx.createGain();master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.8,now+.018);master.gain.exponentialRampToValueAtTime(.0001,now+.72);master.connect(ctx.destination);
+  const master=ctx.createGain();master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.8,now+.018);master.gain.exponentialRampToValueAtTime(.0001,now+.72);master.connect(chanceAudioOutput(ctx));
   const sub=ctx.createOscillator();sub.type="sine";sub.frequency.setValueAtTime(118,now);sub.frequency.exponentialRampToValueAtTime(34,now+.48);
   const subGain=ctx.createGain();subGain.gain.setValueAtTime(.0001,now);subGain.gain.exponentialRampToValueAtTime(.9,now+.025);subGain.gain.exponentialRampToValueAtTime(.0001,now+.62);sub.connect(subGain);subGain.connect(master);sub.start(now);sub.stop(now+.65);
   const snap=ctx.createOscillator();snap.type="triangle";snap.frequency.setValueAtTime(920,now);snap.frequency.exponentialRampToValueAtTime(125,now+.16);
@@ -75,7 +95,7 @@ function playChanceActivationSound(){
   [523.25,659.25,783.99].forEach((freq,i)=>{
     const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=freq;
     gain.gain.setValueAtTime(.0001,now+i*.09);gain.gain.exponentialRampToValueAtTime(.16,now+i*.09+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+i*.09+.42);
-    osc.connect(gain);gain.connect(ctx.destination);osc.start(now+i*.09);osc.stop(now+i*.09+.44);
+    osc.connect(gain);gain.connect(chanceAudioOutput(ctx));osc.start(now+i*.09);osc.stop(now+i*.09+.44);
   });
 }
 function playChanceOutcomeSound(cardName){
@@ -88,7 +108,7 @@ function playChanceOutcomeSound(cardName){
     gain.gain.setValueAtTime(.0001,now+offset);
     gain.gain.exponentialRampToValueAtTime(peak,now+offset+.018);
     gain.gain.exponentialRampToValueAtTime(.0001,now+offset+duration);
-    osc.connect(gain);gain.connect(ctx.destination);osc.start(now+offset);osc.stop(now+offset+duration+.02);
+    osc.connect(gain);gain.connect(chanceAudioOutput(ctx));osc.start(now+offset);osc.stop(now+offset+duration+.02);
   };
   if(cardName==="超大当たり"){
     [659.25,880,1174.66,1567.98,2093].forEach((f,i)=>play(f,f,i*.105,.42,.22,i===4?"sine":"triangle"));
@@ -117,13 +137,13 @@ function playGameLifecycleSound(eventType){
     gain.gain.setValueAtTime(.0001,now+i*.13);
     gain.gain.exponentialRampToValueAtTime(start?.2:.16,now+i*.13+.025);
     gain.gain.exponentialRampToValueAtTime(.0001,now+i*.13+.52);
-    osc.connect(gain);gain.connect(ctx.destination);osc.start(now+i*.13);osc.stop(now+i*.13+.54);
+    osc.connect(gain);gain.connect(chanceAudioOutput(ctx));osc.start(now+i*.13);osc.stop(now+i*.13+.54);
   });
   const bass=ctx.createOscillator(),bassGain=ctx.createGain();bass.type="sine";
   bass.frequency.setValueAtTime(start?98:146.83,now);
   bass.frequency.exponentialRampToValueAtTime(start?196:55,now+.7);
   bassGain.gain.setValueAtTime(.0001,now);bassGain.gain.exponentialRampToValueAtTime(.2,now+.04);bassGain.gain.exponentialRampToValueAtTime(.0001,now+.85);
-  bass.connect(bassGain);bassGain.connect(ctx.destination);bass.start(now);bass.stop(now+.88);
+  bass.connect(bassGain);bassGain.connect(chanceAudioOutput(ctx));bass.start(now);bass.stop(now+.88);
 }
 function showGameLifecycleReveal(row){
   if(!row?.id||shownGameLifecycleEventIds.has(row.id))return;
