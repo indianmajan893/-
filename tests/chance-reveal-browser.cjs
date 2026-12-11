@@ -99,6 +99,7 @@ function extractFunction(name) {
       {player_name:"東",card_name:"超大当たり",emoji:"🌟",effect_text:"本人＋8,000点／他−3,000点"},
       {player_name:"南",card_name:"大外れ",emoji:"💀",effect_text:"本人−8,000点／他−4,000点"}
     ]}));
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
     const activation=await page.evaluate(()=>({
       visible:!$("chanceUseReveal").hidden,
       active:$("chanceUseReveal").classList.contains("active"),
