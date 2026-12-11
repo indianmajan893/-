@@ -23,7 +23,8 @@ function extractFunction(name) {
     await page.setContent('<style>' + css + '</style><div id="chanceReveal" class="chance-reveal" role="alert" aria-live="assertive" hidden></div><div id="chanceUseReveal" class="chance-use-reveal" role="alert" aria-live="assertive" hidden></div>');
     const script = [
       'let chanceRevealQueue=[],chanceRevealPlaying=false,chanceRevealTimers=[],chanceRevealRunId=0;',
-      'const shownChanceEventIds=new Set();let chanceUseRevealTimer=null;',
+      'const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set();let chanceUseRevealTimer=null,chanceUsedPlayerIds=new Set();',
+      'function chanceActivationKey(){return "test-activation"} function renderChanceDraw(){}',
       'function playPlutonSound(){} function playChanceActivationSound(){}',
       'function $(id){return document.getElementById(id)}',
       'function esc(v){return String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;", "\\x27":"&#39;"}[c]))}',
