@@ -19,13 +19,16 @@ function extractFunction(name) {
   throw new Error("unterminated function " + name);
 }
 
-test("per-device sound settings have volume, mute and preview controls", () => {
-  assert.match(html, /id="chanceAudioVolume"[^>]*type="range"/);
-  assert.match(html, /id="chanceAudioMuted"[^>]*type="checkbox"/);
-  assert.match(html, /id="chanceAudioTest"/);
-  assert.match(game, /localStorage\.setItem\("indianMahjongAudioSettings"/);
-  assert.match(game, /chanceAudioVolume=Math\.max\(0,Math\.min\(1,/);
-  assert.match(game, /chanceAudioMuted\?0:chanceAudioVolume/);
+test("speaker-only sound toggle is saved per device without volume or preview controls", () => {
+  assert.match(html, /id="audioToggleButton"/);
+  assert.match(html, /class="audio-icon audio-icon-on"/);
+  assert.match(html, /class="audio-icon audio-icon-off"/);
+  assert.doesNotMatch(html, /chanceAudioVolume|chanceAudioMuted|chanceAudioTest/);
+  assert.doesNotMatch(html, /試聴室|音声テスト/);
+  assert.match(game, /localStorage\\.setItem\\("indianMahjongAudioSettings"/);
+  assert.match(game, /chanceAudioMuted\\?0:chanceAudioVolume/);
+  assert.match(game, /chanceAudioMuted=!chanceAudioMuted;saveChanceAudioSettings\(\)/);
+  assert.match(game, /button\\.setAttribute\\("aria-pressed",String\\(chanceAudioMuted\\)\\)/);
 });
 
 test("all chance-card and lifecycle sounds pass through the local master gain", () => {
