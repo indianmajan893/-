@@ -49,7 +49,7 @@ let chanceAudioContext=null,chanceAudioUnlocked=false,chanceAudioMasterGain=null
 let chanceAudioResumePromise=null,chanceAudioResumeStartedAt=0,chanceAudioResumeAttempt=0,chanceAudioPending=[];
 let chanceAudioHiddenClock=null,chanceAudioForegroundCheck=null,chanceAudioForegroundClockBaseline=null,chanceAudioStateListener=null,chanceAudioAwaitingGesture=false;
 let chanceAudioVolume=0.72,chanceAudioMuted=false;
-try{const saved=JSON.parse(localStorage.getItem("indianMahjongAudioSettings")||"null");if(saved){chanceAudioVolume=Math.max(0,Math.min(1,Number(saved.volume??.72)));chanceAudioMuted=saved.muted===true;}}catch{}
+try{const saved=JSON.parse(localStorage.getItem("indianMahjongAudioSettings")||"null");if(saved)chanceAudioMuted=saved.muted===true;}catch{}
 let shownGameLifecycleEventIds=new Set(),gameLifecycleTimer=null,gameLifecycleStartTimer=null;
 let chanceUseRevealStartTimer=null;
 function sharedEventStartDelay(createdAt,leadMs=900){
@@ -70,12 +70,15 @@ function chanceAudioOutput(ctx){
   return chanceAudioMasterGain;
 }
 function saveChanceAudioSettings(){
-  try{localStorage.setItem("indianMahjongAudioSettings",JSON.stringify({volume:chanceAudioVolume,muted:chanceAudioMuted}));}catch{}
+  try{localStorage.setItem("indianMahjongAudioSettings",JSON.stringify({muted:chanceAudioMuted}));}catch{}
   if(chanceAudioContext&&chanceAudioContext.state==="running")chanceAudioOutput(chanceAudioContext);
-  const volume=$("chanceAudioVolume"),mute=$("chanceAudioMuted"),label=$("chanceAudioValue");
-  if(volume)volume.value=String(Math.round(chanceAudioVolume*100));
-  if(mute)mute.checked=chanceAudioMuted;
-  if(label)label.textContent=chanceAudioMuted?"消音":Math.round(chanceAudioVolume*100)+"%";
+  const button=$("audioToggleButton");
+  if(button){
+    button.classList.toggle("is-muted",chanceAudioMuted);
+    button.setAttribute("aria-pressed",String(chanceAudioMuted));
+    button.setAttribute("aria-label",chanceAudioMuted?"音声をONにする":"音声をOFFにする");
+    button.title=chanceAudioMuted?"音声OFF":"音声ON";
+  }
 }
 function flushChanceAudioQueue(){
   if(!chanceAudioContext||chanceAudioContext.state!=="running"||!chanceAudioUnlocked)return;
@@ -1280,9 +1283,7 @@ function leaveLocal(msg){
   currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];
   $("gamePanel").hidden=true;$("loginPanel").hidden=false;$("resumePanel").hidden=true;refreshRuleChoiceFromSaved(true);notify(msg);
 }
-$("chanceAudioVolume").addEventListener("input",()=>{chanceAudioVolume=Math.max(0,Math.min(1,Number($("chanceAudioVolume").value)/100));saveChanceAudioSettings();});
-$("chanceAudioMuted").addEventListener("change",()=>{chanceAudioMuted=$("chanceAudioMuted").checked;saveChanceAudioSettings();});
-$("chanceAudioTest").addEventListener("click",playAudioTest);
+$("audioToggleButton").addEventListener("click",()=>{chanceAudioMuted=!chanceAudioMuted;saveChanceAudioSettings();});
 saveChanceAudioSettings();
 $("homeLink").addEventListener("click",returnToHome);
 $("resumeButton").addEventListener("click",resumeRoom);
