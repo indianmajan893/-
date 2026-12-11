@@ -155,3 +155,83 @@ test("leaving a room cancels pending animation timers and clears the overlay", (
   assert.ok(h.timers.every(t => t.cleared));
   assert.equal(h.sandbox.chanceRevealTimers.length, 0);
 });
+
+
+test("each jackpot and miss outcome has its own pachinko-style sound sequence", () => {
+  const makeAudio=()=> {
+    const nodes=[];
+    const node=()=>({
+      gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},
+      frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},
+      connect(){},start(){},stop(){},type:""
+    });
+    const context={currentTime:1,state:"running",destination:{},
+      createGain(){nodes.push("gain");return node();},
+      createOscillator(){nodes.push("oscillator");return node();}
+    };
+    return {context,nodes};
+  };
+  const expected={"超大当たり":6,"大当たり":4,"ハズレ":4,"大外れ":4};
+  for(const [name,count] of Object.entries(expected)){
+    const audio=makeAudio();
+    const sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true};
+    vm.runInNewContext(extractFunction("playChanceOutcomeSound"),sandbox);
+    sandbox.playChanceOutcomeSound(name);
+    assert.equal(audio.nodes.filter(n=>n==="oscillator").length,count,name+" unique sound sequence");
+  }
+});
+
+test("game start and finish sounds are distinct and generated with Web Audio", () => {
+  const makeAudio=()=> {
+    const nodes=[];
+    const node=()=>({
+      gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},
+      frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},
+      connect(){},start(){},stop(){},type:""
+    });
+    return {nodes,context:{currentTime:1,state:"running",destination:{},
+      createGain(){nodes.push("gain");return node();},
+      createOscillator(){nodes.push("oscillator");return node();}
+    }};
+  };
+  for(const type of ["game_started","game_finished"]){
+    const audio=makeAudio(),sandbox={chanceAudioContext:audio.context,chanceAudioUnlocked:true};
+    vm.runInNewContext(extractFunction("playGameLifecycleSound"),sandbox);
+    sandbox.playGameLifecycleSound(type);
+    assert.equal(audio.nodes.filter(n=>n==="oscillator").length,6,type);
+  }
+});
+
+test("game lifecycle announcements show correct round, players and completion copy", () => {
+  const makeOverlay=()=>({
+    hidden:true,className:"game-lifecycle-reveal",innerHTML:"",
+    classList:{add(name){overlay.className+=" "+name;},remove(name){overlay.className=overlay.className.replace(name,"");}}
+  });
+  const overlay=makeOverlay(),timers=[];
+  const sandbox={
+    shownGameLifecycleEventIds:new Set(),gameLifecycleTimer:null,
+    $("gameLifecycleReveal"){return overlay;},
+    esc:v=>String(v),
+    requestAnimationFrame:fn=>fn(),
+    playGameLifecycleSound:type=>{sandbox.lastSound=type;},
+    setTimeout:(fn,delay)=>{const t={fn,delay};timers.push(t);return t;},
+    clearTimeout(){},
+  };
+  vm.runInNewContext(extractFunction("showGameLifecycleReveal"),sandbox);
+  sandbox.showGameLifecycleReveal({id:"start-1",event_type:"game_started",payload:{wind:"東",hand_no:1,players:[{display_name:"東家"},{display_name:"南家"}]}});
+  assert.equal(overlay.hidden,false);
+  assert.ok(overlay.className.includes("is-start"));
+  assert.ok(overlay.innerHTML.includes("ゲームスタート！"));
+  assert.ok(overlay.innerHTML.includes("東1局"));
+  assert.ok(overlay.innerHTML.includes("東家 ・ 南家"));
+  assert.equal(sandbox.lastSound,"game_started");
+  assert.equal(timers[0].delay,5200);
+  sandbox.showGameLifecycleReveal({id:"end-1",event_type:"game_finished",payload:{wind:"南",hand_no:4}});
+  assert.ok(overlay.className.includes("is-finish"));
+  assert.ok(overlay.innerHTML.includes("ゲーム終了！"));
+  assert.ok(overlay.innerHTML.includes("最終局：南4局"));
+  assert.equal(sandbox.lastSound,"game_finished");
+  assert.equal(timers[1].delay,6200);
+  sandbox.showGameLifecycleReveal({id:"end-1",event_type:"game_finished",payload:{wind:"南",hand_no:4}});
+  assert.equal(timers.length,2,"duplicate event must not replay");
+});
