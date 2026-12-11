@@ -894,3 +894,42 @@ fieldset.home-rule-fields{border:0}
 #ngSettings[open]>summary{margin-bottom:12px}
 #hostDealPanel>summary.section-heading{margin-bottom:0}
 #hostDealPanel[open]>summary.section-heading{margin-bottom:12px}
+
+
+/* チャンスカード抽選・全員同期演出 */
+.chance-draw-panel { border-color: rgba(233,200,120,.65); }
+.chance-draw-button { width:100%; min-height:58px; font-size:18px; font-weight:900; letter-spacing:.04em; }
+.chance-draw-results { display:grid; gap:8px; margin-top:14px; }
+.chance-draw-result { display:grid; grid-template-columns:minmax(75px, .7fr) 1fr; gap:2px 10px; padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:rgba(0,0,0,.13); }
+.chance-draw-result strong { grid-row:span 2; align-self:center; }
+.chance-draw-result span { font-weight:900; color:var(--gold); }
+.chance-draw-result small { color:var(--muted); font-size:11px; }
+.chance-reveal[hidden] { display:none !important; }
+.chance-reveal { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:hidden; color:#fff; isolation:isolate; background:#000; opacity:0; pointer-events:none; transition:opacity .18s ease; }
+.chance-reveal.active { opacity:1; }
+.chance-reveal-backdrop { position:absolute; inset:0; opacity:0; transition:opacity .45s ease; }
+.chance-reveal.heaven .chance-reveal-backdrop { background:radial-gradient(circle at 50% 42%,#fff9d6 0,#f4d77d 14%,#9d762f 34%,#17121f 78%,#050509 100%); }
+.chance-reveal.hell .chance-reveal-backdrop { background:radial-gradient(circle at 50% 42%,#9d160d 0,#4b080d 23%,#19060b 56%,#020204 100%); }
+.chance-reveal.revealed .chance-reveal-backdrop { opacity:1; }
+.chance-pluton-word { position:absolute; z-index:2; font-size:clamp(38px,11vw,90px); font-weight:1000; letter-spacing:.18em; color:#fff; text-shadow:0 0 10px #fff,0 0 35px currentColor; opacity:0; transform:scale(1.7); filter:blur(14px); }
+.chance-reveal.pluton.active:not(.revealed) .chance-pluton-word { animation:chance-pluton .85s ease-out forwards; }
+.chance-reveal.regular .chance-pluton-word { display:none; }
+.chance-reveal-content { position:relative; z-index:3; width:min(92vw,520px); padding:30px 22px; text-align:center; opacity:0; transform:scale(.72) translateY(28px); filter:blur(12px); transition:opacity .5s ease,transform .65s cubic-bezier(.16,1,.3,1),filter .5s ease; }
+.chance-reveal.revealed .chance-reveal-content { opacity:1; transform:scale(1) translateY(0); filter:blur(0); }
+.chance-reveal-icon { font-size:clamp(68px,18vw,132px); line-height:1.2; margin:6px 0 14px; filter:drop-shadow(0 0 22px currentColor); }
+.chance-reveal.heaven .chance-reveal-icon,.chance-reveal.heaven h2 { color:#fff1a8; text-shadow:0 0 12px #fff,0 0 32px #e7bb54; }
+.chance-reveal.hell .chance-reveal-icon,.chance-reveal.hell h2 { color:#ff5b42; text-shadow:0 0 12px #ff2a16,0 0 34px #a00; }
+.chance-aura { font-size:clamp(30px,8vw,52px); margin-bottom:12px; animation:chance-float 2s ease-in-out infinite; }
+.chance-reveal-player { font-size:15px; font-weight:800; letter-spacing:.08em; }
+.chance-reveal h2 { margin:10px 0 14px; font-size:clamp(34px,9vw,58px); font-weight:1000; letter-spacing:.08em; }
+.chance-reveal-effect { display:inline-block; max-width:100%; margin:0; padding:13px 18px; border:1px solid rgba(255,255,255,.5); border-radius:12px; background:rgba(0,0,0,.4); font-size:clamp(15px,4vw,20px); font-weight:900; line-height:1.6; }
+.chance-reveal.heaven:after,.chance-reveal.hell:after { content:""; position:absolute; inset:-40%; z-index:1; pointer-events:none; opacity:0; }
+.chance-reveal.heaven.revealed:after { background:repeating-conic-gradient(from 0deg,transparent 0 10deg,rgba(255,245,190,.18) 11deg 13deg,transparent 14deg 22deg); animation:chance-rays 9s linear infinite; opacity:.7; }
+.chance-reveal.hell.revealed:after { background:repeating-conic-gradient(from 0deg,transparent 0 12deg,rgba(255,30,12,.12) 13deg 16deg,transparent 17deg 25deg); animation:chance-rays 12s linear infinite reverse; opacity:.8; }
+@keyframes chance-pluton { 0%{opacity:0;transform:scale(1.8);filter:blur(20px)} 18%{opacity:1;transform:scale(.95);filter:blur(0)} 45%{opacity:1;transform:scale(1);filter:brightness(2)} 100%{opacity:0;transform:scale(.7);filter:blur(8px)} }
+@keyframes chance-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+@keyframes chance-rays { to{transform:rotate(360deg)} }
+@media (prefers-reduced-motion: reduce) {
+  .chance-reveal,.chance-reveal-content,.chance-reveal-backdrop { transition:none !important; }
+  .chance-aura,.chance-reveal:after { animation:none !important; }
+}
