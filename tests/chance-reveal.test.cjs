@@ -373,6 +373,19 @@ test("ultra jackpot plays the seven-flash cue before revealing its card",()=>{
   assert.ok(!reveal.includes("const pluton=legendary;"));
 });
 
+test("ultra jackpot has a ten-second original fanfare and tap-to-skip audio cutoff",()=>{
+  const fn=game.slice(game.indexOf("function playChanceOutcomeSound"),game.indexOf("function playGameLifecycleSound"));
+  const sound=fn.slice(fn.indexOf('if(cardName==="超大当たり"){'),fn.indexOf('}else if(cardName==="大当たり"){'));
+  assert.ok(sound.includes("chanceRevealSoundMaster=master;"));
+  assert.ok(sound.includes("now+10.35"));
+  assert.ok(sound.includes("for(let i=0;i<24;i++)"));
+  assert.ok(sound.includes("const climb="));
+  assert.ok(game.includes("function stopChanceRevealAudio()"));
+  assert.ok(game.includes("stopChanceRevealAudio();"));
+  assert.ok(game.includes("pluton?13200:"));
+  assert.ok(game.includes("gain.setTargetAtTime(.0001,now,.025)"));
+});
+
 test("all full-screen announcements are dismissible and cancel their timers",()=>{
   assert.ok(game.includes("function dismissChanceReveal()"));
   assert.ok(game.includes("function dismissChanceUseReveal()"));
