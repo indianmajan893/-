@@ -112,7 +112,7 @@ function finishCurrent(h) {
 
 test("pluton sound synthesizes a vacuum drop, hard impact, and filtered noise", () => {
   const audio=makeSoundHarness(),sandbox=audio.sandbox;
-  vm.runInNewContext(["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady","playPlutonSound"].map(extractFunction).join("\\n"),sandbox);
+  vm.runInNewContext(["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady","playPlutonSound"].map(extractFunction).join("\n"),sandbox);
   sandbox.playPlutonSound();
   assert.ok(audio.nodes.filter(n=>n==="oscillator").length>=7);
   assert.equal(audio.nodes.filter(n=>n==="bufferSource").length,2);
@@ -194,7 +194,7 @@ test("each jackpot and miss outcome has a distinct arcade sound sequence", () =>
   const signatures={};
   for(const name of ["超大当たり","大当たり","ハズレ","大外れ","追い風","門前清","大荒れ"]){
     const audio=makeSoundHarness(),sandbox=audio.sandbox;
-    vm.runInNewContext(["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady","playChanceOutcomeSound"].map(extractFunction).join("\\n"),sandbox);
+    vm.runInNewContext(["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady","playChanceOutcomeSound"].map(extractFunction).join("\n"),sandbox);
     sandbox.playChanceOutcomeSound(name);
     signatures[name]=audio.nodes.filter(n=>n==="oscillator").length+":"+audio.nodes.filter(n=>n==="bufferSource").length;
     assert.ok(audio.nodes.includes("oscillator"),name+" must produce sound");
@@ -209,7 +209,7 @@ test("game start and finish sounds are distinct and generated with Web Audio", (
   const signatures=[];
   for(const type of ["game_started","game_finished"]){
     const audio=makeSoundHarness(),sandbox=audio.sandbox;
-    vm.runInNewContext(["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady","playGameLifecycleSound"].map(extractFunction).join("\\n"),sandbox);
+    vm.runInNewContext(["arcadeTone","arcadeImpact","arcadeNoise","arcadeSoundReady","playGameLifecycleSound"].map(extractFunction).join("\n"),sandbox);
     sandbox.playGameLifecycleSound(type);
     signatures.push(audio.nodes.filter(n=>n==="oscillator").length+":"+audio.nodes.filter(n=>n==="bufferSource").length);
   }
