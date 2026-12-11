@@ -484,7 +484,9 @@ async function refreshRoom(){
       (chanceRows||[]).forEach(x=>{
         const age=Date.now()-Date.parse(x.created_at||"");
         if(!Number.isFinite(age)||age<0||age>replayWindowMs)return;
-        if(x.event_type==="chance_cards_activated"){
+        if(x.event_type==="chance_card_drawn"){
+          showChanceReveal(chanceDrawFromRow(x));
+        }else if(x.event_type==="chance_cards_activated"){
           showChanceUseReveal(x.payload,chanceActivationKey(x.payload,x.half_no),x.created_at);
         }else if(x.event_type==="game_started"||x.event_type==="game_finished"){
           showGameLifecycleReveal(x);
