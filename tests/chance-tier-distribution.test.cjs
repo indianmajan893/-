@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const game = fs.readFileSync("game.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("style.css", "utf8");
+const orderFix = fs.readFileSync("supabase/migrations/20261211130000_fix_chance_tier_weighted_selection_order.sql", "utf8");
 
 test("super jackpot and catastrophe are independent chance tiers", () => {
   assert.match(game, /\["超大当たり"[^\n]+,"超大当たり"/);
@@ -46,4 +47,26 @@ test("sound controls live outside the in-game panel", () => {
 
 test("legacy four-tier local settings are migrated without changing total odds", () => {
   assert.match(game,/prior\.超大当たり===undefined\|\|prior\.大外れ===undefined/);
+});
+
+test("free probability inputs are auto-saved and passed to the room RPC", () => {
+  assert.match(game,/homeChanceSettings"\)\.addEventListener\("input"/);
+  assert.match(game,/localStorage\.setItem\("indianMahjongChanceSettings",JSON\.stringify\(config\)\)/);
+  assert.match(game,/p_probabilities:p\.probabilities/);
+  assert.match(game,/p_probabilities:chanceProbabilitiesValue/);
+});
+
+test("weighted tier selection chooses the first cumulative probability boundary", () => {
+  assert.match(orderFix,/ORDER BY cumulative ASC LIMIT 1/);
+  assert.doesNotMatch(orderFix,/WHEN ''大当たり'' THEN 1 WHEN ''中当たり'' THEN 2/);
+  const tiers = [
+    ["超大当たり",1],["大当たり",9],["中当たり",40],
+    ["小当たり",40],["ハズレ",9],["大外れ",1]
+  ];
+  let cumulative=0;
+  const boundaries=tiers.map(([tier,weight])=>({tier,boundary:cumulative+=weight}));
+  assert.equal(boundaries.reduce((a,b)=>a+b.boundary,0)>0,true);
+  for(const [roll,expected] of [[0,"超大当たり"],[1,"大当たり"],[9,"中当たり"],[49,"小当たり"],[89,"ハズレ"],[99,"大外れ"]]){
+    assert.equal(boundaries.find(x=>x.boundary>roll).tier,expected);
+  }
 });
