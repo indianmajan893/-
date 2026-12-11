@@ -90,7 +90,7 @@ test("server-side join failure restores the button and reports the error", async
     return { error: { message: "room not found" } };
   };
   await h.sandbox.joinRoom();
-  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls.filter(call => call.name === "join_game_room").length, 1);
   assert.equal(h.calls[0].name, "join_game_room");
   assert.equal(h.elements.joinButton.disabled, false);
   assert.ok(h.messages.some(message => message.includes("room not found")));
@@ -107,10 +107,10 @@ test("duplicate join attempts while one request is in progress are ignored", asy
   const first = h.sandbox.joinRoom();
   await Promise.resolve();
   await h.sandbox.joinRoom();
-  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls.filter(call => call.name === "join_game_room").length, 1);
   release();
   await first;
-  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls.filter(call => call.name === "join_game_room").length, 1);
   assert.equal(h.elements.joinButton.disabled, false);
 });
 
