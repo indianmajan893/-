@@ -254,14 +254,22 @@ function playChanceAnticipationSound(grade){
 function playPlutonSound(){
   if(!arcadeSoundReady(playPlutonSound))return;
   const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx),master=ctx.createGain();
-  master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.95,now+.035);master.gain.setValueAtTime(.82,now+.22);master.gain.exponentialRampToValueAtTime(.0001,now+.92);master.connect(out);
-  // Signature vacuum drop followed by a hard mechanical rupture.
-  arcadeNoise(ctx,master,0,.56,.24,"lowpass",6200,65);
-  arcadeTone(ctx,master,920,38,.015,.64,.3,"sawtooth","lowpass",4600,90);
-  arcadeTone(ctx,master,420,31,.025,.78,.23,"square","lowpass",2600,70);
-  arcadeImpact(ctx,master,.57,.62,142,.48);
-  arcadeNoise(ctx,master,.58,.22,.28,"highpass",6800,1200);
-  [880,1174.66,1567.98].forEach((f,i)=>arcadeTone(ctx,master,f,f*1.015,.62+i*.045,.48,.11,"triangle","highpass",7200,2400));
+  master.gain.setValueAtTime(.0001,now);
+  master.gain.exponentialRampToValueAtTime(.88,now+.025);
+  master.gain.setValueAtTime(.72,now+.16);
+  master.gain.exponentialRampToValueAtTime(.0001,now+1.72);
+  master.connect(out);
+  // Original high-voltage jackpot sting: pressure collapse, relay strikes, then a bright rising fanfare.
+  arcadeNoise(ctx,master,0,.42,.2,"lowpass",5200,90);
+  arcadeTone(ctx,master,310,34,.012,.48,.28,"sine","lowpass",980,48);
+  arcadeTone(ctx,master,760,58,.02,.52,.19,"triangle","bandpass",3600,160);
+  [0,.16,.34].forEach((at,i)=>{
+    arcadeImpact(ctx,master,.48+at,.32-i*.035,178+i*34,.2);
+    arcadeNoise(ctx,master,.49+at,.11,.12,"highpass",4600+i*500,1800);
+  });
+  const notes=[587.33,739.99,932.33,1174.66,1396.91,1760];
+  notes.forEach((f,i)=>arcadeTone(ctx,master,f,f*1.006,.92+i*.075,.62,.13+i*.008,.16,i%2?"triangle":"sawtooth","highpass",8200,3100));
+  [880,1108.73,1396.91,1760].forEach((f,i)=>arcadeTone(ctx,master,f,f,1.38+i*.035,.42,.105,"triangle","lowpass",5600,2300,i*2));
 }
 function playChanceActivationSound(){
   if(!arcadeSoundReady(playChanceActivationSound))return;
@@ -977,14 +985,14 @@ function playChanceRevealQueue(){
     requestAnimationFrame(()=>overlay.classList.add("active"));
     if(!pluton)playChanceAnticipationSound(grade);
   },startDelay));
-  const teaseDelay=startDelay+(pluton?620:grade==="hot"?420:700);
+  const teaseDelay=startDelay+(pluton?560:grade==="hot"?420:700);
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
     phase("tease");
     if(pluton)playPlutonSound();
   },teaseDelay));
-  const revealDelay=startDelay+(pluton?1680:grade==="hot"?1120:1480);
-  const duration=startDelay+(pluton?6500:grade==="hot"?5700:5300);
+  const revealDelay=startDelay+(pluton?2180:grade==="hot"?1120:1480);
+  const duration=startDelay+(pluton?6900:grade==="hot"?5700:5300);
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
     overlay.classList.add("revealed");
