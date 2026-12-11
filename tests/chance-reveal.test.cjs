@@ -33,6 +33,7 @@ function makeHarness() {
     }
   };
   const sandbox = {
+    CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "大外れ":"共倒れ" },
     chanceChannel: { unsubscribe: true },
     chanceRealtimeReady: true,
     chanceRevealQueue: [],
@@ -277,7 +278,7 @@ test("game lifecycle events are replayed from room history and delivered over re
 });
 
 test("rare card labels are renamed without changing stable card identifiers", () => {
-  const sandbox = { esc: value => String(value ?? "") };
+  const sandbox = { CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "大外れ":"共倒れ" }, esc: value => String(value ?? "") };
   vm.runInNewContext(extractFunction("chanceCardDisplayName") + "\\n" + extractFunction("chanceCardMarkup"), sandbox);
   const expected = {
     "超大当たり": "独り勝ち",
