@@ -39,9 +39,11 @@ function makeHarness() {
     chanceRevealPlaying: false,
     chanceRevealTimers: [],
     chanceRevealRunId: 0,
+    chanceUseRevealTimer: null,
+    chanceUseRevealOverlay: {hidden:true,innerHTML:"",classList:{remove(){}}},
     shownChanceEventIds: new Set(),
     client: { removeChannel() {} },
-    $: id => id === "chanceReveal" ? overlay : null,
+    $: id => id === "chanceReveal" ? overlay : id === "chanceUseReveal" ? sandbox.chanceUseRevealOverlay : null,
     esc: value => String(value ?? ""),
     playPlutonSound() {},
     requestAnimationFrame: callback => callback(),
@@ -94,9 +96,9 @@ test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", (
 });
 
 test("audio unlock is wired to the first user gesture", () => {
-  assert.match(game,/document\\.addEventListener\\(["']pointerdown["'],\\s*unlockChanceAudio/);
-  assert.match(game,/document\\.addEventListener\\(["']keydown["'],\\s*unlockChanceAudio/);
-  assert.match(game,/function playPlutonSound\\(\\)/);
+  assert.match(game,/document\.addEventListener\\(["']pointerdown["'],\\s*unlockChanceAudio/);
+  assert.match(game,/document\.addEventListener\\(["']keydown["'],\\s*unlockChanceAudio/);
+  assert.match(game,/function playPlutonSound\(\)/);
 });
 
 test("all four rare cards select the correct angel/devil and pluton states", () => {
