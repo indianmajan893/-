@@ -1170,7 +1170,10 @@ function renderPlayers(){
   $("players").innerHTML=players.map(p=>{
     const own=p.user_id===currentUser.id,dealerSeat=Number(p.seat)===Number(currentRoom.dealer_seat),card=cards.find(c=>c.player_id===p.id);
     const cardText=!isDealt()?"配布待ち":!isRevealed()?(own?"？？？":card?.card_name||"未配布"):card?.card_name||"カード情報なし";
-    return `<div class="player-card"><div class="player-name">${esc(p.display_name)}</div><div class="player-role">${own?"あなた":""}${dealerSeat?"　親":""}${Number(p.seat)===1?"　ホスト":""}</div><div class="card-value ${own&&!isRevealed()?"hidden-card":""}">${esc(cardText)}</div></div>`;
+    const chance=chanceDraws.find(d=>d.player_id===p.id);
+    const chanceStatus=chance?(chanceUsedPlayerIds.has(p.id)?"発動済み":"次局開始時に自動発動"):"";
+    const chanceEffect=chance?`<div class="player-chance-effect"><strong>チャンスカード効果 · ${esc(chanceStatus)}</strong><small>${esc(chance.effect_text||"")}</small></div>`:"";
+    return `<div class="player-card"><div class="player-name">${esc(p.display_name)}</div><div class="player-role">${own?"あなた":""}${dealerSeat?"　親":""}${Number(p.seat)===1?"　ホスト":""}</div><div class="card-value ${own&&!isRevealed()?"hidden-card":""}">${esc(cardText)}</div>${chanceEffect}</div>`;
   }).join("");
 }
 function renderLatestResult(){
