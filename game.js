@@ -46,6 +46,7 @@ const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set();
 let chanceUseSelections={},chanceUsedPlayerIds=new Set(),chanceUseLockedRounds=new Set(),chanceUseTransitionPending=false;
 let chanceUseRevealTimer=null;
 let chanceAudioContext=null,chanceAudioUnlocked=false,chanceAudioMasterGain=null;
+let chanceAudioResumePromise=null,chanceAudioPending=[];
 let chanceAudioVolume=0.72,chanceAudioMuted=false;
 try{const saved=JSON.parse(localStorage.getItem("indianMahjongAudioSettings")||"null");if(saved){chanceAudioVolume=Math.max(0,Math.min(1,Number(saved.volume??.72)));chanceAudioMuted=saved.muted===true;}}catch{}
 let shownGameLifecycleEventIds=new Set(),gameLifecycleTimer=null,gameLifecycleStartTimer=null;
@@ -70,21 +71,65 @@ function saveChanceAudioSettings(){
   if(mute)mute.checked=chanceAudioMuted;
   if(label)label.textContent=chanceAudioMuted?"消音":Math.round(chanceAudioVolume*100)+"%";
 }
+function flushChanceAudioQueue(){
+  if(!chanceAudioContext||chanceAudioContext.state!=="running"||!chanceAudioUnlocked)return;
+  const pending=chanceAudioPending.splice(0);
+  pending.forEach(play=>{try{play();}catch(error){console.warn("効果音の再生に失敗しました",error);}});
+}
+function resumeChanceAudio(){
+  const ctx=chanceAudioContext;
+  if(!ctx||ctx.state==="closed")return Promise.resolve(false);
+  if(ctx.state==="running"){chanceAudioUnlocked=true;flushChanceAudioQueue();return Promise.resolve(true);}
+  if(chanceAudioResumePromise)return chanceAudioResumePromise;
+  try{
+    chanceAudioResumePromise=ctx.resume().then(()=>{
+      const running=ctx.state==="running";
+      if(running){chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();}
+      return running;
+    }).catch(()=>false).finally(()=>{chanceAudioResumePromise=null;});
+  }catch{chanceAudioResumePromise=Promise.resolve(false);}
+  return chanceAudioResumePromise;
+}
+function playWhenChanceAudioReady(callback){
+  if(!chanceAudioContext)return false;
+  if(chanceAudioContext.state==="running"&&chanceAudioUnlocked)return true;
+  chanceAudioPending.push(callback);
+  resumeChanceAudio();
+  return false;
+}
 async function playAudioTest(){
   unlockChanceAudio();
-  if(chanceAudioContext?.state==="suspended"){try{await chanceAudioContext.resume();chanceAudioUnlocked=chanceAudioContext.state==="running";}catch{}}
-  if(chanceAudioContext?.state==="running")playChanceOutcomeSound("超大当たり");
-  else notify("この端末では音声を再生できません。ブラウザの音声設定をご確認ください。");
+  const ready=await resumeChanceAudio();
+  if(ready)playChanceOutcomeSound("超大当たり");
+  else notify("音声を有効化できませんでした。画面をタップしてもう一度お試しください。");
 }
 function unlockChanceAudio(){
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
-  if(!AudioCtx)return;
-  if(!chanceAudioContext)chanceAudioContext=new AudioCtx();
-  if(chanceAudioContext.state==="suspended")chanceAudioContext.resume().then(()=>{chanceAudioUnlocked=true;}).catch(()=>{});
-  else chanceAudioUnlocked=true;
+  if(!AudioCtx)return false;
+  try{
+    if(chanceAudioContext?.state==="closed"){chanceAudioContext=null;chanceAudioUnlocked=false;chanceAudioMasterGain=null;chanceAudioResumePromise=null;}
+    // iOS Safari/PWA: create the context and start a source node synchronously
+    // inside the trusted pointer/key gesture, not only resume() asynchronously.
+    if(!chanceAudioContext)chanceAudioContext=new AudioCtx();
+    const ctx=chanceAudioContext;
+    if(ctx.state==="running"){chanceAudioUnlocked=true;flushChanceAudioQueue();return true;}
+    const oscillator=ctx.createOscillator(),silentGain=ctx.createGain();
+    silentGain.gain.value=0.00001;
+    oscillator.connect(silentGain);silentGain.connect(ctx.destination);
+    oscillator.start();oscillator.stop(ctx.currentTime+0.012);
+    if(ctx.addEventListener)ctx.addEventListener("statechange",()=>{
+      if(ctx.state==="running"){chanceAudioUnlocked=true;chanceAudioMasterGain=null;flushChanceAudioQueue();}
+    });
+    resumeChanceAudio();
+    return true;
+  }catch(error){console.warn("音声の初期化に失敗しました",error);return false;}
 }
 function playChanceAnticipationSound(grade){
-  if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
+  if(!chanceAudioContext)return;
+  if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
+    playWhenChanceAudioReady(()=>playChanceAnticipationSound(grade));
+    return;
+  }
   const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx),hot=grade==="hot";
   const master=ctx.createGain();master.gain.value=.82;master.connect(out);
   // A rising three-note pulse, with a heartbeat that tightens the suspense.
@@ -106,7 +151,11 @@ function playChanceAnticipationSound(grade){
   });
 }
 function playPlutonSound(){
-  if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
+  if(!chanceAudioContext)return;
+  if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
+    playWhenChanceAudioReady(()=>playPlutonSound());
+    return;
+  }
   const ctx=chanceAudioContext,now=ctx.currentTime;
   const master=ctx.createGain();master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.8,now+.018);master.gain.exponentialRampToValueAtTime(.0001,now+.72);master.connect(chanceAudioOutput(ctx));
   const sub=ctx.createOscillator();sub.type="sine";sub.frequency.setValueAtTime(118,now);sub.frequency.exponentialRampToValueAtTime(34,now+.48);
@@ -126,7 +175,11 @@ function playPlutonSound(){
   rise.connect(riseGain);riseGain.connect(master);rise.start(now);rise.stop(now+.35);
 }
 function playChanceActivationSound(){
-  if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
+  if(!chanceAudioContext)return;
+  if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
+    playWhenChanceAudioReady(()=>playChanceActivationSound());
+    return;
+  }
   const ctx=chanceAudioContext,now=ctx.currentTime;
   [523.25,659.25,783.99].forEach((freq,i)=>{
     const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=freq;
@@ -135,7 +188,11 @@ function playChanceActivationSound(){
   });
 }
 function playChanceOutcomeSound(cardName){
-  if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
+  if(!chanceAudioContext)return;
+  if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
+    playWhenChanceAudioReady(()=>playChanceOutcomeSound(cardName));
+    return;
+  }
   const ctx=chanceAudioContext,now=ctx.currentTime,out=chanceAudioOutput(ctx);
   const tone=(freq,endFreq,at,duration,peak=.14,wave="sine",detune=0)=>{
     const osc=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
@@ -198,7 +255,11 @@ function playChanceOutcomeSound(cardName){
   }
 }
 function playGameLifecycleSound(eventType){
-  if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
+  if(!chanceAudioContext)return;
+  if(!chanceAudioUnlocked||chanceAudioContext.state!=="running"){
+    playWhenChanceAudioReady(()=>playGameLifecycleSound(eventType));
+    return;
+  }
   const ctx=chanceAudioContext,now=ctx.currentTime;
   const start=eventType==="game_started";
   const notes=start?[392,523.25,659.25,783.99,1046.5]:[783.99,659.25,523.25,392,261.63];
@@ -1095,11 +1156,10 @@ $("dealButton").addEventListener("click",dealCards);
 $("drawChanceButton").addEventListener("click",drawChanceCard);
 document.addEventListener("pointerdown",unlockChanceAudio,{passive:true});
 document.addEventListener("keydown",unlockChanceAudio);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&chanceAudioContext?.state==="suspended")resumeChanceAudio();});
+window.addEventListener("pageshow",()=>{if(chanceAudioContext?.state==="suspended")resumeChanceAudio();});
 $("exchangeButton").addEventListener("click",exchangeCard);
 $("resultPanel").addEventListener("change",e=>{if(e.target.matches('input[name="resultType"]'))renderResultForm();});
 $("submitResultButton").addEventListener("click",submitResult);
 $("nextRoundButton").addEventListener("click",nextRound);
 $("finishHalfButton").addEventListener("click",finishHalf);
-$("leaveButton").addEventListener("click",returnToHome);
-$("dissolveButton").addEventListener("click",dissolveRoom);
-initialize();
