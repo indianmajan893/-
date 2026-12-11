@@ -1122,3 +1122,12 @@ fieldset.home-rule-fields{border:0}
 .player-chance-effect{display:grid;gap:4px;margin-top:9px;padding:9px 11px;border:1px solid rgba(239,204,126,.28);border-radius:9px;background:rgba(214,181,109,.07);text-align:left}
 .player-chance-effect strong{color:#f0d28e;font-size:11px;letter-spacing:.02em}
 .player-chance-effect small{color:#e5e7ee;font-size:12px;line-height:1.55}
+
+
+/* Header-only audio toggle */
+.audio-toggle-button{width:36px;height:36px;min-width:36px;padding:7px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(243,199,94,.55);border-radius:9px;background:rgba(0,0,0,.24);color:#f3c75e;cursor:pointer}
+.audio-toggle-button:focus-visible{outline:2px solid #f3c75e;outline-offset:3px}
+.audio-icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.audio-icon-off{display:none}
+.audio-toggle-button.is-muted .audio-icon-on{display:none}
+.audio-toggle-button.is-muted .audio-icon-off{display:block}
