@@ -589,6 +589,8 @@ function initializeHomeChanceSettings(){
   saveHomeChanceConfig();
 }
 async function initialize(){
+  window.__mahjongAppBooted=true;
+  if(window.__mahjongAppBootTimer){clearTimeout(window.__mahjongAppBootTimer);window.__mahjongAppBootTimer=null;}
   try{
     $("connectionStatus").textContent="接続中…";
     await withConnectionTimeout(ensureAuthenticatedSession(),12000,"ログイン接続がタイムアウトしました。通信状態を確認して再試行してください");
@@ -602,8 +604,8 @@ async function initialize(){
     initialiseHomeNgSettings();
     initialiseRuleChoice();
     const inviteCode=readInviteRoomCode(window.location.search);if(inviteCode){$("joinCode").value=inviteCode;notify("招待リンクからルーム番号を読み込みました。名前を入力して参加してください");}const savedCode=sessionStorage.getItem("indianMahjongRoom");if(savedCode)showResumeOption(savedCode);
-    $("connectionStatus").textContent="オンライン";if($("retryConnectionButton"))$("retryConnectionButton").hidden=true;message("接続準備完了");
-  }catch(e){console.error(e);$("connectionStatus").textContent="接続エラー";if($("retryConnectionButton"))$("retryConnectionButton").hidden=false;message("ログインエラー："+e.message);}
+    $("connectionStatus").textContent="オンライン";window.__mahjongAppReady=true;if($("retryConnectionButton"))$("retryConnectionButton").hidden=true;message("接続準備完了");
+  }catch(e){console.error(e);window.__mahjongAppReady=false;$("connectionStatus").textContent="接続エラー";if($("retryConnectionButton"))$("retryConnectionButton").hidden=false;message("ログインエラー："+e.message);}
 }
 function showResumeOption(code){
   $("resumeRoomCode").textContent=code;
@@ -915,10 +917,11 @@ function playChanceRevealQueue(){
     playChanceRevealQueue();
   },duration));
 }
+function isChanceDrawPanelAvailable(room){return room?.chance_enabled===true&&!room?.half_finished;}
 function renderChanceDraw(){
   const panel=$("chanceDrawPanel");
   if(!panel||!currentRoom)return;
-  const available=currentRoom.chance_enabled===true&&isDealt()&&!currentRoom.half_finished;
+  const available=isChanceDrawPanelAvailable(currentRoom);
   panel.hidden=!available;
   if(!available)return;
   const revealed=isRevealed(),own=chanceDraws.find(d=>d.player_id===me()?.id);
@@ -930,9 +933,9 @@ function renderChanceDraw(){
     (result?.result_type==="draw"&&result?.dealer_tenpai===true);
   const hasNextHand=willRepeat||Number(currentRoom.hand_no)<maxHands||(currentRoom.wind==="東"&&currentRoom.game_mode==="hanchan");
   $("drawChanceButton").hidden=revealed;
-  $("drawChanceButton").disabled=busy||!!own||!chanceRealtimeReady;
-  $("drawChanceButton").textContent=own?"このゲームのカードは引きました":chanceRealtimeReady?"チャンスカードを引く":"同期接続中…";
-  $("chanceDrawHint").textContent=!revealed?(own?"このゲームでは既にカードを引いています。":chanceRealtimeReady?"各プレイヤーはこのゲームで1回だけ引けます。":"全員への演出同期接続を確認しています。"):useLocked?"次局への進行が始まったため、カード使用の予約・変更は締め切りました。":hasNextHand?"次局の開始前までカードを使用予約できます。局が始まると変更・取り消しはできません。":"このゲームの最終局です。次局がないため、カード使用予約はできません。";
+  $("drawChanceButton").disabled=busy||!isDealt()||!!own||!chanceRealtimeReady;
+  $("drawChanceButton").textContent=own?"このゲームのカードは引きました":!isDealt()?"対局開始後に引けます":chanceRealtimeReady?"チャンスカードを引く":"同期接続中…";
+  $("chanceDrawHint").textContent=!isDealt()?"チャンスカード機能はONです。対局開始後に各プレイヤー1回だけ引けます。":!revealed?(own?"このゲームでは既にカードを引いています。":chanceRealtimeReady?"各プレイヤーはこのゲームで1回だけ引けます。":"全員への演出同期接続を確認しています。"):useLocked?"次局への進行が始まったため、カード使用の予約・変更は締め切りました。":hasNextHand?"次局の開始前までカードを使用予約できます。局が始まると変更・取り消しはできません。":"このゲームの最終局です。次局がないため、カード使用予約はできません。";
   $("chanceDrawResults").innerHTML=chanceDraws.length?chanceDraws.map(d=>{
     const selected=!!chanceUseSelections[d.player_id],used=chanceUsedPlayerIds.has(d.player_id),isOwn=d.player_id===me()?.id;
     const status=used?'<em class="chance-use-status selected">このゲームで使用済み</em>':selected?'<em class="chance-use-status selected">次局で使用予約中</em>':revealed?'<em class="chance-use-status">未使用</em>':'';
