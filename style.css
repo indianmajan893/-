@@ -1007,3 +1007,18 @@ fieldset.home-rule-fields{border:0}
 .audio-settings-panel{margin-bottom:14px}.audio-settings-panel>summary{cursor:pointer}.audio-volume-row{display:flex;justify-content:space-between;align-items:center;margin:12px 0 6px;font-weight:700}.audio-volume-slider{width:100%;accent-color:var(--gold,#d6b56d);margin:4px 0 14px}.audio-settings-panel .toggle-row{margin:8px 0 14px}
 
 .game-lifecycle-recap{margin:14px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.18);font-size:.92rem;opacity:.9}
+
+/* Combined chance-card point impact */
+.chance-use-impact{margin-top:18px;padding:16px;border:1px solid rgba(239,204,126,.42);border-radius:16px;background:rgba(255,255,255,.055);text-align:left}
+.chance-use-impact h3{margin:0;color:#f5d78e;font-size:18px;text-align:center}
+.chance-use-impact>p{margin:5px 0 12px;color:#c9ccda;font-size:12px;text-align:center}
+.chance-impact-rows{display:grid;gap:7px}
+.chance-impact-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.22)}
+.chance-impact-row strong{color:#fff}
+.chance-impact-row b{font-size:17px;font-variant-numeric:tabular-nums}
+.chance-impact-row b.positive{color:#8ee6ae}
+.chance-impact-row b.negative{color:#ff9b9b}
+.chance-impact-row b.zero{color:#d6d8e2}
+.chance-impact-note{margin-top:12px;padding:10px;border-radius:10px;background:rgba(245,211,135,.08);color:#f3d895;font-size:13px}
+.chance-impact-note p{margin:5px 0;color:#e1e3ec}
+.chance-impact-note small{color:#c3c7d5}
