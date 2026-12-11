@@ -40,12 +40,16 @@ function makeHarness() {
     chanceRevealTimers: [],
     chanceRevealRunId: 0,
     chanceUseRevealTimer: null,
+    gameLifecycleTimer: null,
     chanceUseRevealOverlay: {hidden:true,innerHTML:"",classList:{remove(){}}},
+    gameLifecycleRevealOverlay: {hidden:true,innerHTML:"",classList:{remove(){}}},
     shownChanceEventIds: new Set(),
+    shownGameLifecycleEventIds: new Set(),
     client: { removeChannel() {} },
-    $: id => id === "chanceReveal" ? overlay : id === "chanceUseReveal" ? sandbox.chanceUseRevealOverlay : null,
+    $: id => id === "chanceReveal" ? overlay : id === "chanceUseReveal" ? sandbox.chanceUseRevealOverlay : id === "gameLifecycleReveal" ? sandbox.gameLifecycleRevealOverlay : null,
     esc: value => String(value ?? ""),
     playPlutonSound() {},
+    playChanceOutcomeSound() {},
     requestAnimationFrame: callback => callback(),
     setTimeout: (callback, delay) => {
       const timer = { callback: () => { timer.executed = true; callback(); }, delay, cleared: false, executed: false };
