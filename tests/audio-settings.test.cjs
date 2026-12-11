@@ -134,9 +134,9 @@ test("host room dissolve calls the server RPC and exits locally only after succe
   };
   vm.runInNewContext(extractFunction("dissolveRoom"),sandbox);
   await sandbox.dissolveRoom();
-  assert.deepEqual(calls,[
+  assert.equal(JSON.stringify(calls),JSON.stringify([
     ["dissolve_game_room",{p_code:"123456"}],
     ["leaveLocal","ルームを解散しました"]
-  ]);
+  ]));
   assert.equal(button.disabled,false);
 });
