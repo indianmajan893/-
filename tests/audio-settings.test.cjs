@@ -7,8 +7,8 @@ const game = fs.readFileSync("game.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 
 function extractFunction(name) {
-  let start = game.indexOf("function " + name + "(");
-  if (start < 0) start = game.indexOf("async function " + name + "(");
+  let start = game.indexOf("async function " + name + "(");
+  if (start < 0) start = game.indexOf("function " + name + "(");
   assert.notEqual(start, -1, "missing function " + name);
   const brace = game.indexOf("{", start);
   let depth = 0;
