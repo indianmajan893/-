@@ -293,3 +293,15 @@ test("rare card labels are renamed without changing stable card identifiers", ()
   }
   assert.equal(sandbox.chanceCardDisplayName("追い風"), "追い風");
 });
+
+test("renamed rare-card descriptions retain the exact point effects", () => {
+  const expected = [
+    ["超大当たり", "引いた本人＋8,000点／他プレイヤーは各−3,000点！"],
+    ["大当たり", "引いた本人＋5,000点／他プレイヤーは各＋2,000点！"],
+    ["ハズレ", "引いた本人−4,000点／他プレイヤーは各＋2,000点！"],
+    ["大外れ", "引いた本人−8,000点／他プレイヤーも各−4,000点！"]
+  ];
+  for (const [stableName, effect] of expected) {
+    assert.ok(game.includes('["' + stableName + '","' + effect + '"'), stableName + " score effect remains unchanged");
+  }
+});
