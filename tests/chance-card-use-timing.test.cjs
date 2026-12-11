@@ -24,8 +24,9 @@ test("database rejects duplicate next-round transitions, including dealer repeat
 });
 
 test("realtime lock event uses the same room/half/round key as refresh and UI",()=>{
-  assert.match(game,/row\.event_type==="chance_card_use_locked"[\s\S]*?String\(currentRoom\.id\)\+":"+String\(row\.half_no\)\+":"+roundNo/);
-  assert.match(game,/String\(currentRoom\.id\)\+":"+String\(currentRoom\.half_no\)\+":"+String\(currentRoom\.round_no\)/);
+  assert.ok(game.includes('row.event_type==="chance_card_use_locked"'));
+  assert.ok(game.includes('chanceUseLockedRounds.add(String(currentRoom.id)+":"+String(row.half_no)+":"+roundNo)'));
+  assert.ok(game.includes('String(currentRoom.id)+":"+String(currentRoom.half_no)+":"+String(currentRoom.round_no)'));
 });
 
 test("UI hides reservation controls and explains the deadline after the lock event",()=>{
