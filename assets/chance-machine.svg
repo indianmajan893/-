@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+<defs>
+ <radialGradient id="core"><stop stop-color="#fff9c8"/><stop offset=".12" stop-color="#ffdf38"/><stop offset=".34" stop-color="#ff3b1e"/><stop offset=".62" stop-color="#17124d"/><stop offset="1" stop-color="#02030b"/></radialGradient>
+ <linearGradient id="rail" x2="0" y2="1"><stop stop-color="#eaffff"/><stop offset=".25" stop-color="#00cfff"/><stop offset=".55" stop-color="#332aff"/><stop offset=".8" stop-color="#ff235d"/><stop offset="1" stop-color="#fff1a1"/></linearGradient>
+ <radialGradient id="gold"><stop stop-color="#fffbd1"/><stop offset=".45" stop-color="#ffcb27"/><stop offset="1" stop-color="#d92c12"/></radialGradient>
+ <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M24 0V48M0 24H48" stroke="#54eaff" stroke-opacity=".16" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="#fff" fill-opacity=".35"/></pattern>
+</defs>
+<rect width="1200" height="900" fill="#03040e"/><rect width="1200" height="900" fill="url(#core)"/><rect width="1200" height="900" fill="url(#grid)"/>
+<g opacity=".95" fill="none" stroke-linecap="round">
+ <path d="M0 40L600 450 0 860M1200 40L600 450 1200 860M100 0L600 450 1100 0M100 900L600 450 1100 900" stroke="#ffed69" stroke-width="9"/>
+ <path d="M0 180L600 450 0 720M1200 180L600 450 1200 720" stroke="#ff244d" stroke-width="20"/>
+ <path d="M0 280L600 450 0 620M1200 280L600 450 1200 620" stroke="#00dfff" stroke-width="13"/>
+ <path d="M160 0L600 450 1040 0M160 900L600 450 1040 900" stroke="#fff" stroke-width="3"/>
+</g>
+<g fill="none" stroke="url(#rail)" stroke-width="18"><path d="M35 0V900M1165 0V900"/><path d="M0 35H1200M0 865H1200" stroke-width="12"/></g>
+<g transform="translate(600 450)">
+ <circle r="300" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/><circle r="270" fill="none" stroke="#ffdb3c" stroke-width="18"/><circle r="240" fill="none" stroke="#ff315a" stroke-width="7" stroke-dasharray="16 12"/><circle r="210" fill="none" stroke="#00eaff" stroke-width="6" stroke-dasharray="5 10"/>
+ <path d="M0-330L60-80 300-140 100 0 300 140 60 80 0 330-60 80-300 140-100 0-300-140-60-80Z" fill="url(#gold)" stroke="#fff7b1" stroke-width="8"/>
+ <circle r="150" fill="#080c26" stroke="#fff" stroke-width="8"/><circle r="128" fill="none" stroke="#ffcf25" stroke-width="14"/><circle r="106" fill="none" stroke="#ff2457" stroke-width="5"/>
+ <path d="M0-90L24-24 90 0 24 24 0 90-24 24-90 0-24-24Z" fill="#fff8d1" stroke="#ffb900" stroke-width="7"/>
+</g>
+<g fill="#fff"><circle cx="105" cy="130" r="8"/><circle cx="1090" cy="190" r="10"/><circle cx="140" cy="730" r="11"/><circle cx="1040" cy="760" r="8"/><circle cx="320" cy="95" r="6"/><circle cx="850" cy="105" r="7"/></g>
+<g fill="none" stroke="#fff" stroke-width="5" opacity=".8"><path d="M80 90l30 30m-30 0l30-30M1080 90l30 30m-30 0l30-30M80 770l30 30m-30 0l30-30M1080 770l30 30m-30 0l30-30"/></g>
+</svg>

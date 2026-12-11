@@ -26,7 +26,7 @@ function extractFunction(name) {
       'let chanceRevealQueue=[],chanceRevealPlaying=false,chanceRevealTimers=[],chanceRevealRunId=0;',
       'const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set(),shownGameLifecycleEventIds=new Set();let chanceUseRevealTimer=null,chanceUseRevealStartTimer=null,chanceUsedPlayerIds=new Set(),chanceDraws=[],gameLifecycleTimer=null,gameLifecycleStartTimer=null,players=[{id:"a",display_name:"東家"},{id:"b",display_name:"南家"},{id:"c",display_name:"西家"}];',
       'function chanceActivationKey(){return "test-activation"} function renderChanceDraw(){} function sharedEventStartDelay(){return 0;}',
-      'function playPlutonSound(){} function playChanceActivationSound(){} function playChanceOutcomeSound(){} function playGameLifecycleSound(){}',
+      'function playPlutonSound(){} function playChanceAnticipationSound(){} function playChanceActivationSound(){} function playChanceOutcomeSound(){} function playGameLifecycleSound(){}',
       'function $(id){return document.getElementById(id)}',
       'function esc(v){return String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;", "\\x27":"&#39;"}[c]))}',
       extractFunction("chanceCardDisplayName"),
@@ -43,8 +43,8 @@ function extractFunction(name) {
 
     const cases = [
       { name: "超大当たり", display: "独り勝ち", side: "heaven", mode: "pluton", delay: 1050 },
-      { name: "大当たり", display: "全員福招き", side: "heaven", mode: "regular", delay: 180 },
-      { name: "ハズレ", display: "貧乏くじ", side: "hell", mode: "regular", delay: 180 },
+      { name: "大当たり", display: "全員福招き", side: "heaven", mode: "regular", delay: 500 },
+      { name: "ハズレ", display: "貧乏くじ", side: "hell", mode: "regular", delay: 500 },
       { name: "大外れ", display: "共倒れ", side: "hell", mode: "pluton", delay: 1050 }
     ];
 
@@ -67,14 +67,26 @@ function extractFunction(name) {
           active: root.classList.contains("active"),
           className: root.className,
           plutonAnimation: word ? getComputedStyle(word).animationName : "missing",
+          tease: root.classList.contains("tease"),
           hasTitle: root.textContent.includes(root.querySelector("h2")?.textContent || "__missing__")
         };
       });
       if (!initial.visible || !initial.active || !initial.className.includes(item.side) || !initial.className.includes(item.mode)) {
         throw new Error(item.name + " initial render mismatch: " + JSON.stringify(initial));
       }
-      if (item.mode === "pluton" && initial.plutonAnimation !== "chance-pluton") {
-        throw new Error(item.name + " missing pluton CSS animation: " + JSON.stringify(initial));
+      if (item.mode === "pluton" && initial.plutonAnimation !== "none") {
+        throw new Error(item.name + " pluton animation started before the tease phase: " + JSON.stringify(initial));
+      }
+      if (item.mode === "pluton") {
+        await page.waitForTimeout(650);
+        const tease = await page.evaluate(() => {
+          const root = $("chanceReveal");
+          const word = root.querySelector(".chance-pluton-word");
+          return { active: root.classList.contains("active"), tease: root.classList.contains("tease"), animation: word ? getComputedStyle(word).animationName : "missing" };
+        });
+        if (!tease.active || !tease.tease || tease.animation !== "chance-pluton") {
+          throw new Error(item.name + " pluton sound/visual tease phase mismatch: " + JSON.stringify(tease));
+        }
       }
 
       await page.waitForTimeout(item.delay + 750);

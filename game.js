@@ -83,6 +83,24 @@ function unlockChanceAudio(){
   if(chanceAudioContext.state==="suspended")chanceAudioContext.resume().then(()=>{chanceAudioUnlocked=true;}).catch(()=>{});
   else chanceAudioUnlocked=true;
 }
+function playChanceAnticipationSound(grade){
+  if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
+  const ctx=chanceAudioContext,now=ctx.currentTime;
+  const hot=grade==="hot";
+  const master=ctx.createGain();master.gain.value=chanceAudioMuted?0:chanceAudioVolume;master.connect(chanceAudioOutput(ctx));
+  [hot?196:164.81,hot?293.66:220,hot?392:329.63].forEach((frequency,i)=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type="triangle";osc.frequency.setValueAtTime(frequency,now+i*.16);
+    gain.gain.setValueAtTime(.0001,now+i*.16);
+    gain.gain.exponentialRampToValueAtTime(hot?.16:.095,now+i*.16+.025);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+i*.16+.2);
+    osc.connect(gain);gain.connect(master);osc.start(now+i*.16);osc.stop(now+i*.16+.22);
+  });
+  const thump=ctx.createOscillator(),thumpGain=ctx.createGain();
+  thump.type="sine";thump.frequency.setValueAtTime(72,now);thump.frequency.exponentialRampToValueAtTime(42,now+.22);
+  thumpGain.gain.setValueAtTime(.0001,now);thumpGain.gain.exponentialRampToValueAtTime(hot?.28:.17,now+.012);thumpGain.gain.exponentialRampToValueAtTime(.0001,now+.26);
+  thump.connect(thumpGain);thumpGain.connect(master);thump.start(now);thump.stop(now+.28);
+}
 function playPlutonSound(){
   if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
   const ctx=chanceAudioContext,now=ctx.currentTime;
@@ -93,12 +111,15 @@ function playPlutonSound(){
   const snapGain=ctx.createGain();snapGain.gain.setValueAtTime(.0001,now);snapGain.gain.exponentialRampToValueAtTime(.26,now+.006);snapGain.gain.exponentialRampToValueAtTime(.0001,now+.19);snap.connect(snapGain);snapGain.connect(master);snap.start(now);snap.stop(now+.2);
   const suck=ctx.createOscillator();suck.type="triangle";suck.frequency.setValueAtTime(760,now);suck.frequency.exponentialRampToValueAtTime(48,now+.43);
   const suckGain=ctx.createGain();suckGain.gain.setValueAtTime(.0001,now);suckGain.gain.exponentialRampToValueAtTime(.3,now+.025);suckGain.gain.exponentialRampToValueAtTime(.0001,now+.46);suck.connect(suckGain);suckGain.connect(master);suck.start(now);suck.stop(now+.48);
-  const length=Math.floor(ctx.sampleRate*.16),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+  const length=Math.floor(ctx.sampleRate*.24),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
   for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
   const noise=ctx.createBufferSource();noise.buffer=buffer;
-  const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.setValueAtTime(1800,now);filter.frequency.exponentialRampToValueAtTime(180,now+.15);
-  const noiseGain=ctx.createGain();noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.32,now+.008);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.16);
-  noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(master);noise.start(now);noise.stop(now+.17);
+  const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.setValueAtTime(2600,now);filter.frequency.exponentialRampToValueAtTime(95,now+.22);
+  const noiseGain=ctx.createGain();noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.42,now+.006);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.24);
+  noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(master);noise.start(now);noise.stop(now+.25);
+  const rise=ctx.createOscillator(),riseGain=ctx.createGain();rise.type="sawtooth";rise.frequency.setValueAtTime(180,now);rise.frequency.exponentialRampToValueAtTime(1450,now+.31);
+  riseGain.gain.setValueAtTime(.0001,now);riseGain.gain.exponentialRampToValueAtTime(.18,now+.12);riseGain.gain.exponentialRampToValueAtTime(.0001,now+.34);
+  rise.connect(riseGain);riseGain.connect(master);rise.start(now);rise.stop(now+.35);
 }
 function playChanceActivationSound(){
   if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
@@ -648,39 +669,58 @@ function playChanceRevealQueue(){
   const draw=chanceRevealQueue.shift();
   const overlay=$("chanceReveal");
   if(!overlay){chanceRevealQueue=[];return;}
-  const angel=["超大当たり","大当たり"].includes(draw.card_name);
-  const devil=["ハズレ","大外れ"].includes(draw.card_name);
-  if(!angel&&!devil){playChanceRevealQueue();return;}
+  const name=draw.card_name||"";
+  const legendary=["超大当たり","大外れ"].includes(name);
+  const jackpot=["大当たり","ハズレ"].includes(name);
+  const meta=typeof CHANCE_CARDS!=="undefined"?CHANCE_CARDS.find(card=>card[0]===name):null;
+  const rarity=meta?.[2]||"中当たり";
+  const positive=["超大当たり","大当たり"].includes(name)||["大当たり","中当たり","小当たり"].includes(rarity);
+  const theme=legendary?(name==="超大当たり"?"legendary-win":"legendary-loss"):jackpot?(name==="大当たり"?"jackpot-win":"jackpot-loss"):positive?"fortune":"misfortune";
+  const pluton=legendary;
   chanceRevealPlaying=true;
   const runId=chanceRevealRunId;
-  const pluton=["超大当たり","大外れ"].includes(draw.card_name);
-  overlay.className="chance-reveal "+(angel?"heaven":"hell")+(pluton?" pluton":" regular");
+  const legacySide=["超大当たり","大当たり"].includes(name)?"heaven":["ハズレ","大外れ"].includes(name)?"hell":"";
+  const grade=legendary?"premium":jackpot?"hot":positive?"chance":"normal";
+  overlay.className="chance-reveal "+theme+" "+grade+(legacySide?" "+legacySide:"")+(pluton?" pluton":" regular");
   overlay.innerHTML=`<div class="chance-reveal-backdrop"></div>
+    <div class="chance-scanline" aria-hidden="true"></div>
+    <div class="chance-hold-indicator" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="chance-reveal-embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="chance-pluton-word" aria-hidden="true">プチュン</div>
     <div class="chance-reveal-content">
-      <div class="chance-aura">${angel?"✧　🪽　✧":"🔥　👿　🔥"}</div>
-      <p class="chance-reveal-player">${esc(draw.player_name||"プレイヤー")} が引いた！</p>
-      <div class="chance-reveal-icon">${esc(draw.emoji|| (angel?"👼":"😈"))}</div>
-      <h2>${esc(chanceCardDisplayName(draw.card_name))}</h2>
+      <div class="chance-reveal-kicker">${legendary?"PREMIUM CHANCE":jackpot?"FEVER CHANCE":positive?"CHANCE UP":"LAST CHANCE"}</div>
+      <div class="chance-reveal-player">${esc(draw.player_name||"プレイヤー")} が引いた！</div>
+      <div class="chance-signal" aria-hidden="true"><span></span><b></b><i></i></div>
+      <div class="chance-aura" aria-hidden="true">${positive?"✦　✧　✦":"◆　✧　◆"}</div>
+      <div class="chance-card-frame"><span class="chance-card-corner top-left">✦</span><span class="chance-card-corner top-right">✦</span><div class="chance-reveal-icon">${esc(draw.emoji||"🃏")}</div><span class="chance-card-corner bottom-left">✦</span><span class="chance-card-corner bottom-right">✦</span></div>
+      <h2>${esc(chanceCardDisplayName(name||"チャンスカード"))}</h2>
       <p class="chance-reveal-effect">${esc(draw.effect_text||"")}</p>
+      <div class="chance-reveal-seal">${legendary?"運命が動く":jackpot?"FEVER!!":positive?"チャンス到来":"まさかの展開"}</div>
     </div>`;
   overlay.hidden=false;
   const startDelay=sharedEventStartDelay(draw.created_at);
+  const phase=(className)=>{if(runId===chanceRevealRunId)overlay.classList.add(className);};
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
     requestAnimationFrame(()=>overlay.classList.add("active"));
-    if(pluton)playPlutonSound();
+    if(!pluton)playChanceAnticipationSound(grade);
   },startDelay));
-  const revealDelay=startDelay+(pluton?1050:180);
-  const duration=startDelay+(pluton?5900:4400);
+  const teaseDelay=startDelay+(pluton?620:grade==="hot"?420:700);
+  chanceRevealTimers.push(setTimeout(()=>{
+    if(runId!==chanceRevealRunId)return;
+    phase("tease");
+    if(pluton)playPlutonSound();
+  },teaseDelay));
+  const revealDelay=startDelay+(pluton?1680:grade==="hot"?1120:1480);
+  const duration=startDelay+(pluton?6500:grade==="hot"?5700:5300);
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
     overlay.classList.add("revealed");
-    playChanceOutcomeSound(draw.card_name);
+    playChanceOutcomeSound(name);
   },revealDelay));
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
-    overlay.classList.remove("active","revealed");
+    overlay.classList.remove("active","tease","revealed");
     overlay.hidden=true;
     chanceRevealPlaying=false;
     chanceRevealTimers=[];
