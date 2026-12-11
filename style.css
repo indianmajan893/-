@@ -929,7 +929,30 @@ fieldset.home-rule-fields{border:0}
 @keyframes chance-pluton { 0%{opacity:0;transform:scale(1.8);filter:blur(20px)} 18%{opacity:1;transform:scale(.95);filter:blur(0)} 45%{opacity:1;transform:scale(1);filter:brightness(2)} 100%{opacity:0;transform:scale(.7);filter:blur(8px)} }
 @keyframes chance-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
 @keyframes chance-rays { to{transform:rotate(360deg)} }
+
+/* Chance-card impact: a brief hit of light before the reveal */
+.chance-reveal.pluton.revealed { animation:chance-screen-impact .42s ease-out; }
+.chance-reveal.pluton.revealed .chance-reveal-backdrop:after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:rgba(255,255,255,.9); animation:chance-impact-flash .55s ease-out forwards;
+}
+.chance-reveal.pluton.revealed .chance-reveal-content { animation:chance-card-impact .72s cubic-bezier(.16,1,.3,1) both; }
+.chance-reveal.heaven.revealed .chance-aura { text-shadow:0 0 12px #fff2b0,0 0 30px #e8c45f; }
+.chance-reveal.hell.revealed .chance-aura { text-shadow:0 0 12px #ff4b2b,0 0 30px #a00; }
+@keyframes chance-screen-impact {
+  0%,100%{transform:translateX(0)}
+  18%{transform:translateX(-5px)}
+  36%{transform:translateX(5px)}
+  54%{transform:translateX(-3px)}
+  72%{transform:translateX(2px)}
+}
+@keyframes chance-impact-flash { 0%{opacity:.95} 100%{opacity:0} }
+@keyframes chance-card-impact {
+  0%{transform:scale(.82) translateY(24px);filter:brightness(2.2) blur(4px)}
+  55%{transform:scale(1.035) translateY(-3px);filter:brightness(1.35) blur(0)}
+  100%{transform:scale(1) translateY(0);filter:brightness(1)}
+}
 @media (prefers-reduced-motion: reduce) {
   .chance-reveal,.chance-reveal-content,.chance-reveal-backdrop { transition:none !important; }
-  .chance-aura,.chance-reveal:after { animation:none !important; }
+  .chance-aura,.chance-reveal:after,.chance-reveal.pluton.revealed,.chance-reveal.pluton.revealed .chance-reveal-backdrop:after,.chance-reveal.pluton.revealed .chance-reveal-content { animation:none !important; }
 }
