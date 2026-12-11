@@ -661,12 +661,16 @@ async function submitResult(){
 }
 async function nextRound(){
   if(busy||!isHost())return;if(!isRevealed()){notify("先に結果を確定してください");return;}
-  if(!confirm("結果を確認しました。次局のNGカードを配布しますか？"))return;
+  const reservedCount=Object.values(chanceUseSelections).filter(Boolean).length;
+  const promptText=reservedCount
+    ? "結果を確認しました。次局へ進みますか？\\nチャンスカード"+reservedCount+"枚の使用を全員に発表します。"
+    : "結果を確認しました。次局へ進みますか？";
+  if(!confirm(promptText))return;
   busy=true;$("nextRoundButton").disabled=true;
   try{const {error}=await client.rpc("advance_game_round",{p_code:currentCode});if(error)throw error;
     const state=await client.rpc("get_game_state",{p_code:currentCode});if(state.error)throw state.error;
     if(state.data.room.half_finished){await refreshRoom();notify("対局終了です。");}
-    else{const d=await client.rpc("deal_game_cards",{p_code:currentCode});if(d.error)throw d.error;await refreshRoom();notify("次局を開始しました");}
+    else{const d=await client.rpc("deal_game_cards",{p_code:currentCode});if(d.error)throw d.error;await refreshRoom();notify(reservedCount?"次局を開始しました。カード使用を全員に通知しました。":"次局を開始しました");}
   }catch(e){notify("次局への進行エラー："+e.message);await refreshRoom();}
   finally{busy=false;await refreshRoom();}
 }
