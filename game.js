@@ -366,7 +366,7 @@ function calculateChanceUseImpact(cards,roster){
   const participants=Array.isArray(roster)?roster:[];
   const byId=new Map();
   const makePlayer=(id,name)=>({
-    player_id:id,player_name:name||"プレイヤー",delta:0,winBonus:0,
+    player_id:id,player_name:name||"プレイヤー",delta:0,deltaSources:[],winBonus:0,
     winMultiplier:1,winMultiplierSources:[],dealerMultiplier:1,dealerSources:[],
     tsumoMultiplier:1,tsumoSources:[],ngPenaltyMultiplier:1,ngPenaltySources:[],
     conditionalBonuses:[]
@@ -385,7 +385,11 @@ function calculateChanceUseImpact(cards,roster){
     const owner=byId.get(card?.player_id);
     const pointEffect=CHANCE_POINT_EFFECTS[card?.card_name];
     if(pointEffect){
-      players.forEach(player=>{player.delta+=player.player_id===card.player_id?pointEffect.self:pointEffect.others;});
+      players.forEach(player=>{
+        const delta=player.player_id===card.player_id?pointEffect.self:pointEffect.others;
+        player.delta+=delta;
+        player.deltaSources.push({card_name:card.card_name,delta});
+      });
     }
     if(!owner)return;
     const name=card.card_name;
@@ -420,6 +424,7 @@ function chanceUseImpactMarkup(cards,roster){
     const value=p.delta>0?"+"+p.delta.toLocaleString("ja-JP"):p.delta.toLocaleString("ja-JP");
     const tone=p.delta>0?"positive":p.delta<0?"negative":"zero";
     const winSources=p.winMultiplierSources.length?chanceSourceText(p.winMultiplierSources):"倍率カードなし";
+    const deltaBreakdown=p.deltaSources.length?p.deltaSources.map(s=>chanceCardDisplayName(s.card_name)+" "+(s.delta>0?"+":"")+s.delta.toLocaleString("ja-JP")).join(" ／ "):"固定点数カードなし";
     const dealer=p.dealerSources.length?`<p>親で和了：${chanceMultiplierText(p.dealerMultiplier)}（${esc(chanceSourceText(p.dealerSources))}）</p>`:"";
     const tsumo=p.tsumoSources.length?`<p>ツモ和了：${chanceMultiplierText(p.tsumoMultiplier)}（${esc(chanceSourceText(p.tsumoSources))}）</p>`:"";
     const combinedDealerTsumo=p.winMultiplier*p.dealerMultiplier*p.tsumoMultiplier;
@@ -428,7 +433,7 @@ function chanceUseImpactMarkup(cards,roster){
     const penalty=p.ngPenaltySources.length?`<p>NGペナルティ：${chanceMultiplierText(p.ngPenaltyMultiplier)}（${esc(chanceSourceText(p.ngPenaltySources))}）</p>`:"";
     const bonus=p.winBonus?`<p>次の和了ボーナス：+${p.winBonus.toLocaleString("ja-JP")}点（倍率適用後に加算）</p>`:"";
     const conditional=p.conditionalBonuses.map(b=>`<p>${esc(chanceCardDisplayName(b.card_name))}：${esc(b.condition)}</p>`).join("");
-    return `<article class="chance-impact-player"><div class="chance-impact-row"><strong>${esc(p.player_name)}</strong><b class="${tone}">固定点数変動 ${value}点</b></div><div class="chance-impact-details"><p>次の和了倍率：<strong>${chanceMultiplierText(p.winMultiplier)}</strong>（${esc(winSources)}）</p>${dealer}${tsumo}${combinedConditional}${bonus}${conditional}${penalty}</div></article>`;
+    return `<article class="chance-impact-player"><div class="chance-impact-row"><strong>${esc(p.player_name)}</strong><b class="${tone}">固定点数変動 ${value}点</b></div><div class="chance-impact-details"><p>固定点数の内訳：${esc(deltaBreakdown)}</p><p>次の和了倍率：<strong>${chanceMultiplierText(p.winMultiplier)}</strong>（${esc(winSources)}）</p>${dealer}${tsumo}${combinedConditional}${bonus}${conditional}${penalty}</div></article>`;
   }).join("");
   return `<section class="chance-use-impact"><h3>同時使用の相乗効果・合算結果</h3><p>倍率は加算ではなく乗算。固定点数・次の和了ボーナス・条件付き倍率・NGペナルティ倍率を分けて集計しています。</p><div class="chance-impact-rows">${rows}</div><div class="chance-impact-note"><small>「固定点数変動」は超大当たり等の固定点数効果の合計です。親・ツモ・門前・順位などの条件が成立した場合は、該当する追加効果も適用されます。実際の和了点数は通常の麻雀点数計算を基準に倍率を適用します。</small></div></section>`;
 }
