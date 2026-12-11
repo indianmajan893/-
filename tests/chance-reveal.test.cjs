@@ -112,7 +112,7 @@ test("queued reveals play sequentially without overwriting each other", () => {
   finishCurrent(h);
   assert.equal(h.sandbox.chanceRevealPlaying, true);
   assert.equal(h.overlay.className.includes("hell"), true);
-  assert.equal(h.timers.filter(t => !t.cleared).length, 2);
+  assert.equal(h.timers.filter(t => !t.cleared && !t.executed).length, 2);
 });
 
 test("leaving a room cancels pending animation timers and clears the overlay", () => {
