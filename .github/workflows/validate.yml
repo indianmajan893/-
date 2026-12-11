@@ -102,6 +102,7 @@ jobs:
           test -s supabase/migrations/20261211120000_add_super_jackpot_and_catastrophe_chance_tiers.sql
           test -s supabase/migrations/20261211123000_fix_special_chance_tier_eligibility_and_order.sql
           test -s supabase/migrations/20261211124000_set_six_tier_chance_probability_default.sql
+          test -s supabase/migrations/20261211130000_fix_chance_tier_weighted_selection_order.sql
           test -s calculator.html
           test -s calculator.js
           test -s calculator.css
