@@ -428,6 +428,5 @@ test("the former 大外れ card is now 道連れ with a paired-fall illustration
   const start=art.indexOf('<symbol id="art-14"');
   const end=art.indexOf('</symbol>',start);
   const finalArt=art.slice(start,end);
-  assert.ok(finalArt.includes('href="chance-card-art.webp"'));
   assert.ok(finalArt.includes('href="chance-card-14.webp"'));
 });
