@@ -57,6 +57,7 @@ function makeHarness() {
   };
   const sandbox = {
     CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "大外れ":"共倒れ" },
+    CHANCE_CARDS: [["超大当たり"],["大当たり"],["ハズレ"],["大外れ"]],
     chanceChannel: { unsubscribe: true },
     chanceRealtimeReady: true,
     chanceRevealQueue: [],
@@ -89,6 +90,7 @@ function makeHarness() {
   };
   const code = [
     extractFunction("chanceCardDisplayName"),
+    extractFunction("chanceCardArtMarkup"),
     extractFunction("clearChanceRevealTimers"),
     extractFunction("closeChanceChannel"),
     extractFunction("showChanceReveal"),
