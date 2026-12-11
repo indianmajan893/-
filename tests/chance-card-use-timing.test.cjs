@@ -29,10 +29,12 @@ test("realtime lock event uses the same room/half/round key as refresh and UI",(
   assert.ok(game.includes('String(currentRoom.id)+":"+String(currentRoom.half_no)+":"+String(currentRoom.round_no)'));
 });
 
-test("UI hides reservation controls and explains the deadline after the lock event",()=>{
+test("UI removes manual reservation controls and explains automatic next-hand use",()=>{
   assert.match(game,/chance_card_use_locked/);
-  assert.match(game,/!used&&!useLocked/);
-  assert.match(game,/局が始まると変更・取り消しはできません/);
+  assert.doesNotMatch(game,/data-chance-use/);
+  assert.doesNotMatch(game,/function setChanceCardUse/);
+  assert.match(game,/次局開始時に自動で使用されます/);
+  assert.match(game,/次局開始時に自動使用/);
 });
 
 test("retry after a committed transition skips the advance RPC and retries only the deal",()=>{
@@ -41,7 +43,8 @@ test("retry after a committed transition skips the advance RPC and retries only 
   assert.ok(game.includes('rpcWithAuth("deal_game_cards"'));
 });
 
-test("attempts to change a locked reservation are rejected client-side too",()=>{
-  assert.match(game,/async function setChanceCardUse\(use\)[\s\S]*?chanceUseTransitionPending[\s\S]*?カード使用の予約・変更はできません/);
+test("manual timing RPC is disabled and round transition remains protected",()=>{
+  const manualTiming = fs.readFileSync("supabase/migrations/20261211125200_disable_manual_chance_card_timing.sql","utf8");
+  assert.match(manualTiming,/使用時期の指定・取り消しはできません/);
   assert.match(game,/chanceUseTransitionPending=true;renderChanceDraw\(\)/);
 });
