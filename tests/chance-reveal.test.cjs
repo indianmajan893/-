@@ -138,10 +138,10 @@ test("audio unlock is wired to first iOS gestures and lifecycle recovery", () =>
 
 test("all four rare cards select the correct angel/devil and pluton states", () => {
   const cases = [
-    ["超大当たり", "heaven", "pluton", "👼", 2180, 6900],
+    ["超大当たり", "heaven", "pluton", "👼", 3000, 13200],
     ["大当たり", "heaven", "regular", "👼", 1120, 5700],
     ["ハズレ", "hell", "regular", "😈", 1120, 5700],
-    ["大外れ", "hell", "pluton", "😈", 2180, 6900]
+    ["大外れ", "hell", "regular", "😈", 1480, 5300]
   ];
   for (const [name, side, mode, icon, revealDelay, duration] of cases) {
     const h = makeHarness();
@@ -153,7 +153,7 @@ test("all four rare cards select the correct angel/devil and pluton states", () 
     assert.ok(h.overlay.innerHTML.includes("プチュン"), name + " has pluton stage element");
     assert.ok(h.overlay.innerHTML.includes("効果テスト"), name + " effect text");
     assert.ok(h.timers.some(t => t.delay === 0), name + " synchronized start timing");
-    assert.ok(h.timers.some(t => t.delay === (mode==="pluton"?560:420)), name + " anticipation timing");
+    assert.ok(h.timers.some(t => t.delay === (mode==="pluton"?560:name==="大外れ"?700:420)), name + " anticipation timing");
     assert.ok(h.timers.some(t => t.delay === revealDelay), name + " reveal timing");
     assert.ok(h.timers.some(t => t.delay === duration), name + " duration");
     finishCurrent(h);
