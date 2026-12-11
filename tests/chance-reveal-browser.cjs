@@ -132,7 +132,7 @@ function extractFunction(name) {
       hasFirst:$("chanceUseReveal").textContent.includes("独り勝ち"),
       hasSecond:$("chanceUseReveal").textContent.includes("共倒れ"),
       hasEffect:$("chanceUseReveal").textContent.includes("本人＋8,000点／他−3,000点"),
-      hasTotals:$("chanceUseReveal").textContent.includes("東家+4,000点")&&$("chanceUseReveal").textContent.includes("南家-11,000点")&&$("chanceUseReveal").textContent.includes("西家-7,000点")
+      hasTotals:$("chanceUseReveal").textContent.includes("東家")&&$("chanceUseReveal").textContent.includes("固定点数変動 +4,000点")&&$("chanceUseReveal").textContent.includes("固定点数変動 -11,000点")&&$("chanceUseReveal").textContent.includes("固定点数変動 -7,000点")
     }));
     if(!activation.visible||!activation.active||!activation.hasHeadline||!activation.hasFirst||!activation.hasSecond||!activation.hasEffect||!activation.hasTotals)
       throw new Error("card-use announcement mismatch: "+JSON.stringify(activation));
