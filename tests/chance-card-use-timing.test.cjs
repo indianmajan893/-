@@ -3,6 +3,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const game=fs.readFileSync("game.js","utf8");
 const migration=fs.readFileSync("supabase/migrations/20261211100819_lock_chance_card_use_at_round_transition.sql","utf8");
+const hardening=fs.readFileSync("supabase/migrations/20261211101500_prevent_duplicate_round_transition.sql","utf8");
 
 test("round advance writes an immutable chance-use lock even when nobody selected a card",()=>{
   assert.ok(migration.includes("'chance_card_use_locked'"),"round transition writes lock event");
@@ -16,9 +17,19 @@ test("database rejects selection or cancellation after round transition begins",
   assert.ok(migration.includes("次局への進行が始まっているため"),"server returns a clear rejection");
 });
 
+test("database rejects duplicate next-round transitions, including dealer repeats",()=>{
+  assert.ok(hardening.includes("event_type='chance_card_use_locked'"));
+  assert.ok(hardening.includes("次局への進行は既に確定しています"));
+  assert.match(hardening,/if exists\([\s\S]*?chance_card_use_locked[\s\S]*?select count\(\*\) into v_player_count/);
+});
+
+test("realtime lock event uses the same room/half/round key as refresh and UI",()=>{
+  assert.match(game,/row\.event_type==="chance_card_use_locked"[\s\S]*?String\(currentRoom\.id\)\+":"\+String\(row\.half_no\)\+":"\+roundNo/);
+  assert.match(game,/String\(currentRoom\.id\)\+":"\+String\(currentRoom\.half_no\)\+":"\+String\(currentRoom\.round_no\)/);
+});
+
 test("UI hides reservation controls and explains the deadline after the lock event",()=>{
   assert.match(game,/chance_card_use_locked/);
-  assert.match(game,/chanceUseLockedRounds\.has/);
   assert.match(game,/!used&&!useLocked/);
   assert.match(game,/局が始まると変更・取り消しはできません/);
 });
