@@ -132,7 +132,7 @@ test("all four rare cards select the correct angel/devil and pluton states", () 
     assert.ok(h.overlay.innerHTML.includes("プチュン"), name + " has pluton stage element");
     assert.ok(h.overlay.innerHTML.includes("効果テスト"), name + " effect text");
     assert.ok(h.timers.some(t => t.delay === 0), name + " synchronized start timing");
-    assert.ok(h.timers.some(t => t.delay === (pluton?620:420)), name + " anticipation timing");
+    assert.ok(h.timers.some(t => t.delay === (mode==="pluton"?620:420)), name + " anticipation timing");
     assert.ok(h.timers.some(t => t.delay === revealDelay), name + " reveal timing");
     assert.ok(h.timers.some(t => t.delay === duration), name + " duration");
     finishCurrent(h);
