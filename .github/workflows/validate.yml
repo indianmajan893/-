@@ -38,6 +38,8 @@ jobs:
         run: node --test tests/chance-card-use-timing.test.cjs
       - name: Test automatic chance-card use and NG effect display
         run: node --test tests/chance-card-auto-use.test.cjs
+      - name: Test combined chance-card synergies and net effects
+        run: node --test tests/chance-card-combined-impact.test.cjs
       - name: Test cross-device room invitations
         run: node --test tests/cross-device-invite.test.cjs
       - name: Test room-number-only joining (two independent scenarios)
