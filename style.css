@@ -1213,3 +1213,10 @@ fieldset.home-rule-fields{border:0}
 .chance-card-name{position:relative;z-index:2;text-shadow:0 2px 4px #000}
 .chance-card-effect,.chance-card-visual small{position:relative;z-index:2}
 @media(max-width:480px){.chance-card-option .chance-card-art{height:112px;flex-basis:112px}}
+
+/* 14枚の独立した少年漫画イラストをカードごとに大きく表示 */
+.chance-card-visual{background:linear-gradient(180deg,#0c1322 0%,#080b14 100%)}
+.chance-card-option .chance-card-art{display:block;width:100%;height:112px;flex:0 0 112px;object-fit:cover;object-position:center;border-radius:5px;filter:drop-shadow(0 4px 7px rgba(0,0,0,.55))}
+.chance-card-name{position:relative;z-index:2;text-shadow:0 2px 5px #000}
+.chance-card-effect,.chance-card-visual small{position:relative;z-index:2}
+.chance-card-frame .chance-card-art{object-fit:cover}
