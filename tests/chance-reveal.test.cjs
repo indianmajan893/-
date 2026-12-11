@@ -64,8 +64,8 @@ function makeHarness() {
 function finishCurrent(h) {
   const pending = h.timers.filter(t => !t.cleared && !t.executed);
   assert.equal(pending.length, 2);
-  const reveal = pending.find(t => t.delay < 1000);
-  const finish = pending.find(t => t.delay >= 1000);
+  const reveal = pending.reduce((a, b) => a.delay < b.delay ? a : b);
+  const finish = pending.reduce((a, b) => a.delay > b.delay ? a : b);
   reveal.callback();
   assert.equal(h.overlay.classList.contains("revealed"), true);
   finish.callback();
