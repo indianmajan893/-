@@ -362,3 +362,14 @@ test("audio cues are retained while iOS Safari/PWA rebuilds an interrupted conte
   assert.ok(game.includes('window.addEventListener("pagehide",handleChanceAudioPageHide)'));
   assert.ok(game.includes('window.addEventListener("pageshow",handleChanceAudioPageShow)'));
 });
+
+test("all full-screen announcements are dismissible and cancel their timers",()=>{
+  assert.ok(game.includes("function dismissChanceReveal()"));
+  assert.ok(game.includes("function dismissChanceUseReveal()"));
+  assert.ok(game.includes("function dismissGameLifecycleReveal()"));
+  assert.ok(game.includes("overlay.onclick=event=>{event.preventDefault();event.stopPropagation();dismissChanceReveal();}"));
+  assert.ok(game.includes("overlay.onclick=event=>{event.preventDefault();event.stopPropagation();dismissChanceUseReveal();}"));
+  assert.ok(game.includes("overlay.onclick=event=>{event.preventDefault();event.stopPropagation();dismissGameLifecycleReveal();}"));
+  assert.ok(game.includes("chanceRevealTimers.forEach(timer=>clearTimeout(timer))"));
+  assert.ok(game.includes("pointer-events:auto"));
+});
