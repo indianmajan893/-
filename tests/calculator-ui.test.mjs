@@ -30,6 +30,9 @@ for (const mode of ["tenpai","value","balanced"]) {
 }
 assert.ok(js.includes("compareDiscardCandidates(a,b,state.strategy)"), "selected strategy must affect ranking");
 assert.ok(js.includes("sortTilesForDisplay"), "hand and drawn-tile view must share the tested tile sorter");
+assert.match(js, /state\.hand=sortTilesForDisplay\(state\.hand\)/, "hand tiles must be re-sorted immediately after every tile selection");
+assert.match(js, /chiOption\.disabled=three/, "Chi must be unavailable in three-player mode");
+assert.match(js, /三麻では二萬〜八萬・赤五萬を使用できません/, "three-player palette/input must reject removed manzu");
 assert.ok(js.includes("和了形（役なし）"), "complete no-yaku hand must not be mislabeled as incomplete");
 assert.ok(js.includes("tsumoAnalysis.handInterpretations[0]"), "tsumo scoring must use the engine's canonical best interpretation");
 const { sortTilesForDisplay } = await import("../mahjong-analysis.js");
