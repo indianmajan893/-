@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261212-combined-chance-impact-v12">
+  <link rel="stylesheet" href="./style.css?v=20261212-combined-chance-impact-v13">
   <script>
     (function(){
       const status=()=>document.getElementById("connectionStatus");
@@ -27,7 +27,7 @@
       });
       const loadGame=()=>{
         const script=document.createElement("script");
-        script.src="./game.js?v=20261212-combined-chance-impact-v12";
+        script.src="./game.js?v=20261212-combined-chance-impact-v13";
         script.onerror=()=>setFailure("アプリ本体の読込失敗");
         window.__mahjongAppBootTimer=setTimeout(()=>{
           if(!window.__mahjongAppBooted)setFailure("アプリ起動を確認できません。再接続してください");
@@ -74,7 +74,7 @@
         <span class="eyebrow">MAHJONG TABLE SUPPORT</span>
         <h1><a id="homeLink" class="home-title" href="./" aria-label="トップページに戻る">🀄 インディアン麻雀</a></h1>
       </div>
-      <div class="header-tools"><a class="small-button calculator-link" href="./calculator.html">点数計算</a><span id="connectionStatus" class="connection-status" role="status">接続準備中…</span><button id="retryConnectionButton" class="small-button" type="button" hidden onclick="location.reload()">再接続</button></div>
+      <div class="header-tools"><a class="small-button calculator-link" href="./calculator.html">点数計算</a><button id="audioToggleButton" class="audio-toggle-button" type="button" aria-label="音声をOFFにする" aria-pressed="false" title="音声ON"><svg class="audio-icon audio-icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg class="audio-icon audio-icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m17 9 5 6m0-6-5 6"/></svg></button><span id="connectionStatus" class="connection-status" role="status">接続準備中…</span><button id="retryConnectionButton" class="small-button" type="button" hidden onclick="location.reload()">再接続</button></div>
     </div>
   </header>
 
@@ -133,13 +133,6 @@
         <summary><strong>NGカード設定</strong><small>各カードの枚数を0〜2枚で設定できます。</small></summary>
         <div id="homeNgEditor" class="home-ng-editor"></div>
         <p id="homeNgMessage" class="help-text" aria-live="polite"></p>
-      </details>
-      <details class="panel audio-settings-panel">
-        <summary class="section-heading"><div><span class="eyebrow">SOUND SETTINGS</span><h2>音量・効果音設定</h2><small>設定はこの端末に保存されます。</small></div></summary>
-        <label class="audio-volume-row" for="chanceAudioVolume"><span>効果音の音量</span><strong id="chanceAudioValue">72%</strong></label>
-        <input id="chanceAudioVolume" class="audio-volume-slider" type="range" min="0" max="100" step="1" value="72">
-        <label class="toggle-row" for="chanceAudioMuted"><span><strong>効果音を消音</strong><small>自分の端末だけに適用</small></span><input id="chanceAudioMuted" type="checkbox"><span class="toggle-switch" aria-hidden="true"></span></label>
-        <button id="chanceAudioTest" class="secondary-button" type="button">当たり音を試聴</button>
       </details>
       <details id="homeChanceSettings" class="settings-card home-chance-settings">
         <summary><strong>チャンスカード設定</strong><small>ルーム作成前に設定できます。作成したルームに引き継がれます。</small></summary>
