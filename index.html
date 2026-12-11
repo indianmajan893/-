@@ -41,7 +41,9 @@
         script.onerror=()=>loadSupabase(index+1);
         document.head.appendChild(script);
       };
-      loadSupabase(0);
+      const startLoader=()=>loadSupabase(0);
+      if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startLoader,{once:true});
+      else startLoader();
     })();
   </script>
 </head>
