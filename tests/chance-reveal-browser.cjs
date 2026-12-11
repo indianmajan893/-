@@ -20,18 +20,19 @@ function extractFunction(name) {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
-    await page.setContent('<style>' + css + '</style><div id="chanceReveal" class="chance-reveal" role="alert" aria-live="assertive" hidden></div><div id="chanceUseReveal" class="chance-use-reveal" role="alert" aria-live="assertive" hidden></div>');
+    await page.setContent('<style>' + css + '</style><div id="chanceReveal" class="chance-reveal" role="alert" aria-live="assertive" hidden></div><div id="chanceUseReveal" class="chance-use-reveal" role="alert" aria-live="assertive" hidden></div><div id="gameLifecycleReveal" class="game-lifecycle-reveal" role="alert" aria-live="assertive" hidden></div>');
     const script = [
       'let chanceRevealQueue=[],chanceRevealPlaying=false,chanceRevealTimers=[],chanceRevealRunId=0;',
-      'const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set();let chanceUseRevealTimer=null,chanceUsedPlayerIds=new Set();',
+      'const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set(),shownGameLifecycleEventIds=new Set();let chanceUseRevealTimer=null,chanceUsedPlayerIds=new Set(),gameLifecycleTimer=null;',
       'function chanceActivationKey(){return "test-activation"} function renderChanceDraw(){}',
-      'function playPlutonSound(){} function playChanceActivationSound(){}',
+      'function playPlutonSound(){} function playChanceActivationSound(){} function playChanceOutcomeSound(){} function playGameLifecycleSound(){}',
       'function $(id){return document.getElementById(id)}',
       'function esc(v){return String(v??"").replace(/[&<>"\\x27]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;", "\\x27":"&#39;"}[c]))}',
       extractFunction("clearChanceRevealTimers"),
       extractFunction("showChanceReveal"),
       extractFunction("playChanceRevealQueue"),
-      extractFunction("showChanceUseReveal")
+      extractFunction("showChanceUseReveal"),
+      extractFunction("showGameLifecycleReveal")
     ].join("\n");
     await page.addScriptTag({ content: script });
 
@@ -111,7 +112,31 @@ function extractFunction(name) {
     }));
     if(!activation.visible||!activation.active||!activation.hasHeadline||!activation.hasFirst||!activation.hasSecond||!activation.hasEffect)
       throw new Error("card-use announcement mismatch: "+JSON.stringify(activation));
-    process.stdout.write("PASS: Chromium rendered four draw effects and the multi-card use announcement.\\n");
+
+    for (const item of [
+      {id:"browser-start",type:"game_started",className:"is-start",headline:"ゲームスタート！",round:"東1局"},
+      {id:"browser-finish",type:"game_finished",className:"is-finish",headline:"ゲーム終了！",round:"最終局：東4局"}
+    ]) {
+      await page.evaluate(item => showGameLifecycleReveal({
+        id:item.id,event_type:item.type,
+        payload:item.type==="game_started"
+          ? {wind:"東",hand_no:1,players:[{display_name:"親"},{display_name:"子"},{display_name:"南家"}]}
+          : {wind:"東",hand_no:4}
+      }),item);
+      const lifecycle=await page.evaluate(()=>({
+        visible:!$("gameLifecycleReveal").hidden,
+        active:$("gameLifecycleReveal").classList.contains("active"),
+        headline:$("gameLifecycleReveal").querySelector("h2")?.textContent,
+        round:$("gameLifecycleReveal").querySelector(".game-lifecycle-round")?.textContent,
+        players:$("gameLifecycleReveal").querySelector(".game-lifecycle-players")?.textContent
+      }));
+      if(!lifecycle.visible||!lifecycle.active||lifecycle.headline!==item.headline||lifecycle.round!==item.round)
+        throw new Error(item.type+" lifecycle announcement mismatch: "+JSON.stringify(lifecycle));
+      if(item.type==="game_started"&&!lifecycle.players.includes("親"))
+        throw new Error("game start announcement is missing player names");
+      await page.evaluate(()=>{$("gameLifecycleReveal").hidden=true;$("gameLifecycleReveal").className="game-lifecycle-reveal";});
+    }
+    process.stdout.write("PASS: Chromium rendered four draw effects, card-use and game lifecycle announcements.\\n");
   } finally {
     await browser.close();
   }
