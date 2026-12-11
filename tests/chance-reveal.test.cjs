@@ -363,6 +363,16 @@ test("audio cues are retained while iOS Safari/PWA rebuilds an interrupted conte
   assert.ok(game.includes('window.addEventListener("pageshow",handleChanceAudioPageShow)'));
 });
 
+test("ultra jackpot plays the seven-flash cue before revealing its card",()=>{
+  const reveal=game.slice(game.indexOf("function playChanceRevealQueue()"),game.indexOf("function isChanceDrawPanelAvailable"));
+  assert.ok(reveal.includes('const pluton=name==="超大当たり";'));
+  assert.ok(reveal.includes("const sevenFlashDelay=startDelay+2350;"));
+  assert.ok(reveal.includes("pluton?3000:grade==="));
+  assert.ok(reveal.indexOf("playChanceOutcomeSound(name);")<reveal.indexOf("overlay.classList.add(\"revealed\")"));
+  assert.ok(reveal.includes("if(!pluton)playChanceOutcomeSound(name);"));
+  assert.ok(!reveal.includes("const pluton=legendary;"));
+});
+
 test("all full-screen announcements are dismissible and cancel their timers",()=>{
   assert.ok(game.includes("function dismissChanceReveal()"));
   assert.ok(game.includes("function dismissChanceUseReveal()"));
