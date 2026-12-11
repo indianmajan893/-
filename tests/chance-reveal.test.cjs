@@ -43,6 +43,7 @@ function makeHarness() {
     client: { removeChannel() {} },
     $: id => id === "chanceReveal" ? overlay : null,
     esc: value => String(value ?? ""),
+    playPlutonSound() {},
     requestAnimationFrame: callback => callback(),
     setTimeout: (callback, delay) => {
       const timer = { callback: () => { timer.executed = true; callback(); }, delay, cleared: false, executed: false };
