@@ -22,15 +22,14 @@ function extractFunction(name) {
 
 function makeHarness() {
   const timers = [];
-  const classNames = new Set();
   const overlay = {
     hidden: true,
     className: "chance-reveal",
     innerHTML: "",
     classList: {
-      add(...names) { names.forEach(n => classNames.add(n)); overlay.className = [...classNames].join(" "); },
-      remove(...names) { names.forEach(n => classNames.delete(n)); overlay.className = [...classNames].join(" "); },
-      contains(name) { return classNames.has(name); }
+      add(...names) { const all = new Set(overlay.className.split(/\\s+/).filter(Boolean)); names.forEach(n => all.add(n)); overlay.className = [...all].join(" "); },
+      remove(...names) { const all = new Set(overlay.className.split(/\\s+/).filter(Boolean)); names.forEach(n => all.delete(n)); overlay.className = [...all].join(" "); },
+      contains(name) { return overlay.className.split(/\\s+/).includes(name); }
     }
   };
   const sandbox = {
@@ -46,7 +45,7 @@ function makeHarness() {
     esc: value => String(value ?? ""),
     requestAnimationFrame: callback => callback(),
     setTimeout: (callback, delay) => {
-      const timer = { callback, delay, cleared: false };
+      const timer = { callback: () => { timer.executed = true; callback(); }, delay, cleared: false, executed: false };
       timers.push(timer);
       return timer;
     },
@@ -63,7 +62,7 @@ function makeHarness() {
 }
 
 function finishCurrent(h) {
-  const pending = h.timers.filter(t => !t.cleared);
+  const pending = h.timers.filter(t => !t.cleared && !t.executed);
   assert.equal(pending.length, 2);
   const reveal = pending.find(t => t.delay < 1000);
   const finish = pending.find(t => t.delay >= 1000);
