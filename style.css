@@ -322,6 +322,13 @@ select:focus {
   gap: 12px;
 }
 
+.room-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .room-number {
   color: var(--gold);
   font-family: Impact, sans-serif;
