@@ -378,7 +378,7 @@ function calculateChanceUseImpact(cards,roster){
   const players=[...byId.values()];
   const addMultiplier=(player,key,factor,source)=>{
     player[key]*=factor;
-    const sourceKey=key+"Sources";
+    const sourceKey={winMultiplier:"winMultiplierSources",dealerMultiplier:"dealerSources",tsumoMultiplier:"tsumoSources",ngPenaltyMultiplier:"ngPenaltySources"}[key];
     player[sourceKey].push({card_name:source,factor});
   };
   activeCards.forEach(card=>{
