@@ -478,7 +478,11 @@ function renderChanceDraw(){
   if(!available)return;
   const revealed=isRevealed(),own=chanceDraws.find(d=>d.player_id===me()?.id);
   const maxHands=players.length===3?3:4;
-  const hasNextHand=Number(currentRoom.hand_no)<maxHands||(currentRoom.wind==="東"&&currentRoom.game_mode==="hanchan");
+  const result=latestResult,winner=players.find(p=>p.id===result?.winner_player_id);
+  const willRepeat=result?.result_type==="ng"||
+    (result?.result_type==="normal"&&Number(winner?.seat)===Number(currentRoom.dealer_seat))||
+    (result?.result_type==="draw"&&result?.dealer_tenpai===true);
+  const hasNextHand=willRepeat||Number(currentRoom.hand_no)<maxHands||(currentRoom.wind==="東"&&currentRoom.game_mode==="hanchan");
   $("drawChanceButton").hidden=revealed;
   $("drawChanceButton").disabled=busy||!!own||!chanceRealtimeReady;
   $("drawChanceButton").textContent=own?"このゲームのカードは引きました":chanceRealtimeReady?"チャンスカードを引く":"同期接続中…";
