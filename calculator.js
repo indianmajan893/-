@@ -1,5 +1,5 @@
 import { calculate, createGameState, createMeld } from "https://esm.sh/riichi-score@3.0.0";
-import { analyzeYakuTargets, compareDiscardCandidates, countAkaDora, countIndicatorDora, indexCode, shantenOf, tileIndex } from "./mahjong-analysis.js?v=20261249";
+import { analyzeYakuTargets, compareDiscardCandidates, countAkaDora, countIndicatorDora, indexCode, shantenOf, sortTilesForDisplay, tileIndex } from "./mahjong-analysis.js?v=20261249";
 
 const $ = (id) => document.getElementById(id);
 const state = { hand: [], win: null, target: "hand", melds: [], strategy: "balanced" };
@@ -81,7 +81,7 @@ function addTile(tile){
 function removeHand(i){state.hand.splice(i,1);renderTiles();}
 function renderTiles(){
  // 理牌：萬子→筒子→索子→字牌、各種類は数字順。赤五は通常の五の直後に置く。
- state.hand.sort((a,b)=>tileSortKey(a)-tileSortKey(b));
+ state.hand=sortTilesForDisplay(state.hand);
  $("handCount").textContent=`${state.hand.length} / ${13-state.melds.length*3}枚`;
  $("handTiles").innerHTML=state.hand.map((t,i)=>`<button class="chosen-tile ${t[1]==="z"?"honor-tile":""} ${t[0]==="0"?"red-tile":""}" data-remove="${i}" aria-label="${tileName(t)}を削除" title="${tileName(t)}（タップして削除）">${tileFace(t)}<span class="tile-remove">×</span></button>`).join("");
  $("handTiles").querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>removeHand(Number(b.dataset.remove))));
@@ -369,7 +369,10 @@ const fmtPoints=n=>Number(n||0).toLocaleString()+"点";
  const strategyDescriptions={tenpai:"最小シャンテン数を最優先し、同じシャンテンなら実際に残る受け入れ枚数で比較します。",value:"対子・刻子・順子・色のまとまりから、現実的に狙える役の構成適合度と翻数を優先します。",balanced:"シャンテン数を軸に、受け入れ枚数と狙える役の現実性・打点を合わせて評価します。"};
  const strategyTop=candidates[0];
  // 13枚の手牌とツモ牌を合わせた14枚を理牌順で表示し、ツモ和了を判定する。
- const sortedCurrent=[...analysisTiles].sort((a,b)=>tileSortKey(a)-tileSortKey(b));
+ const sortedCurrent=sortTilesForDisplay([
+  ...state.hand.map((tile,index)=>({tile,isDrawn:false,index})),
+  {tile:state.win,isDrawn:true,index:-1}
+]);
  const preDrawShanten=shantenOf(state.hand,state.melds.length);
  let currentTsumoScore=null;
  try{
@@ -378,7 +381,7 @@ const fmtPoints=n=>Number(n||0).toLocaleString()+"点";
   const gs=createGameState({roundWind:$("round").value,seatWind:seat,doraIndicators:dora,uradoraIndicators:ura,isRiichi,isDoubleRiichi:$("doubleRiichi").checked,isIppatsu:$("ippatsu").checked,isHaitei:$("lastTile").checked,isHoutei:false,isRinshan:$("rinshan").checked,isChankan:false,isTenhou:$("tenhou").checked,isChiihou:$("chiihou").checked,honbaCount:honba,ruleset:{akaDora:{manzu:players===4?1:0,pinzu:1,souzu:1},openTanyao:true,doubleWindPairFu:4,kiriageMangan:false,kazoeYakuman:true}});
   const tsumoAnalysis=calculate({closedTiles:state.hand,openMelds,winningTile:{tile:state.win,isTsumo:true},gameState:gs});
   if(tsumoAnalysis.valid&&tsumoAnalysis.handInterpretations?.length){
-   const score=[...tsumoAnalysis.handInterpretations].sort((a,b)=>(b.basicPoints||0)-(a.basicPoints||0)||b.han-a.han)[0];
+   const score=tsumoAnalysis.handInterpretations[0];
    const han=score.han+kita,base=score.limit?score.basicPoints:basePoints(han,score.fu,score.limit);
    const payments=calcPayments(base,seat,true,players,from,honba,han,score.fu,score.limit);
    const yaku=score.yaku.map(y=>({name:yakuNames[y.name]||y.name,han:y.limit?"役満":y.han+"翻"}));
@@ -407,9 +410,11 @@ const fmtPoints=n=>Number(n||0).toLocaleString()+"点";
   return '<article class="discard-option '+(c===strategyTop?"discard-best":"")+'"><div class="discard-option-head"><div class="discard-tile-wrap"><span>切る牌</span><strong class="discard-tile">'+tileFace(c.discard)+'</strong></div><div class="discard-stats"><strong>'+(c.sh===0?"テンパイ":c.sh+"シャンテン")+'</strong><span>受け入れ '+c.outs+'枚</span>'+(c.bestScore?'<em>最高 '+fmtPoints(c.bestScore.total)+'</em>':"")+'</div></div><div class="discard-waits"><span>'+(c.sh===0?"待ち牌":"受け入れ牌")+'</span><div>'+waits+'</div></div>'+target+'</article>';
  }).join("");
    const topYaku=strategyTop.hints?.[0]?.name||strategyTop.bestScore?.yaku?.[0]?.name||"役の方向性は未確定";
- const currentHandHtml='<section class="discard-current-hand"><strong>現在の手牌（理牌済み・ツモ牌を含む14枚）</strong><div class="discard-current-tiles">'+sortedCurrent.map(t=>'<span class="discard-current-tile">'+tileFace(t)+(t===state.win?'<small>ツモ牌</small>':'')+'</span>').join("")+'</div>'+
+ const currentHandHtml='<section class="discard-current-hand"><strong>現在の手牌（理牌済み・ツモ牌を含む14枚）</strong><div class="discard-current-tiles">'+sortedCurrent.map(({tile,isDrawn})=>'<span class="discard-current-tile">'+tileFace(tile)+(isDrawn?'<small>ツモ牌</small>':'')+'</span>').join("")+'</div>'+
   (currentTsumoScore?'<div class="discard-current-status"><strong>ツモ和了成立</strong>'+renderScore(currentTsumoScore)+'</div>':
-   '<div class="discard-current-status"><strong>'+(preDrawShanten===0?'ツモ前の13枚は聴牌':'ツモ前の13枚は'+preDrawShanten+'シャンテン')+'</strong><p>'+(preDrawShanten===0?'今回のツモ牌では和了していません。下の打牌候補から切った後の待ちを確認してください。':'今回の14枚ではツモ和了の形になっていません。下の打牌候補で最善の一打を確認してください。')+'</p></div>')+'</section>';
+   (shantenOf(analysisTiles,state.melds.length)===-1?
+    '<div class="discard-current-status"><strong>和了形（役なし）</strong><p>14枚の形は完成していますが、現在の設定では成立する役がありません。ドラだけでは和了できません。</p></div>':
+    '<div class="discard-current-status"><strong>'+(preDrawShanten===0?'ツモ前の13枚は聴牌':'ツモ前の13枚は'+preDrawShanten+'シャンテン')+'</strong><p>'+(preDrawShanten===0?'今回のツモ牌では和了していません。下の打牌候補から切った後の待ちを確認してください。':'今回の14枚ではツモ和了の形になっていません。下の打牌候補で最善の一打を確認してください。')+'</p></div>'))+'</section>';
   result.innerHTML=currentHandHtml+'<div class="discard-summary"><strong>'+strategyNames[state.strategy]+'</strong>の推奨：<strong>'+tileFace(strategyTop.discard)+'</strong>を切る · '+(strategyTop.sh===0?"テンパイ":strategyTop.sh+"シャンテン")+' · 受け入れ '+strategyTop.outs+'枚 · 目標役 '+esc(topYaku)+' · 打点目安 '+(strategyTop.estimatedValue?fmtPoints(strategyTop.estimatedValue):"未算出")+'</div><p class="discard-score-note">'+strategyDescriptions[state.strategy]+'</p><div class="discard-list">'+cards+'</div><p class="help-text">※テンパイ時は和了牌ごとに役・翻・符・支払いを計算します。シャンテン時の役候補・構成適合度は牌姿からの方向性評価です。入力済みのドラ・裏ドラ・赤ドラ・北抜きは概算に反映します。相手の捨て牌など未入力の公開情報は受け入れ枚数に反映されません。</p>';
 }
 function setup(){
