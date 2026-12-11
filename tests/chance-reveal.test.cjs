@@ -109,60 +109,16 @@ test("pluton sound synthesizes a bass drop, sharp impact, and filtered noise", (
   assert.ok(nodes.filter(n=>n==="gain").length>=3);
 });
 
-test("audio unlock is wired to the first user gesture and starts a source synchronously", () => {
+test("audio unlock is wired to first iOS gestures and lifecycle recovery", () => {
   assert.ok(game.includes('document.addEventListener("pointerdown",unlockChanceAudio'));
   assert.ok(game.includes('document.addEventListener("touchend",unlockChanceAudio'));
   assert.ok(game.includes('document.addEventListener("keydown",unlockChanceAudio'));
-  assert.ok(game.includes("function playPlutonSound()"));
   assert.ok(game.includes("oscillator.start();oscillator.stop(ctx.currentTime+0.012)"));
   assert.ok(game.includes("function resumeChanceAudio()"));
-  assert.ok(game.includes("chanceAudioResumePromise=null;\\n    resumeChanceAudio();"));
   assert.ok(game.includes("function playWhenChanceAudioReady(callback)"));
+  assert.ok(game.includes("chanceAudioResumePromise=null;\\n    resumeChanceAudio();"));
   assert.ok(game.includes('document.addEventListener("visibilitychange"'));
   assert.ok(game.includes('window.addEventListener("pageshow"'));
-});
-
-test("iOS-style first gesture starts a silent source before asynchronous resume completes", async () => {
-  let started = 0, resumed = 0;
-  const ctx = {
-    state:"suspended",currentTime:0,destination:{},
-    createOscillator(){return {connect(){},start(){started++;},stop(){}};},
-    createGain(){return {gain:{value:1},connect(){}};},
-    addEventListener(){},
-    resume(){resumed++;this.state="running";return Promise.resolve();}
-  };
-  const sandbox = {
-    window:{AudioContext:class {constructor(){return ctx;}}},
-    chanceAudioContext:null,chanceAudioUnlocked:false,chanceAudioMasterGain:null,
-    chanceAudioResumePromise:null,chanceAudioPending:[]
-  };
-  vm.runInNewContext([
-    extractFunction("flushChanceAudioQueue"),
-    extractFunction("resumeChanceAudio"),
-    extractFunction("unlockChanceAudio")
-  ].join("\\n"),sandbox);
-  assert.equal(sandbox.unlockChanceAudio(),true);
-  assert.equal(started,1,"a source node must start synchronously in the gesture");
-  assert.equal(resumed,1,"resume must be requested from the gesture");
-  await Promise.resolve();
-  assert.equal(sandbox.chanceAudioUnlocked,true);
-});
-
-test("sound cues queue while Safari resumes a suspended AudioContext", async () => {
-  const played=[];
-  const ctx={state:"suspended",resume(){this.state="running";return Promise.resolve();}};
-  const sandbox={
-    chanceAudioContext:ctx,chanceAudioUnlocked:true,chanceAudioResumePromise:null,
-    chanceAudioPending:[],chanceAudioMasterGain:null
-  };
-  vm.runInNewContext([
-    extractFunction("flushChanceAudioQueue"),
-    extractFunction("resumeChanceAudio"),
-    extractFunction("playWhenChanceAudioReady")
-  ].join("\\n"),sandbox);
-  assert.equal(sandbox.playWhenChanceAudioReady(()=>played.push("cue")),false);
-  await Promise.resolve();
-  assert.deepEqual(played,["cue"]);
 });
 
 test("all four rare cards select the correct angel/devil and pluton states", () => {
@@ -308,3 +264,138 @@ test("game lifecycle announcements show correct round, players and completion co
   timers[2].fn();
   assert.equal(sandbox.lastSound,"game_finished");
   assert.ok(overlay.innerHTML.includes("チャンスカード抽選"));
+  sandbox.showGameLifecycleReveal({id:"end-1",event_type:"game_finished",payload:{wind:"南",hand_no:4}});
+  assert.equal(timers.length,4,"duplicate event must not replay");
+});
+
+
+test("room reconnect clears stale overlays before replaying current lifecycle events", () => {
+  const enter=game.slice(game.indexOf("async function enterRoom("),game.indexOf("async function refreshRoom("));
+  const subscribe=game.slice(game.indexOf("function subscribeChanceChannel("),game.indexOf("function showChanceReveal("));
+  assert.ok(enter.indexOf("closeChanceChannel();")<enter.indexOf("await refreshRoom();"));
+  assert.ok(enter.indexOf("await refreshRoom();")<enter.indexOf("subscribeChanceChannel();"));
+  assert.ok(!subscribe.includes("closeChanceChannel();"));
+  assert.ok(game.includes('showGameLifecycleReveal(x)'));
+});
+
+
+test("game lifecycle events are replayed from room history and delivered over realtime", () => {
+  const refresh=extractFunction("refreshRoom");
+  const subscribe=extractFunction("subscribeChanceChannel");
+  assert.ok(refresh.includes('"game_started","game_finished"'));
+  assert.ok(refresh.includes('x.event_type==="game_started"'));
+  assert.ok(refresh.includes('x.event_type==="game_finished"'));
+  assert.ok(subscribe.includes('row.event_type==="game_started"||row.event_type==="game_finished"'));
+  assert.ok(subscribe.includes("showGameLifecycleReveal(row)"));
+  assert.ok(game.includes('table:"game_events"'));
+});
+
+test("rare card labels are renamed without changing stable card identifiers", () => {
+  const sandbox = { CHANCE_CARD_DISPLAY_NAMES: { "超大当たり":"独り勝ち", "大当たり":"全員福招き", "ハズレ":"貧乏くじ", "大外れ":"共倒れ" }, esc: value => String(value ?? "") };
+  vm.runInNewContext(extractFunction("chanceCardDisplayName") + "\n" + extractFunction("chanceCardMarkup"), sandbox);
+  const expected = {
+    "超大当たり": "独り勝ち",
+    "大当たり": "全員福招き",
+    "ハズレ": "貧乏くじ",
+    "大外れ": "共倒れ"
+  };
+  for (const [stableName, displayName] of Object.entries(expected)) {
+    assert.equal(sandbox.chanceCardDisplayName(stableName), displayName);
+    const markup = sandbox.chanceCardMarkup([stableName, "効果説明", "レア", "🎴", "効果"], "chance", true);
+    assert.ok(markup.includes('data-chance="' + stableName + '"'), "preserve stable settings key " + stableName);
+    assert.ok(markup.includes('class="chance-card-name">' + displayName), "show renamed label " + displayName);
+  }
+  assert.equal(sandbox.chanceCardDisplayName("追い風"), "追い風");
+});
+
+test("renamed rare-card descriptions retain the exact point effects", () => {
+  const expected = [
+    ["超大当たり", "引いた本人＋8,000点／他プレイヤーは各−3,000点！"],
+    ["大当たり", "引いた本人＋5,000点／他プレイヤーは各＋2,000点！"],
+    ["ハズレ", "引いた本人−4,000点／他プレイヤーは各＋2,000点！"],
+    ["大外れ", "引いた本人−8,000点／他プレイヤーも各−4,000点！"]
+  ];
+  for (const [stableName, effect] of expected) {
+    assert.ok(game.includes('["' + stableName + '","' + effect + '"'), stableName + " score effect remains unchanged");
+  }
+});
+
+test("simultaneous fixed-point cards are summed correctly for every player", () => {
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}}};
+  vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
+  const roster = [{id:"a",display_name:"東家"},{id:"b",display_name:"南家"},{id:"c",display_name:"西家"}];
+  const cards = [
+    {player_id:"a",player_name:"東家",card_name:"超大当たり"},
+    {player_id:"b",player_name:"南家",card_name:"大外れ"}
+  ];
+  const result = sandbox.calculateChanceUseImpact(cards, roster);
+  assert.deepEqual(Array.from(result.players, p => [p.player_id,p.player_name,p.delta]), [
+    ["a","東家",4000],["b","南家",-11000],["c","西家",-7000]
+  ]);
+  assert.deepEqual(Array.from(result.conditionalCards), []);
+});
+
+test("single card totals include all opponents and players without a card", () => {
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}}};
+  vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
+  const result = sandbox.calculateChanceUseImpact(
+    [{player_id:"a",player_name:"東家",card_name:"大当たり"}],
+    [{id:"a",display_name:"東家"},{id:"b",display_name:"南家"},{id:"c",display_name:"西家"}]
+  );
+  assert.deepEqual(Array.from(result.players, p => p.delta), [5000,2000,2000]);
+});
+
+test("non-fixed conditional cards are listed separately, not guessed as points", () => {
+  const sandbox = {CHANCE_POINT_EFFECTS:{"超大当たり":{self:8000,others:-3000},"大当たり":{self:5000,others:2000},"ハズレ":{self:-4000,others:2000},"大外れ":{self:-8000,others:-4000}}};
+  vm.runInNewContext(extractFunction("calculateChanceUseImpact"), sandbox);
+  const result = sandbox.calculateChanceUseImpact(
+    [{player_id:"a",player_name:"東家",card_name:"追い風",effect_text:"次の和了点数が1.5倍！"}],
+    [{id:"a",display_name:"東家"},{id:"b",display_name:"南家"}]
+  );
+  assert.deepEqual(Array.from(result.players, p => p.delta), [0,0]);
+  assert.equal(result.conditionalCards[0].card_name,"追い風");
+  assert.equal(result.conditionalCards[0].effect_text,"次の和了点数が1.5倍！");
+});
+
+test("iOS-style first gesture starts a silent source synchronously and resumes audio", async () => {
+  let started = 0, resumed = 0;
+  const ctx = {
+    state:"suspended",currentTime:0,destination:{},
+    createOscillator(){return {connect(){},start(){started++;},stop(){}};},
+    createGain(){return {gain:{value:1},connect(){}};},
+    addEventListener(){},
+    resume(){resumed++;this.state="running";return Promise.resolve();}
+  };
+  const sandbox = {
+    window:{AudioContext:class {constructor(){return ctx;}}},
+    chanceAudioContext:null,chanceAudioUnlocked:false,chanceAudioMasterGain:null,
+    chanceAudioResumePromise:null,chanceAudioPending:[]
+  };
+  vm.runInNewContext([
+    extractFunction("flushChanceAudioQueue"),
+    extractFunction("resumeChanceAudio"),
+    extractFunction("unlockChanceAudio")
+  ].join("\\n"),sandbox);
+  assert.equal(sandbox.unlockChanceAudio(),true);
+  assert.equal(started,1,"source node must start synchronously inside the gesture");
+  assert.equal(resumed,1,"resume must be requested from the gesture");
+  await Promise.resolve();
+  assert.equal(sandbox.chanceAudioUnlocked,true);
+});
+
+test("sound cues queue and play after Safari resumes a suspended AudioContext", async () => {
+  const played=[];
+  const ctx={state:"suspended",resume(){this.state="running";return Promise.resolve();}};
+  const sandbox={
+    chanceAudioContext:ctx,chanceAudioUnlocked:true,chanceAudioResumePromise:null,
+    chanceAudioPending:[],chanceAudioMasterGain:null
+  };
+  vm.runInNewContext([
+    extractFunction("flushChanceAudioQueue"),
+    extractFunction("resumeChanceAudio"),
+    extractFunction("playWhenChanceAudioReady")
+  ].join("\\n"),sandbox);
+  assert.equal(sandbox.playWhenChanceAudioReady(()=>played.push("cue")),false);
+  await Promise.resolve();
+  assert.deepEqual(played,["cue"]);
+});
