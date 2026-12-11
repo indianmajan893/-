@@ -38,11 +38,15 @@ test("pluton word is animated during tease and overlay has an explicit blackout 
   assert.match(css,/\.chance-reveal\.pluton\.active \.chance-reveal-backdrop\{opacity:1;background:#000/);
 });
 
-test("sound controls live outside the in-game panel", () => {
-  const gameStart=html.indexOf('<section id="gamePanel"');
-  const audioAt=html.indexOf('class="panel audio-settings-panel"');
-  assert.ok(audioAt>=0 && audioAt<gameStart);
-  assert.equal(html.slice(gameStart).includes('audio-settings-panel'),false);
+test("sound controls are a single speaker toggle in the site header", () => {
+  const headerEnd=html.indexOf("</header>");
+  const speakerAt=html.indexOf('id="audioToggleButton"');
+  assert.ok(speakerAt>=0 && speakerAt<headerEnd);
+  assert.match(html,/audio-icon-on/);
+  assert.match(html,/audio-icon-off/);
+  assert.doesNotMatch(html,/audio-settings-panel|chanceAudioVolume|chanceAudioTest/);
+  assert.match(game,/\$\("audioToggleButton"\)\.addEventListener\("click"/);
+  assert.match(game,/button\.setAttribute\("aria-pressed",String\(chanceAudioMuted\)\)/);
 });
 
 test("legacy four-tier local settings are migrated without changing total odds", () => {
