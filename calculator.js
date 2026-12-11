@@ -80,6 +80,8 @@ function addTile(tile){
 }
 function removeHand(i){state.hand.splice(i,1);renderTiles();}
 function renderTiles(){
+ // 理牌：萬子→筒子→索子→字牌、各種類は数字順。赤五は通常の五の直後に置く。
+ state.hand.sort((a,b)=>tileSortKey(a)-tileSortKey(b));
  $("handCount").textContent=`${state.hand.length} / ${13-state.melds.length*3}枚`;
  $("handTiles").innerHTML=state.hand.map((t,i)=>`<button class="chosen-tile ${t[1]==="z"?"honor-tile":""} ${t[0]==="0"?"red-tile":""}" data-remove="${i}" aria-label="${tileName(t)}を削除" title="${tileName(t)}（タップして削除）">${tileFace(t)}<span class="tile-remove">×</span></button>`).join("");
  $("handTiles").querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>removeHand(Number(b.dataset.remove))));
