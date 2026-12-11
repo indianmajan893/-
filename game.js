@@ -60,6 +60,8 @@ function playPlutonSound(){
   const subGain=ctx.createGain();subGain.gain.setValueAtTime(.0001,now);subGain.gain.exponentialRampToValueAtTime(.9,now+.025);subGain.gain.exponentialRampToValueAtTime(.0001,now+.62);sub.connect(subGain);subGain.connect(master);sub.start(now);sub.stop(now+.65);
   const snap=ctx.createOscillator();snap.type="triangle";snap.frequency.setValueAtTime(920,now);snap.frequency.exponentialRampToValueAtTime(125,now+.16);
   const snapGain=ctx.createGain();snapGain.gain.setValueAtTime(.0001,now);snapGain.gain.exponentialRampToValueAtTime(.26,now+.006);snapGain.gain.exponentialRampToValueAtTime(.0001,now+.19);snap.connect(snapGain);snapGain.connect(master);snap.start(now);snap.stop(now+.2);
+  const suck=ctx.createOscillator();suck.type="triangle";suck.frequency.setValueAtTime(760,now);suck.frequency.exponentialRampToValueAtTime(48,now+.43);
+  const suckGain=ctx.createGain();suckGain.gain.setValueAtTime(.0001,now);suckGain.gain.exponentialRampToValueAtTime(.3,now+.025);suckGain.gain.exponentialRampToValueAtTime(.0001,now+.46);suck.connect(suckGain);suckGain.connect(master);suck.start(now);suck.stop(now+.48);
   const length=Math.floor(ctx.sampleRate*.16),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
   for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
   const noise=ctx.createBufferSource();noise.buffer=buffer;
