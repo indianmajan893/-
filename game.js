@@ -44,6 +44,7 @@ const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set();
 let chanceUseSelections={},chanceUsedPlayerIds=new Set();
 let chanceUseRevealTimer=null;
 let chanceAudioContext=null,chanceAudioUnlocked=false;
+let shownGameLifecycleEventIds=new Set(),gameLifecycleTimer=null;
 function unlockChanceAudio(){
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
   if(!AudioCtx)return;
@@ -74,6 +75,68 @@ function playChanceActivationSound(){
     gain.gain.setValueAtTime(.0001,now+i*.09);gain.gain.exponentialRampToValueAtTime(.16,now+i*.09+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+i*.09+.42);
     osc.connect(gain);gain.connect(ctx.destination);osc.start(now+i*.09);osc.stop(now+i*.09+.44);
   });
+}
+function playChanceOutcomeSound(cardName){
+  if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
+  const ctx=chanceAudioContext,now=ctx.currentTime;
+  const play=(from,to,offset,duration,peak=.18,wave="triangle")=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=wave;
+    osc.frequency.setValueAtTime(from,now+offset);
+    if(to!==from)osc.frequency.exponentialRampToValueAtTime(Math.max(1,to),now+offset+duration);
+    gain.gain.setValueAtTime(.0001,now+offset);
+    gain.gain.exponentialRampToValueAtTime(peak,now+offset+.018);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+offset+duration);
+    osc.connect(gain);gain.connect(ctx.destination);osc.start(now+offset);osc.stop(now+offset+duration+.02);
+  };
+  if(cardName==="超大当たり"){
+    [659.25,880,1174.66,1567.98,2093].forEach((f,i)=>play(f,f,i*.105,.42,.22,i===4?"sine":"triangle"));
+    play(130.81,65,0,.62,.24,"sine");
+  }else if(cardName==="大当たり"){
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>play(f,f,i*.12,.38,.17,"sine"));
+  }else if(cardName==="ハズレ"){
+    [311.13,233.08,174.61,116.54].forEach((f,i)=>play(f,f*.72,i*.13,.42,.2,"sawtooth"));
+  }else if(cardName==="大外れ"){
+    play(110,38,0,1.05,.42,"sine");
+    play(220,55,.02,.82,.24,"sawtooth");
+    play(164.81,41,.08,.9,.22,"square");
+    play(82.41,32,.42,.72,.3,"sine");
+  }
+}
+function playGameLifecycleSound(eventType){
+  if(!chanceAudioContext||!chanceAudioUnlocked||chanceAudioContext.state!=="running")return;
+  const ctx=chanceAudioContext,now=ctx.currentTime;
+  const start=eventType==="game_started";
+  const notes=start?[392,523.25,659.25,783.99,1046.5]:[783.99,659.25,523.25,392,261.63];
+  notes.forEach((frequency,i)=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type=start?"triangle":"sine";
+    osc.frequency.setValueAtTime(frequency,now+i*.13);
+    if(!start)osc.frequency.exponentialRampToValueAtTime(frequency*.78,now+i*.13+.48);
+    gain.gain.setValueAtTime(.0001,now+i*.13);
+    gain.gain.exponentialRampToValueAtTime(start?.2:.16,now+i*.13+.025);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+i*.13+.52);
+    osc.connect(gain);gain.connect(ctx.destination);osc.start(now+i*.13);osc.stop(now+i*.13+.54);
+  });
+  const bass=ctx.createOscillator(),bassGain=ctx.createGain();bass.type="sine";
+  bass.frequency.setValueAtTime(start?98:146.83,now);
+  bass.frequency.exponentialRampToValueAtTime(start?196:55,now+.7);
+  bassGain.gain.setValueAtTime(.0001,now);bassGain.gain.exponentialRampToValueAtTime(.2,now+.04);bassGain.gain.exponentialRampToValueAtTime(.0001,now+.85);
+  bass.connect(bassGain);bassGain.connect(ctx.destination);bass.start(now);bass.stop(now+.88);
+}
+function showGameLifecycleReveal(row){
+  if(!row?.id||shownGameLifecycleEventIds.has(row.id))return;
+  if(row.event_type!=="game_started"&&row.event_type!=="game_finished")return;
+  const overlay=$("gameLifecycleReveal");if(!overlay)return;
+  shownGameLifecycleEventIds.add(row.id);
+  if(gameLifecycleTimer)clearTimeout(gameLifecycleTimer);
+  const payload=row.payload||{},started=row.event_type==="game_started";
+  const round=payload.wind&&payload.hand_no?payload.wind+payload.hand_no+"局":payload.final_round_label||"全局";
+  const people=Array.isArray(payload.players)?payload.players.map(p=>esc(p.display_name||p.name||"プレイヤー")).join(" ・ "):"全員集合！";
+  overlay.className="game-lifecycle-reveal "+(started?"is-start":"is-finish");
+  overlay.innerHTML='<div class="game-lifecycle-backdrop"></div><div class="game-lifecycle-content"><span class="eyebrow">'+(started?"INDIAN MAHJONG · GAME ON":"INDIAN MAHJONG · GAME CLEAR")+'</span><div class="game-lifecycle-symbol" aria-hidden="true">'+(started?"🀄":"🏆")+'</div><h2>'+(started?"ゲームスタート！":"ゲーム終了！")+'</h2><p class="game-lifecycle-round">'+(started?round+"から対局開始":"最終局："+round)+'</p><p class="game-lifecycle-players">'+people+'</p><p class="game-lifecycle-footer">'+(started?"最高の勝負を楽しもう！":"対局お疲れさまでした！")+'</p></div>';
+  overlay.hidden=false;requestAnimationFrame(()=>overlay.classList.add("active"));
+  playGameLifecycleSound(row.event_type);
+  gameLifecycleTimer=setTimeout(()=>{overlay.classList.remove("active");overlay.hidden=true;},started?5200:6200);
 }
 function chanceActivationKey(payload,halfNo=currentRoom?.half_no){
   const ids=(Array.isArray(payload?.cards)?payload.cards:[]).map(c=>c.player_id+":"+c.card_name).join("|");
@@ -361,7 +424,7 @@ async function refreshRoom(){
     const {data:chanceRows,error:chanceRowsError}=await client.from("game_events")
       .select("id,player_id,half_no,event_type,payload,created_at")
       .eq("room_id",currentRoom.id).eq("half_no",currentRoom.half_no)
-      .in("event_type",["chance_card_drawn","chance_card_use_selected","chance_card_use_cancelled","chance_cards_activated"])
+      .in("event_type",["chance_card_drawn","chance_card_use_selected","chance_card_use_cancelled","chance_cards_activated","game_started","game_finished"])
       .order("created_at",{ascending:true});
     if(!chanceRowsError){
       const fresh=(chanceRows||[]).filter(x=>x.event_type==="chance_card_drawn").map(chanceDrawFromRow);
@@ -373,6 +436,10 @@ async function refreshRoom(){
       (chanceRows||[]).filter(x=>x.event_type==="chance_cards_activated").forEach(x=>
         (Array.isArray(x.payload?.cards)?x.payload.cards:[]).forEach(card=>{if(card.player_id)chanceUsedPlayerIds.add(card.player_id);})
       );
+      (chanceRows||[]).forEach(x=>{
+        if(x.event_type==="game_started"&&Number(x.payload?.round_no)===1&&Number(currentRoom.round_no)===1)showGameLifecycleReveal(x);
+        if(x.event_type==="game_finished"&&currentRoom.half_finished===true)showGameLifecycleReveal(x);
+      });
     }
     else console.warn("チャンスカード履歴を取得できません",chanceRowsError);
     persistRoomRulesSnapshot(currentRoom);
@@ -399,6 +466,8 @@ function closeChanceChannel(){
   chanceRevealQueue=[];chanceRevealPlaying=false;
   clearChanceRevealTimers();
   if(chanceUseRevealTimer){clearTimeout(chanceUseRevealTimer);chanceUseRevealTimer=null;}
+  if(gameLifecycleTimer){clearTimeout(gameLifecycleTimer);gameLifecycleTimer=null;}
+  const lifecycleOverlay=$("gameLifecycleReveal");if(lifecycleOverlay){lifecycleOverlay.classList.remove("active");lifecycleOverlay.hidden=true;lifecycleOverlay.innerHTML="";}
   const useOverlay=$("chanceUseReveal");if(useOverlay){useOverlay.classList.remove("active");useOverlay.hidden=true;useOverlay.innerHTML="";}
   const overlay=$("chanceReveal");
   if(overlay){overlay.classList.remove("active","revealed");overlay.hidden=true;overlay.innerHTML="";}
@@ -420,6 +489,8 @@ function subscribeChanceChannel(){
         renderChanceDraw();
       }else if(row.event_type==="chance_cards_activated"){
         showChanceUseReveal(row.payload,chanceActivationKey(row.payload,row.half_no));
+      }else if(row.event_type==="game_started"||row.event_type==="game_finished"){
+        showGameLifecycleReveal(row);
       }
     }).subscribe(status=>{
       chanceRealtimeReady=status==="SUBSCRIBED";
@@ -461,6 +532,7 @@ function playChanceRevealQueue(){
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
     overlay.classList.add("revealed");
+    playChanceOutcomeSound(draw.card_name);
   },revealDelay));
   chanceRevealTimers.push(setTimeout(()=>{
     if(runId!==chanceRevealRunId)return;
