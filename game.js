@@ -176,7 +176,7 @@ function unlockChanceAudio(){
     // touch/pointer/key event, then request resume without waiting for a promise.
     const oscillator=ctx.createOscillator(),silentGain=ctx.createGain();
     silentGain.gain.value=0.00001;
-    oscillator.connect(silentGain);silentGain.connect(ctx.destination);
+    oscillator.connect(silentGain);silentGain.connect(chanceAudioOutput(ctx));
     oscillator.start();oscillator.stop(ctx.currentTime+0.012);
     if(ctx.addEventListener&&!chanceAudioStateListener){
       chanceAudioStateListener=()=>{
