@@ -9,7 +9,7 @@ const autoUseMigration = fs.readFileSync("supabase/migrations/20261211125049_aut
 const finalHandMigration = fs.readFileSync("supabase/migrations/20261211125108_prevent_chance_draw_without_next_hand.sql", "utf8");
 const noTimingMigration = fs.readFileSync("supabase/migrations/20261211125240_disable_manual_chance_card_timing.sql", "utf8");
 
-const optInMigration = fs.readFileSync("supabase/migrations/20261212100000_participant_chance_card_opt_in.sql", "utf8");
+const optInMigration = fs.readFileSync("supabase/migrations/20261212082712_participant_chance_card_opt_in.sql", "utf8");
 
 test("each player explicitly opts in or out; only selected cards activate on next hand", () => {
   assert.match(optInMigration, /chance_card_use_selected/);
