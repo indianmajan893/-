@@ -104,6 +104,7 @@ assert.ok(js.includes("function selectedMeldTiles()"), "meld builder must genera
 assert.ok(js.includes('const tiles=[rank,rank+1,rank+2].map(n=>n+suit)'), "four-player chi must automatically build three consecutive suited tiles");
 assert.ok(js.includes("Array(count).fill(rank+suit)"), "pon and kan must automatically repeat the selected tile");
 assert.ok(js.includes('if(three&&type==="run")$("meldType").value="triplet"'), "chi must be unavailable in sanma");
+assert.ok(js.includes("meldInputOptions();\n}"), "meld controls must refresh after changing player count");
 assert.ok(css.includes(".discard-wait-score>div:first-child>.tile-art"), "wait score tile image must have a fixed aligned size");
 assert.ok(css.includes(".discard-waits>div{align-items:flex-start"), "wait tile row must align tiles from a common top baseline");
 
