@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: mahjong-room-live-smoke-v24
+  group: mahjong-room-live-smoke-v25
   cancel-in-progress: false
 jobs:
   live-room-create:
@@ -26,7 +26,7 @@ jobs:
           PAGE_URL: https://indianmajan893.github.io/-
         run: |
           set -euo pipefail
-          expected='20261212-manga-independent-cards-v24'
+          expected='20261212-manga-independent-cards-v25'
           for attempt in $(seq 1 36); do
             if curl --fail --silent --show-error "$PAGE_URL/" -o /tmp/live-index.html 2>/dev/null && grep -q "$expected" /tmp/live-index.html; then
               echo "Latest Mahjong asset version is published"
