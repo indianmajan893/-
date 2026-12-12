@@ -495,3 +495,34 @@
  .bonus-tile-chip{gap:3px;padding:2px 4px}
  .bonus-tile-chip .tile-art{width:19px;height:26px}
 }
+
+
+/* 鳴き面子・槓の入力を手牌パネルに統合 */
+.meld-input-area{margin:14px 0 4px;padding:13px;border:1px solid rgba(211,178,111,.25);border-radius:11px;background:rgba(18,21,23,.72)}
+.meld-input-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;align-items:end}
+.meld-input-grid>label:not(.meld-red-option){display:grid;gap:6px;color:#e4d5b6;font-size:12px}
+.meld-input-grid select{width:100%;min-width:0;min-height:39px;padding:7px;border:1px solid #a59b8b;border-radius:7px;background:#f4eee2;color:#111}
+.meld-red-option{display:flex;align-items:center;gap:6px;color:#e7c77e;font-size:12px}
+.meld-preview{display:flex;align-items:center;gap:10px;min-height:58px;margin-top:9px}
+.meld-preview-label{color:#aaa;font-size:11px;white-space:nowrap}
+.meld-preview>div{display:flex;align-items:end;gap:5px}
+.meld-preview-tile{display:grid;justify-items:center;gap:2px;color:#cfc4ae;font-size:10px}
+.meld-preview-tile .tile-art{width:25px;height:34px}
+.meld-input-area .meld-list{margin-top:8px}
+.meld-input-area #addMeld{min-height:39px}
+@media(max-width:560px){.meld-input-grid{grid-template-columns:1fr 1fr}.meld-input-grid #addMeld{grid-column:1/-1}.meld-preview-tile .tile-art{width:23px;height:31px}}
+
+/* 何切るの待ち牌は牌画像・残り枚数を同じ基準線で配置 */
+.discard-waits>div{align-items:flex-start;min-width:0}
+.discard-wait{box-sizing:border-box;flex:0 0 32px;width:32px;height:43px;overflow:visible;margin:0}
+.discard-wait .tile-art{display:block;width:25px!important;height:35px!important;max-width:none;flex:0 0 auto;object-fit:contain}
+.discard-wait small{right:-4px;bottom:-5px;z-index:1}
+.discard-wait-score>div:first-child{box-sizing:border-box;width:54px;min-width:54px;justify-items:center;align-content:start}
+.discard-wait-score>div:first-child>.tile-art{display:block;width:34px!important;height:47px!important;max-width:none;object-fit:contain}
+@media(max-width:560px){
+ .discard-wait{flex-basis:29px;width:29px;height:40px}
+ .discard-wait .tile-art{width:23px!important;height:32px!important}
+ .discard-wait-score{grid-template-columns:50px minmax(0,1fr)}
+ .discard-wait-score>div:first-child{width:50px;min-width:50px}
+ .discard-wait-score>div:first-child>.tile-art{width:30px!important;height:42px!important}
+}
