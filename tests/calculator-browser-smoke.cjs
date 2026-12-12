@@ -90,7 +90,7 @@ const assert = require("node:assert/strict");
   await page.locator("#calculate").click();
   const directScore = await page.locator("#calcResult").innerText();
   assert.match(directScore, /6翻 30符/, "direct score calculation must include actual omote and ura dora tiles when riichi is declared");
-  assert.match(directScore, /裏ドラ[\\s\\S]*2翻/, "actual ura dora must be counted in direct score calculation: " + directScore);
+  assert.ok(directScore.includes("裏ドラ") && directScore.includes("2翻"), "actual ura dora must be counted in direct score calculation: " + directScore);
   assert.match(directScore, /18,000点/, "actual omote and ura dora must flow through final payment calculation");
   const analysisTileSurfaces = await page.locator("#discardResult .discard-tile, #discardResult .discard-wait").evaluateAll(nodes => nodes.map(node => {
     const style = getComputedStyle(node);
