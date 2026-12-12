@@ -2,7 +2,7 @@ import { calculate, createGameState, createMeld } from "https://esm.sh/riichi-sc
 import { analyzeYakuTargets, compareDiscardCandidates, countAkaDora, countIndicatorDora, indexCode, shantenOf, sortTilesForDisplay, tileIndex } from "./mahjong-analysis.js?v=20261249";
 
 const $ = (id) => document.getElementById(id);
-const state = { hand: [], win: null, target: "hand", melds: [], strategy: "balanced" };
+const state = { hand: [], win: null, target: "hand", melds: [], strategy: "balanced", dora: [], ura: [] };
 const WIND_ORDER = ["east", "south", "west", "north"];
 const WIND_NAMES = { east:"東家", south:"南家", west:"西家", north:"北家" };
 function selectedSeatWind() {
@@ -40,6 +40,40 @@ const tileName = code => {
  if(s==="s")return rank===0?"赤五索":suits[2].names[rank-1];
  return suits[3].names[rank-1];
 };
+function doraIndicatorFromTile(tile,players){
+ const rank=tile[0]==="0"?5:Number(tile[0]),suit=tile[1];
+ if(suit==="z"){
+  if(rank<=4)return (rank===1?4:rank-1)+"z";
+  return (rank===5?7:rank-1)+"z";
+ }
+ if(players===3&&suit==="m"&&(rank===1||rank===9))return rank===1?"9m":"1m";
+ return (rank===1?9:rank-1)+suit;
+}
+function doraIndicators(players){return state.dora.map(t=>doraIndicatorFromTile(t,players));}
+function uraIndicators(players){return state.ura.map(t=>doraIndicatorFromTile(t,players));}
+function doraInputOptions(type){
+ const suit=$(type+"Suit").value;
+ const ranks=suit==="z"?["東","南","西","北","白","發","中"]:["1","2","3","4","5","6","7","8","9"];
+ const rankSelect=$(type+"Rank"),previous=rankSelect.value;
+ rankSelect.innerHTML=ranks.map((label,i)=>'<option value="'+(i+1)+'">'+label+'</option>').join("");
+ if([...rankSelect.options].some(o=>o.value===previous))rankSelect.value=previous;
+}
+function renderDoraTiles(type){
+ $(type+"Tiles").innerHTML=state[type].map((tile,index)=>'<span class="bonus-tile-chip">'+tileFace(tile)+'<span>'+tileName(tile)+'</span><button type="button" data-remove-bonus="'+type+':'+index+'" aria-label="'+tileName(tile)+'を削除">×</button></span>').join("");
+ $(type+"Tiles").querySelectorAll("[data-remove-bonus]").forEach(button=>button.addEventListener("click",()=>{
+  const parts=button.dataset.removeBonus.split(":");
+  state[parts[0]].splice(Number(parts[1]),1);renderDoraTiles(parts[0]);refreshAnalysisIfVisible();
+ }));
+}
+function addDoraTile(type){
+ const suit=$(type+"Suit").value,rank=Number($(type+"Rank").value),tile=rank+suit;
+ if(suit==="m"&&Number($("players").value)===3&&rank>=2&&rank<=8){showError("三麻では二萬〜八萬をドラに指定できません。");return;}
+ if(state[type].length>=5){showError("ドラは最大5枚まで入力できます。");return;}
+ state[type].push(tile);renderDoraTiles(type);clearError();refreshAnalysisIfVisible();
+}
+function refreshAnalysisIfVisible(){
+ if($("discardResult")&&!$("discardResult").hidden)analyzeDiscards();
+}
 function buildPalette(){
  const three=$("players").value==="3";
  const groups=[
@@ -199,13 +233,13 @@ function calculateHand(){
   const expected=13-state.melds.length*3;
   if(state.hand.length!==expected)throw new Error(`手牌が${expected}枚必要です（現在${state.hand.length}枚）。`);
   if(!state.win)throw new Error("和了牌を選択してください。");
-  const dora=parseTileList($("dora").value||""),ura=parseTileList($("ura").value||"");
-  if(players===3&&[...dora,...ura].some(t=>t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8))throw new Error("三麻では二萬〜八萬をドラ表示牌にできません。");
+  const dora=doraIndicators(players),ura=uraIndicators(players);
+  
   const honba=Number($("honba").value);
   if(!Number.isInteger(honba)||honba<0||honba>99)throw new Error("本場は0〜99から選択してください。");
   const kita=players===3?Number($("kita").value||0):0;
   if(kita<0||kita>4||!Number.isInteger(kita))throw new Error("北抜き枚数は0〜4枚で入力してください。");
-  const all=[...state.hand,state.win,...state.melds.flatMap(m=>m.tiles),...Array(kita).fill("4z"),...dora,...ura];
+  const all=[...state.hand,state.win,...state.melds.flatMap(m=>m.tiles),...Array(kita).fill("4z")];
   const count={};all.forEach(t=>{const k=t[0]==="0"?"5"+t[1]:t;count[k]=(count[k]||0)+1;});
   if(Object.values(count).some(n=>n>4))throw new Error("同じ牌は合計4枚までです。");
   const openMelds=state.melds.map(({type,tiles,from})=>type==="ankan"?createMeld({type,tiles}):createMeld({type,tiles,from}));
@@ -348,11 +382,10 @@ function analyzeDiscards(){
  const analysisTiles=[...state.hand,state.win],meldTiles=state.melds.flatMap(m=>m.tiles);
  if([...analysisTiles,...meldTiles].some(t=>players===3&&t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8)){result.innerHTML='<p class="calc-error">三麻で使用できない二萬〜八萬が含まれています。</p>';return;}
  if(players===3&&[...analysisTiles,...meldTiles].includes("0m")){result.innerHTML='<p class="calc-error">三麻では赤五萬を使用できません。</p>';return;}
- let dora=[],ura=[],kita=players===3?Number($("kita").value||0):0;
- try{dora=parseTileList($("dora").value||"");ura=parseTileList($("ura").value||"");}catch(e){result.innerHTML='<p class="calc-error">'+esc(e.message)+'</p>';return;}
+ const dora=doraIndicators(players),ura=uraIndicators(players);let kita=players===3?Number($("kita").value||0):0;
  if(!Number.isInteger(kita)||kita<0||kita>4){result.innerHTML='<p class="calc-error">北抜き枚数は0〜4枚で指定してください。</p>';return;}
- if(players===3&&[...dora,...ura].some(t=>t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8)){result.innerHTML='<p class="calc-error">三麻では二萬〜八萬をドラ表示牌・裏ドラ表示牌に指定できません。</p>';return;}
- const known=[...analysisTiles,...meldTiles,...dora,...ura,...Array(kita).fill("4z")],visible=Array(34).fill(0);known.forEach(t=>visible[tileIndex(t)]++);
+ 
+ const known=[...analysisTiles,...meldTiles,...Array(kita).fill("4z")],visible=Array(34).fill(0);known.forEach(t=>visible[tileIndex(t)]++);
  if(visible.some(n=>n>4)){result.innerHTML='<p class="calc-error">手牌・鳴き面子・ドラ表示牌・北抜き枚数を含め、同じ種類の牌は4枚までです。</p>';return;}
  const honba=Number($("honba").value||0),sticks=Number($("sticks").value||0)*1000,legal=Array.from({length:34},(_,i)=>i).filter(i=>!(players===3&&i>=1&&i<=7));
  const candidates=[...new Set(analysisTiles)].map(discard=>{
@@ -425,6 +458,11 @@ const fmtPoints=n=>Number(n||0).toLocaleString()+"点";
 }
 function setup(){
  buildPalette();renderTiles();
+ ["dora","ura"].forEach(type=>{
+  $(type+"Suit").addEventListener("change",()=>doraInputOptions(type));
+  $(type+"Add").addEventListener("click",()=>addDoraTile(type));
+  doraInputOptions(type);renderDoraTiles(type);
+ });
  $("targetHand").addEventListener("click",()=>setTarget("hand"));
  $("targetWin").addEventListener("click",()=>setTarget("win"));
  $("clearHand").addEventListener("click",()=>{state.hand=[];state.win=null;renderTiles();clearError();});
