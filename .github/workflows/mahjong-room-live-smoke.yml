@@ -129,7 +129,10 @@ jobs:
                 return data?.room;
               }, createdCode);
               assert.equal(savedChance?.chance_card_settings?.道連れ, true);
-              assert.equal(Number(savedChance?.chance_probabilities?.道連れ), 1);
+              const savedOdds = savedChance?.chance_probabilities || {};
+              assert.ok(Number.isInteger(Number(savedOdds.道連れ)));
+              assert.equal(Object.values(savedOdds).reduce((sum, value) => sum + Number(value), 0), 100);
+              assert.equal(savedOdds.大外れ, undefined);
 
               await page.locator('#dissolveButton').waitFor({ state: 'visible', timeout: 15000 });
               page.once('dialog', dialog => dialog.accept());
