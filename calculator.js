@@ -233,8 +233,8 @@ function calculateHand(){
   const expected=13-state.melds.length*3;
   if(state.hand.length!==expected)throw new Error(`手牌が${expected}枚必要です（現在${state.hand.length}枚）。`);
   if(!state.win)throw new Error("和了牌を選択してください。");
+  if(players===3&&[...state.dora,...state.ura].some(t=>t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8))throw new Error("三麻では二萬〜八萬をドラに指定できません。");
   const dora=doraIndicators(players),ura=uraIndicators(players);
-  
   const honba=Number($("honba").value);
   if(!Number.isInteger(honba)||honba<0||honba>99)throw new Error("本場は0〜99から選択してください。");
   const kita=players===3?Number($("kita").value||0):0;
@@ -382,11 +382,12 @@ function analyzeDiscards(){
  const analysisTiles=[...state.hand,state.win],meldTiles=state.melds.flatMap(m=>m.tiles);
  if([...analysisTiles,...meldTiles].some(t=>players===3&&t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8)){result.innerHTML='<p class="calc-error">三麻で使用できない二萬〜八萬が含まれています。</p>';return;}
  if(players===3&&[...analysisTiles,...meldTiles].includes("0m")){result.innerHTML='<p class="calc-error">三麻では赤五萬を使用できません。</p>';return;}
+ if(players===3&&[...state.dora,...state.ura].some(t=>t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8)){result.innerHTML='<p class="calc-error">三麻では二萬〜八萬をドラに指定できません。</p>';return;}
  const dora=doraIndicators(players),ura=uraIndicators(players);let kita=players===3?Number($("kita").value||0):0;
  if(!Number.isInteger(kita)||kita<0||kita>4){result.innerHTML='<p class="calc-error">北抜き枚数は0〜4枚で指定してください。</p>';return;}
  
  const known=[...analysisTiles,...meldTiles,...Array(kita).fill("4z")],visible=Array(34).fill(0);known.forEach(t=>visible[tileIndex(t)]++);
- if(visible.some(n=>n>4)){result.innerHTML='<p class="calc-error">手牌・鳴き面子・ドラ表示牌・北抜き枚数を含め、同じ種類の牌は4枚までです。</p>';return;}
+ if(visible.some(n=>n>4)){result.innerHTML='<p class="calc-error">手牌・鳴き面子・北抜き牌を含め、同じ種類の牌は4枚までです。</p>';return;}
  const honba=Number($("honba").value||0),sticks=Number($("sticks").value||0)*1000,legal=Array.from({length:34},(_,i)=>i).filter(i=>!(players===3&&i>=1&&i<=7));
  const candidates=[...new Set(analysisTiles)].map(discard=>{
   const after=analysisTiles.slice();after.splice(after.indexOf(discard),1);
