@@ -1233,3 +1233,10 @@ summary:focus-visible {
   outline-offset: 3px;
   border-radius: 8px;
 }
+
+
+/* Per-player next-hand chance-card opt-in control */
+.chance-use-choice{margin-top:8px;min-height:36px;padding:7px 12px;font-size:12px;}
+.chance-draw-result .chance-use-status{display:inline-block;margin-top:6px;}
+.chance-draw-result .chance-use-status:not(.selected){color:#aab2c1;}
+.chance-use-choice:disabled{opacity:.48;cursor:not-allowed;}
