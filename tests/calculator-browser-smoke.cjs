@@ -20,13 +20,9 @@ const assert = require("node:assert/strict");
   await page.waitForFunction(() => {
     const tiles = [...document.querySelectorAll("#tilePalette .tile-art")];
     if (tiles.length !== 37) return false;
-    return tiles.every(svg => {
-      const use = svg.querySelector("use");
-      if (!use) return false;
-      try {
-        const box = use.getBBox();
-        return box.width > 0 && box.height > 0;
-      } catch (_) { return false; }
+    return tiles.every(tile => {
+      const images=[...tile.querySelectorAll("img.tile-layer")];
+      return images.length===2 && images.every(img=>img.complete && img.naturalWidth===300 && img.naturalHeight===400);
     });
   });
   const requiredTileAssets = [
@@ -47,17 +43,34 @@ const assert = require("node:assert/strict");
       border:style.borderTopWidth,
       shadow:style.boxShadow,
       pseudo:getComputedStyle(button,"::before").content,
-      viewBox:button.querySelector("svg")?.getAttribute("viewBox"),
-      href:button.querySelector("svg use")?.getAttribute("href")
+      layerCount:button.querySelectorAll(".tile-art img.tile-layer").length,
+      imageSources:[...button.querySelectorAll(".tile-art img.tile-layer")].map(img=>new URL(img.src).pathname)
     };
   }));
   assert.equal(tileButtons.length,37,"four-player mode must show all 37 original tile designs including red fives");
   assert.ok(tileButtons.every(tile => tile.background==="none" && tile.border==="0px" && tile.shadow==="none" && tile.pseudo==="none"),
     "tile buttons must not draw a second tile behind the original artwork");
-  assert.ok(tileButtons.every(tile => tile.viewBox==="0 0 300 400" && tile.href.includes("#tile-")),
-    "each icon must display one complete original tile design");
+  assert.ok(tileButtons.every(tile => tile.layerCount===2 && tile.imageSources.every(path=>path.includes("/assets/riichi-tiles/Regular/"))),
+    "each icon must layer the original tile front and face SVG assets directly");
   assert.ok(requiredTileAssets.every(file => tileAssetResponses.some(item => item.path.endsWith("/"+file) && item.status===200)),
     "all original tile artwork resources must load successfully: " + JSON.stringify(tileAssetResponses));
+  // Narrow mobile viewport: original SVG images must remain sharp and load independently.
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForFunction(() => {
+    const images=[...document.querySelectorAll("#tilePalette .tile-art img.tile-layer")];
+    return images.length===74 && images.every(img=>img.complete && img.naturalWidth===300 && img.naturalHeight===400);
+  });
+  const mobileTileReport=await page.locator("#tilePalette .tile-button").evaluateAll(buttons=>buttons.map(button=>{
+    const box=button.querySelector(".tile-art").getBoundingClientRect();
+    const imgs=[...button.querySelectorAll(".tile-art img")];
+    return {width:box.width,height:box.height,loaded:imgs.length===2&&imgs.every(img=>img.complete&&img.naturalWidth===300&&img.naturalHeight===400)};
+  }));
+  assert.equal(mobileTileReport.length,37,"mobile four-player palette must render all original tiles");
+  assert.ok(mobileTileReport.every(tile=>tile.width>0&&tile.height>0&&tile.loaded),
+    "all original tile artwork must load at 390px width without reducing SVG resolution");
+  assert.equal(await page.locator("#tilePalette .tile-art use").count(),0,
+    "tile rendering must not depend on external SVG use on mobile browsers");
+
   // Integrated meld entry: chi creates the selected three consecutive suited tiles.
   await page.locator("#meldType").selectOption("run");
   await page.locator("#meldSuit").selectOption("p");
