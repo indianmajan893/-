@@ -7,7 +7,7 @@ const css = fs.readFileSync("style.css", "utf8");
 const orderFix = fs.readFileSync("supabase/migrations/20261211130000_fix_chance_tier_weighted_selection_order.sql", "utf8");
 const renamedTierFix = fs.readFileSync("supabase/migrations/20261212061836_fix_renamed_bust_chance_tier_validation.sql", "utf8");
 const renamedTierDrawFix = fs.readFileSync("supabase/migrations/20261212062053_align_draw_and_saved_chance_tier_to_douremi.sql", "utf8");
-const restoredBustTier = fs.readFileSync("supabase/migrations/20261212163500_restore_big_miss_chance_tier.sql", "utf8");
+const restoredBustTier = fs.readFileSync("supabase/migrations/20261212164404_restore_big_miss_chance_tier.sql", "utf8");
 
 test("super jackpot and catastrophe are independent chance tiers", () => {
   assert.match(game, /\["超大当たり"[^\n]+,"超大当たり"/);
