@@ -513,7 +513,7 @@ function setup(){
  $("winType").addEventListener("change",updatePlayerOptions);
  $("meldType").addEventListener("change",()=>{meldInputOptions();updatePlayerOptions();});
  $("meldSuit").addEventListener("change",meldInputOptions);
- $("meldRank").addEventListener("change",renderMeldPreview);
+ $("meldRank").addEventListener("change",meldInputOptions);
  $("meldRed").addEventListener("change",renderMeldPreview);
  $("doubleRiichi").addEventListener("change",()=>{if($("doubleRiichi").checked)$("riichi").checked=true;});
  $("riichi").addEventListener("change",()=>{if(!$("riichi").checked)$("doubleRiichi").checked=false;});
