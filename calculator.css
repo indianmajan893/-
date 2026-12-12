@@ -471,3 +471,27 @@
   box-shadow: none !important;
   padding: 0 !important;
 }
+
+
+/* 手牌入力とドラ・北抜きを同じ入力パネルにまとめる */
+.bonus-input-area{margin:16px 0 4px;padding:13px;border:1px solid rgba(211,178,111,.28);border-radius:11px;background:linear-gradient(110deg,rgba(22,25,27,.96),rgba(39,34,31,.92))}
+.bonus-input-heading{display:flex;align-items:baseline;gap:10px;margin-bottom:11px}
+.bonus-input-heading strong,.bonus-input-group>strong{color:#e7c77e;font-size:13px}
+.bonus-input-heading span{color:#aaa;font-size:11px}
+.bonus-input-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:start}
+.bonus-input-group{min-width:0;display:grid;gap:7px}
+.bonus-entry{display:grid;grid-template-columns:1fr 1fr auto;gap:5px}
+.bonus-entry select,.kita-input input{min-width:0;width:100%;min-height:39px;padding:7px;border:1px solid #a59b8b;border-radius:7px;background:#f4eee2;color:#111}
+.bonus-tile-list{display:flex;flex-wrap:wrap;gap:6px;min-height:34px}
+.bonus-tile-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 5px;border:1px solid rgba(211,178,111,.25);border-radius:7px;background:rgba(0,0,0,.24);color:#eee;font-size:11px}
+.bonus-tile-chip .tile-art{width:22px;height:30px}
+.bonus-tile-chip button{width:19px;height:19px;padding:0;border:0;border-radius:50%;background:#a7473d;color:#fff;line-height:19px}
+.kita-input{display:grid;gap:7px;color:#e7c77e;font-size:13px}
+@media(max-width:560px){
+ .bonus-input-grid{grid-template-columns:1fr 1fr}
+ .kita-input{grid-column:1/-1;max-width:150px}
+ .bonus-entry{grid-template-columns:1fr 1fr}
+ .bonus-entry button{grid-column:1/-1}
+ .bonus-tile-chip{gap:3px;padding:2px 4px}
+ .bonus-tile-chip .tile-art{width:19px;height:26px}
+}
