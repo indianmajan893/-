@@ -14,10 +14,10 @@ const optInMigration = fs.readFileSync("supabase/migrations/20261212100000_parti
 test("each player explicitly opts in or out; only selected cards activate on next hand", () => {
   assert.match(optInMigration, /chance_card_use_selected/);
   assert.match(optInMigration, /chance_card_use_cancelled/);
-  assert.match(optInMigration, /where x\\.event_type='chance_card_use_selected'/);
+  assert.ok(optInMigration.includes("where x.event_type='chance_card_use_selected'"));
   assert.match(optInMigration, /for update/);
-  assert.match(game, /function setChanceCardUse\\(use\\)/);
-  assert.match(game, /data-chance-use=/);
+  assert.ok(game.includes("function setChanceCardUse(use)"));
+  assert.ok(game.includes('data-chance-use="'));
   assert.match(game, /次局で使用する/);
   assert.match(game, /次局では使用しない/);
   assert.match(noTimingMigration, /使用時期の指定・取り消しはできません/);
