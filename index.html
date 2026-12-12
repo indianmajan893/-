@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261212-manga-independent-cards-v22">
+  <link rel="stylesheet" href="./style.css?v=20261212-manga-independent-cards-v23">
   <script>
     (function(){
       const status=()=>document.getElementById("connectionStatus");
@@ -27,7 +27,7 @@
       });
       const loadGame=()=>{
         const script=document.createElement("script");
-        script.src="./game.js?v=20261212-manga-independent-cards-v22";
+        script.src="./game.js?v=20261212-manga-independent-cards-v23";
         script.onerror=()=>setFailure("アプリ本体の読込失敗");
         window.__mahjongAppBootTimer=setTimeout(()=>{
           if(!window.__mahjongAppBooted)setFailure("アプリ起動を確認できません。再接続してください");
@@ -239,7 +239,7 @@
           <label>中当たり <input id="probMedium" type="number" min="0" max="100" value="40"></label>
           <label>小当たり <input id="probSmall" type="number" min="0" max="100" value="40"></label>
           <label>ハズレ <input id="probLose" type="number" min="0" max="100" value="9"></label>
-          <label>大外れ <input id="probBust" type="number" min="0" max="100" value="1"></label>
+          <label>道連れ <input id="probBust" type="number" min="0" max="100" value="1"></label>
         </div>
         <div class="settings-total"><span>抽選対象</span><strong id="chanceCount">14/14種類</strong></div>
         <p id="chanceMinimum" class="help-text">最低6種類必要です。</p>
