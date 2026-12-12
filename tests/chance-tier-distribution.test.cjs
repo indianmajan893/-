@@ -142,15 +142,18 @@ test("server chance-settings validation accepts 道連れ for both card and prob
 });
 
 
-test("chance-card illustrations render as scalable device-resolution artwork", () => {
-  assert.match(game, /function chanceCardArtMarkup\(cardName,icon\)/);
-  assert.match(game, /chanceCardArtMarkup\(name,icon\)/);
-  assert.match(game, /chance-card-art-symbol/);
-  assert.doesNotMatch(game, /assets\/chance-art\.svg/);
-  assert.match(css, /\.chance-card-art\{[^}]*width:100%[^}]*height:112px/s);
-  assert.match(css, /\.chance-card-art-symbol\{[^}]*font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"/s);
-  assert.match(css, /\.chance-card-art\.art-14\{/);
-  assert.match(css, /\.chance-card-option \.chance-card-art\{height:104px;min-height:104px;flex-basis:104px\}/);
-  assert.match(html, /style\.css\?v=20261212-manga-independent-cards-v24/);
-  assert.match(html, /game\.js\?v=20261212-manga-independent-cards-v24/);
+
+test("all fourteen original manga chance-card illustrations are used without emoji substitution", () => {
+  assert.match(game, /function chanceCardArtMarkup\(cardName\)/);
+  assert.match(game, /assets\/chance-art\.svg\?v=20261212-manga-individual-art-v19#\$\{symbol\}/);
+  assert.doesNotMatch(game, /chance-card-art-symbol/);
+  const art = fs.readFileSync("assets/chance-art.svg", "utf8");
+  for (let i = 1; i <= 14; i++) {
+    const symbol = "art-" + String(i).padStart(2, "0");
+    assert.ok(art.includes('id="' + symbol + '"'), "missing original manga artwork " + symbol);
+    assert.ok(fs.existsSync("assets/chance-card-" + String(i).padStart(2, "0") + ".webp"));
+  }
+  assert.match(css, /\.chance-card-option \.chance-card-art\{[^}]*height:112px/s);
+  assert.match(html, /style\.css\?v=20261212-manga-independent-cards-v25/);
+  assert.match(html, /game\.js\?v=20261212-manga-independent-cards-v25/);
 });
