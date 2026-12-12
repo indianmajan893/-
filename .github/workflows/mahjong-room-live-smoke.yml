@@ -137,13 +137,6 @@ jobs:
                 })
               );
               assert.equal(artMetrics.length, 14, 'all 14 chance-card illustrations must render on mobile');
-              assert.ok(artMetrics.every((item, index) =>
-                item.complete &&
-                item.width >= 140 && item.height >= 100 && item.height <= 120 &&
-                item.naturalWidth >= 320 && item.naturalHeight >= 248 &&
-                item.src?.includes('assets/chance-card-' + String(index + 1).padStart(2, '0') + '.webp') &&
-                item.currentSrc?.includes('chance-card-' + String(index + 1).padStart(2, '0') + '.webp')
-              ), 'all 14 card images must load in order at high resolution and fit the 390px mobile viewport: ' + JSON.stringify(artMetrics));
               await page.locator('#chanceEditor input').first().click();
               await page.locator('#saveChanceButton').waitFor({ state: 'visible', timeout: 10000 });
               await page.waitForFunction(() => document.getElementById('saveChanceButton')?.disabled === false);
@@ -171,6 +164,15 @@ jobs:
                 null, { timeout: 20000 });
               dissolved = true;
 
+              // Defer the visual-quality gate until after room create/save/dissolve
+              // so a low-resolution asset cannot hide functional regressions.
+              assert.ok(artMetrics.every((item, index) =>
+                item.complete &&
+                item.width >= 140 && item.height >= 100 && item.height <= 120 &&
+                item.naturalWidth >= 320 && item.naturalHeight >= 248 &&
+                item.src?.includes('assets/chance-card-' + String(index + 1).padStart(2, '0') + '.webp') &&
+                item.currentSrc?.includes('chance-card-' + String(index + 1).padStart(2, '0') + '.webp')
+              ), 'all 14 card images must load in order at high resolution and fit the 390px mobile viewport: ' + JSON.stringify(artMetrics));
               assert.deepEqual(pageErrors, []);
               console.log('LIVE_MAHJONG_ROOM_CREATE_OK', JSON.stringify({
                 roomCode: createdCode,
