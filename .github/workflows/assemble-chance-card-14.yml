@@ -1,0 +1,53 @@
+name: Assemble 道連れ card artwork
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/assemble-chance-card-14.yml'
+      - 'assets/chance-card-14-parts/*.b64'
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install image verification support
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil
+
+      - name: Reassemble and verify final WebP
+        run: |
+          set -euo pipefail
+          test "$(find assets/chance-card-14-parts -maxdepth 1 -name 'part-*.b64' | wc -l)" -eq 6
+          cat assets/chance-card-14-parts/part-*.b64 | tr -d '\r\n ' | base64 --decode > /tmp/chance-card-14.webp
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          p = Path("/tmp/chance-card-14.webp")
+          if p.stat().st_size < 15000:
+              raise SystemExit(f"Final artwork unexpectedly small: {p.stat().st_size}")
+          with Image.open(p) as im:
+              if im.format != "WEBP" or im.size != (320, 248):
+                  raise SystemExit(f"Invalid final artwork: format={im.format}, size={im.size}")
+              print(f"Verified {im.format} {im.size}, {p.stat().st_size} bytes")
+          Path("assets/chance-card-14.webp").write_bytes(p.read_bytes())
+          PY
+
+      - name: Commit artwork and clean temporary chunks
+        run: |
+          set -euo pipefail
+          rm -rf assets/chance-card-14-parts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/chance-card-14.webp
+          git add -u assets/chance-card-14-parts
+          git commit -m "Redesign 道連れ chance-card artwork"
+          git pull --rebase origin main
+          git push
