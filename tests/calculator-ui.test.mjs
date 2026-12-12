@@ -64,7 +64,6 @@ assert.match(css, /\.discard-tile,\s*\.discard-wait\s*\{[\s\S]*?background: tran
 
 assert.ok(!js.includes("if(pairs>=2)hints.push"), "old blanket Toitoi heuristic must be absent");
 
-console.log("Calculator UI integration tests passed.");
 
 assert.match(html, /class="bonus-input-area"/, "dora and kita controls must be integrated into the hand-entry panel");
 assert.ok(!html.includes('id="dora"'), "old free-text dora-indicator field must be removed");
@@ -94,3 +93,5 @@ for (const players of [3,4]) {
       "actual dora tile must round-trip to its correct indicator: " + players + "p " + tile);
   }
 }
+
+console.log("Calculator UI integration tests passed.");
