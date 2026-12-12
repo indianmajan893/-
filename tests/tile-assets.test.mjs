@@ -17,7 +17,8 @@ const sourceFile = code => {
  const rank=code[0]==="0"?5:code[0];
  return suit+rank+(code[0]==="0"?"-Dora":"")+".svg";
 };
-for(const [id,body] of symbols){
+for(const match of symbols){
+ const id=match[1], body=match[2];
  const code=id.replace("tile-","");
  assert.match(body,/<image[^>]+Front\.svg/,code+" must use the original physical tile body");
  assert.ok(body.includes(sourceFile(code)),code+" must use its original matching face artwork");
