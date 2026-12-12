@@ -54,20 +54,38 @@ const assert = require("node:assert/strict");
     "each icon must layer the original tile front and face SVG assets directly");
   assert.ok(requiredTileAssets.every(file => tileAssetResponses.some(item => item.path.endsWith("/"+file) && item.status===200)),
     "all original tile artwork resources must load successfully: " + JSON.stringify(tileAssetResponses));
-  // Narrow mobile viewport: original SVG images must remain sharp and load independently.
-  await page.setViewportSize({width:390,height:844});
-  await page.waitForFunction(() => {
-    const images=[...document.querySelectorAll("#tilePalette .tile-art img.tile-layer")];
-    return images.length===74 && images.every(img=>img.complete && img.naturalWidth===300 && img.naturalHeight===400);
-  });
-  const mobileTileReport=await page.locator("#tilePalette .tile-button").evaluateAll(buttons=>buttons.map(button=>{
-    const box=button.querySelector(".tile-art").getBoundingClientRect();
-    const imgs=[...button.querySelectorAll(".tile-art img")];
-    return {width:box.width,height:box.height,loaded:imgs.length===2&&imgs.every(img=>img.complete&&img.naturalWidth===300&&img.naturalHeight===400)};
-  }));
-  assert.equal(mobileTileReport.length,37,"mobile four-player palette must render all original tiles");
-  assert.ok(mobileTileReport.every(tile=>tile.width>0&&tile.height>0&&tile.loaded),
-    "all original tile artwork must load at 390px width without reducing SVG resolution");
+  // Mobile layout matrix: check compact phones through larger phones, including tap target size and overflow.
+  let mobileTileReport=[];
+  for (const width of [320,360,390,430,560]) {
+    await page.setViewportSize({width,height:844});
+    await page.waitForFunction(() => {
+      const images=[...document.querySelectorAll("#tilePalette .tile-art img.tile-layer")];
+      return images.length===74 && images.every(img=>img.complete && img.naturalWidth===300 && img.naturalHeight===400);
+    });
+    const report=await page.evaluate(()=>({
+      viewport:window.innerWidth,
+      document:document.documentElement.scrollWidth,
+      tiles:[...document.querySelectorAll("#tilePalette .tile-button")].map(button=>{
+        const b=button.getBoundingClientRect(),art=button.querySelector(".tile-art").getBoundingClientRect();
+        const imgs=[...button.querySelectorAll(".tile-art img")];
+        return {width:b.width,height:b.height,artWidth:art.width,artHeight:art.height,
+          artInside:art.left>=b.left-1&&art.right<=b.right+1,
+          loaded:imgs.length===2&&imgs.every(img=>img.complete&&img.naturalWidth===300&&img.naturalHeight===400)};
+      }),
+      controls:[...document.querySelectorAll(".calc-back,.calc-settings-grid select,.bonus-entry select,.bonus-entry button,.meld-input-grid select,.calc-action-row button,.discard-strategy button")]
+        .filter(el=>el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,height:r.height};})
+    }));
+    assert.ok(report.document<=report.viewport+1,"mobile calculator must not overflow horizontally at "+width+"px: "+JSON.stringify(report));
+    assert.equal(report.tiles.length,37,"mobile four-player palette must render all original tiles at "+width+"px");
+    assert.ok(report.tiles.every(tile=>tile.width>=44&&tile.height>=44&&tile.artWidth>0&&tile.artHeight>0&&tile.artInside&&tile.loaded),
+      "all tile targets must remain finger-sized with fully visible original SVG artwork at "+width+"px: "+JSON.stringify(report.tiles));
+    assert.ok(report.controls.every(control=>control.left>=-1&&control.right<=report.viewport+1),
+      "calculator controls must remain inside the viewport at "+width+"px");
+    assert.ok(report.controls.every(control=>control.height>=39),
+      "mobile controls must retain comfortable vertical tap area at "+width+"px");
+    if(width===390) mobileTileReport=report.tiles;
+  }
+  assert.equal(mobileTileReport.length,37,"390px mobile mode must retain all original tile images");
   assert.equal(await page.locator("#tilePalette .tile-art use").count(),0,
     "tile rendering must not depend on external SVG use on mobile browsers");
 
