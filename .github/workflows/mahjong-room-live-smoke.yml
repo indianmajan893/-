@@ -129,15 +129,6 @@ jobs:
                 })
               );
               assert.equal(artMetrics.length, 14, 'all 14 chance-card illustrations must render on mobile');
-              console.log('MOBILE_ART_METRICS', JSON.stringify(artMetrics));
-              console.log('MOBILE_VIEWPORT', JSON.stringify(await page.evaluate(() => ({
-                innerWidth: window.innerWidth,
-                visualViewportWidth: window.visualViewport?.width,
-                mediaMatches: window.matchMedia('(max-width: 480px)').matches,
-                artHeight: getComputedStyle(document.querySelector('#chanceEditor .chance-card-art')).height,
-                artMinHeight: getComputedStyle(document.querySelector('#chanceEditor .chance-card-art')).minHeight,
-                gridRows: getComputedStyle(document.querySelector('#chanceEditor .chance-card-visual')).gridTemplateRows
-              }))));
               assert.ok(artMetrics.every(item =>
                 item.width >= 100 && item.height >= 100 && item.height <= 110 &&
                 item.icon && item.background.includes('radial-gradient')
