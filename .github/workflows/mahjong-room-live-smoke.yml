@@ -123,16 +123,16 @@ jobs:
                   return {
                     width: rect.width,
                     height: rect.height,
-                    icon: node.querySelector('.chance-card-art-symbol')?.textContent?.trim(),
-                    background: getComputedStyle(node).backgroundImage
+                    href: node.querySelector('use')?.getAttribute('href')
                   };
                 })
               );
-              assert.equal(artMetrics.length, 14, 'all 14 chance-card illustrations must render on mobile');
-              assert.ok(artMetrics.every(item =>
-                item.width >= 100 && item.height >= 100 && item.height <= 110 &&
-                item.icon && item.background.includes('radial-gradient')
-              ), 'chance-card artwork must be crisp, visible, and correctly sized at 390px viewport: ' + JSON.stringify(artMetrics));
+              assert.equal(artMetrics.length, 14, 'all 14 original manga illustrations must render on mobile');
+              assert.ok(artMetrics.every((item, index) =>
+                item.width >= 100 && item.height >= 100 && item.height <= 120 &&
+                item.href?.includes('assets/chance-art.svg') &&
+                item.href.endsWith('#art-' + String(index + 1).padStart(2, '0'))
+              ), 'the original 14 manga illustrations must remain intact and visible at 390px viewport: ' + JSON.stringify(artMetrics));
               await page.locator('#chanceEditor input').first().click();
               await page.locator('#saveChanceButton').waitFor({ state: 'visible', timeout: 10000 });
               await page.waitForFunction(() => document.getElementById('saveChanceButton')?.disabled === false);
