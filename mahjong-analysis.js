@@ -37,6 +37,19 @@ export function doraSuccessor(indicator, players = 4) {
   return `${rank === 9 ? 1 : rank + 1}${suit}`;
 }
 
+export function doraIndicatorFromTile(tile, players = 4) {
+  const rank = tile[0] === "0" ? 5 : Number(tile[0]);
+  const suit = tile[1];
+  if (suit === "z") {
+    if (rank <= 4) return \`${rank === 1 ? 4 : rank - 1}}z\`;
+    return \`${rank === 5 ? 7 : rank - 1}}z\`;
+  }
+  if (players === 3 && suit === "m" && (rank === 1 || rank === 9)) {
+    return rank === 1 ? "9m" : "1m";
+  }
+  return \`${rank === 1 ? 9 : rank - 1}}${suit}}\`;
+}
+
 export function countIndicatorDora(tiles, indicators, players = 4) {
   const targets = indicators.map(indicator => tileIndex(doraSuccessor(indicator, players)));
   return tiles.reduce((count, tile) =>
