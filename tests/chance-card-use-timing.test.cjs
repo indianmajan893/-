@@ -32,9 +32,9 @@ test("realtime lock event uses the same room/half/round key as refresh and UI",(
 test("every participant can choose their own next-hand chance card use before the host locks the round",()=>{
   assert.match(game,/chance_card_use_locked/);
   assert.match(game,/data-chance-use=/);
-  assert.match(game,/function setChanceCardUse\\(use\\)/);
-  assert.match(game,/rpcWithAuth\\("set_chance_card_use"/);
-  assert.match(game,/chanceUseSelections\\[d\\.player_id\\]/);
+  assert.ok(game.includes("function setChanceCardUse(use)"));
+  assert.ok(game.includes('rpcWithAuth("set_chance_card_use"'));
+  assert.ok(game.includes("chanceUseSelections[d.player_id]"));
   assert.match(game,/次局で使用する/);
   assert.match(game,/次局への進行が確定しました。選択は変更できません。/);
 });
@@ -46,9 +46,9 @@ test("retry after a committed transition skips the advance RPC and retries only 
 
 test("manual selection RPC is re-enabled while the transition lock remains authoritative",()=>{
   const optIn = fs.readFileSync("supabase/migrations/20261212100000_participant_chance_card_opt_in.sql","utf8");
-  assert.match(optIn,/create or replace function private\\.set_chance_card_use/);
+  assert.ok(optIn.includes("create or replace function private.set_chance_card_use"));
   assert.match(optIn,/chance_card_use_locked/);
   assert.match(optIn,/for update/);
   assert.doesNotMatch(optIn,/使用時期の指定・取り消しはできません/);
-  assert.match(game,/chanceUseTransitionPending=true;renderChanceDraw\\(\\)/);
+  assert.ok(game.includes("chanceUseTransitionPending=true;renderChanceDraw()"));
 });
