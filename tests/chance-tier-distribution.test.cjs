@@ -5,6 +5,7 @@ const game = fs.readFileSync("game.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("style.css", "utf8");
 const orderFix = fs.readFileSync("supabase/migrations/20261211130000_fix_chance_tier_weighted_selection_order.sql", "utf8");
+const renamedTierFix = fs.readFileSync("supabase/migrations/20261212061836_fix_renamed_bust_chance_tier_validation.sql", "utf8");
 
 test("super jackpot and catastrophe are independent chance tiers", () => {
   assert.match(game, /\["超大当たり"[^\n]+,"超大当たり"/);
@@ -121,4 +122,14 @@ test("home and in-room probability controls rebalance only after a committed cha
   assert.match(game,/applyChanceProbabilityInput\("homeProb",index,homeChanceConfig\(\)\.probabilities\)/);
   assert.match(game,/addEventListener\("change",\(\)=>\{const next=applyChanceProbabilityInput/);
   assert.match(game,/if\(e\.target\.id\.startsWith\("homeProb"\)\)return;/);
+});
+
+test("server chance-settings validation accepts 道連れ for both card and probability keys", () => {
+  assert.match(renamedTierFix, /超大当たり.*大当たり.*ハズレ.*大外れ/);
+  assert.match(renamedTierFix, /超大当たり.*大当たり.*ハズレ.*道連れ/);
+  assert.match(renamedTierFix, /中当たり.*小当たり.*ハズレ.*大外れ/);
+  assert.match(renamedTierFix, /中当たり.*小当たり.*ハズレ.*道連れ/);
+  assert.match(game, /\\["道連れ","引いた本人−8,000点/);
+  assert.match(html, /<label>道連れ <input id="probBust"/);
+  assert.doesNotMatch(html, /<label>大外れ <input id="probBust"/);
 });
