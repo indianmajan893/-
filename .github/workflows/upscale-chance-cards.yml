@@ -121,5 +121,6 @@ jobs:
             echo "No image changes to commit."
           else
             git commit -m "Upscale all chance card illustrations for mobile"
+            git pull --rebase origin main
             git push
           fi
