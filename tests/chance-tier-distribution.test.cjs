@@ -140,3 +140,17 @@ test("server chance-settings validation accepts 道連れ for both card and prob
   assert.ok(renamedTierDrawFix.includes("player_rule_presets"));
   assert.ok(renamedTierDrawFix.includes("SET DEFAULT") && renamedTierDrawFix.includes("道連れ"));
 });
+
+
+test("chance-card illustrations render as scalable device-resolution artwork", () => {
+  assert.match(game, /function chanceCardArtMarkup\(cardName,icon\)/);
+  assert.match(game, /chanceCardArtMarkup\(name,icon\)/);
+  assert.match(game, /chance-card-art-symbol/);
+  assert.doesNotMatch(game, /assets\/chance-art\.svg/);
+  assert.match(css, /\.chance-card-art\{[^}]*width:100%[^}]*height:112px/s);
+  assert.match(css, /\.chance-card-art-symbol\{[^}]*font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"/s);
+  assert.match(css, /\.chance-card-art\.art-14\{/);
+  assert.match(css, /@media\(max-width:480px\)[^}]*\.chance-card-art\{height:104px/s);
+  assert.match(html, /style\.css\?v=20261212-manga-independent-cards-v24/);
+  assert.match(html, /game\.js\?v=20261212-manga-independent-cards-v24/);
+});
