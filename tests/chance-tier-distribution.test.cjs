@@ -29,7 +29,7 @@ test("every chance mode allocates all six tiers to exactly 100 percent", () => {
 
 test("home and host settings expose both premium probability controls", () => {
   for (const id of ["homeProbSuper","homeProbBust","probSuper","probBust"]) assert.match(html,new RegExp('id="' + id + '"'));
-  assert.match(game,/CHANCE_PROBABILITY_KEYS=\["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"\]/);
+  assert.match(game,/CHANCE_PROBABILITY_KEYS=\["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"\]/);
 });
 
 test("global effects toggle no longer hides the four special outcome cards", () => {
@@ -68,7 +68,7 @@ function loadChanceProbabilityMigrator() {
 test("legacy four-tier probabilities migrate while preserving the 100 percent total", () => {
   const migrate = loadChanceProbabilityMigrator();
   const migrated = migrate({大当たり:10,中当たり:40,小当たり:40,ハズレ:10});
-  assert.deepEqual({...migrated},{超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1});
+  assert.deepEqual({...migrated},{超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1});
   assert.equal(Object.values(migrated).reduce((sum,value)=>sum+value,0),100);
 });
 
@@ -111,7 +111,7 @@ test("editing a percentage preserves that exact probability and redistributes th
   const helper = game.match(/function rebalanceChanceProbabilities\(previous,editedKey,rawValue\)\{[\s\S]*?\n\}/);
   assert.ok(helper);
   const rebalance = Function("CHANCE_PROBABILITY_KEYS", helper[0] + "; return rebalanceChanceProbabilities;")(["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"]);
-  const base = {超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1};
+  const base = {超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1};
   for (const value of [50,80,100,0]) {
     const result = rebalance(base,"超大当たり",String(value));
     assert.equal(result.超大当たり,value);
@@ -144,7 +144,7 @@ test("道連れ remains the stable card identifier while 大外れ is the rarity
 
 test("all fourteen original manga chance-card illustrations are used without emoji substitution", () => {
   assert.match(game, /function chanceCardArtMarkup\(cardName\)/);
-  assert.match(game, /assets\/chance-card-\"\+String\(index\+1\)\.padStart\(2,\"0\"\)\+\"\.webp\?v=20261213-chance-card-redesign-v4/);
+  assert.match(game, /assets\/chance-card-\"\+String\(index\+1\)\.padStart\(2,\"0\"\)\+\"\.webp\?v=20261213-big-miss-tier-restored-v5/);
   assert.doesNotMatch(game, /chance-card-art-symbol/);
   const art = fs.readFileSync("assets/chance-art.svg", "utf8");
   for (let i = 1; i <= 14; i++) {
@@ -154,5 +154,5 @@ test("all fourteen original manga chance-card illustrations are used without emo
   }
   assert.match(css, /\.chance-card-option \.chance-card-art\{[^}]*height:112px/s);
   assert.match(html, /style\.css\?v=20261212-mobile-header-row-v1/);
-  assert.match(html, /game\.js\?v=20261213-chance-card-redesign-v4/);
+  assert.match(html, /game\.js\?v=20261213-big-miss-tier-restored-v5/);
 });
