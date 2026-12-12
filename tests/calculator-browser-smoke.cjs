@@ -59,6 +59,10 @@ const assert = require("node:assert/strict");
   assert.ok(requiredTileAssets.every(file => tileAssetResponses.some(item => item.path.endsWith("/"+file) && item.status===200)),
     "all original tile artwork resources must load successfully: " + JSON.stringify(tileAssetResponses));
   await page.locator("#seat").selectOption("east");
+  await page.locator("#doraSuit").selectOption("z");
+  await page.locator("#doraRank").selectOption("5");
+  await page.locator("#doraAdd").click();
+  assert.match(await page.locator("#doraTiles").innerText(), /白/, "direct dora input must display the selected honor tile itself");
   await page.locator("#targetHand").click();
   for (const tile of ["1m","2m","3m","4m","5m","6m","7p","8p","9p","2s","3s","4s","5z"]) {
     await page.locator('[data-tile="' + tile + '"]').click();
@@ -71,8 +75,9 @@ const assert = require("node:assert/strict");
   const statusText = await status.innerText();
   assert.match(statusText, /ツモ和了成立/, "complete closed tsumo hand must be recognized");
   assert.match(statusText, /門前清自摸和/, "menzen tsumo yaku must be shown");
-  assert.match(statusText, /1翻 30符/, "canonical score should be 1 han 30 fu");
-  assert.match(statusText, /1,500点/, "dealer tsumo payment total should be 1,500 points");
+  assert.match(statusText, /3翻 30符/, "two White dragons marked as actual dora must add two han");
+  assert.match(statusText, /ドラ[\\s\\S]*2翻/, "actual dora tile selection must be reflected in yaku detail");
+  assert.match(statusText, /3,900点/, "two actual dora must flow through the dealer tsumo score");
   assert.equal(await page.locator("#discardResult .discard-current-tiles").locator("small").count(), 1,
     "exactly one tile must be marked as the drawn tile");
   assert.equal(await page.locator("#discardResult .discard-current-tiles > .discard-current-tile").count(), 14,
