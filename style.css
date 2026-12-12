@@ -874,6 +874,31 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 fieldset.home-rule-fields{border:0}
 
 
+/* 高精細チャンスカードアート：端末の絵文字フォント＋CSSベクター装飾で描画 */
+.chance-card-art{position:relative;isolation:isolate;display:grid;width:100%;height:112px;min-width:0;min-height:112px;place-items:center;overflow:hidden;box-sizing:border-box;border:1px solid var(--art-edge,#d7b45e);border-radius:8px;background:radial-gradient(ellipse at 50% 42%,var(--art-glow,#73522b) 0%,var(--art-deep,#211b20) 72%,#100f16 100%);box-shadow:inset 0 0 20px rgba(0,0,0,.34),0 2px 7px rgba(0,0,0,.3)}
+.chance-card-art:after{content:"";position:absolute;inset:5px;border:1px solid color-mix(in srgb,var(--art-edge,#d7b45e) 48%,transparent);border-radius:5px;pointer-events:none}
+.chance-card-art-rays{position:absolute;z-index:0;inset:-48%;background:repeating-conic-gradient(from -8deg,transparent 0deg 10deg,color-mix(in srgb,var(--art-edge,#d7b45e) 20%,transparent) 10.5deg 12deg,transparent 12.5deg 22deg);opacity:.72}
+.chance-card-art-orbit{position:absolute;z-index:1;width:62%;height:72%;border:1px solid color-mix(in srgb,var(--art-edge,#d7b45e) 65%,transparent);border-radius:50%;transform:rotate(-18deg);box-shadow:0 0 15px color-mix(in srgb,var(--art-glow,#73522b) 70%,transparent)}
+.chance-card-art-orbit:before,.chance-card-art-orbit:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:var(--art-edge,#d7b45e);box-shadow:0 0 8px var(--art-edge,#d7b45e)}
+.chance-card-art-orbit:before{left:10%;top:12%}.chance-card-art-orbit:after{right:8%;bottom:14%}
+.chance-card-art-symbol{position:relative;z-index:2;display:block;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:clamp(46px,13vw,70px);line-height:1;filter:drop-shadow(0 4px 5px rgba(0,0,0,.65));transform:translateY(-1px)}
+.chance-card-art-spark{position:absolute;z-index:2;color:var(--art-edge,#f7d77c);line-height:1;text-shadow:0 0 8px currentColor}
+.chance-card-art-spark.spark-one{left:13%;top:18%;font-size:17px}.chance-card-art-spark.spark-two{right:13%;bottom:17%;font-size:13px}
+.chance-card-art.art-01{--art-glow:#176c85;--art-deep:#102638;--art-edge:#8cecff}
+.chance-card-art.art-02{--art-glow:#8b5a13;--art-deep:#34200c;--art-edge:#ffe08a}
+.chance-card-art.art-03{--art-glow:#8d3d69;--art-deep:#32172c;--art-edge:#ffc2dc}
+.chance-card-art.art-04{--art-glow:#8b3028;--art-deep:#321016;--art-edge:#ffb17b}
+.chance-card-art.art-05{--art-glow:#66509a;--art-deep:#211b3c;--art-edge:#d7c4ff}
+.chance-card-art.art-06{--art-glow:#267b61;--art-deep:#102b25;--art-edge:#a6f5c7}
+.chance-card-art.art-07{--art-glow:#235eae;--art-deep:#101d3b;--art-edge:#a8d8ff}
+.chance-card-art.art-08{--art-glow:#50677a;--art-deep:#1a252e;--art-edge:#d2e6f5}
+.chance-card-art.art-09{--art-glow:#66508e;--art-deep:#241735;--art-edge:#f2c9ff}
+.chance-card-art.art-10{--art-glow:#8b3a1b;--art-deep:#35130d;--art-edge:#ffd18b}
+.chance-card-art.art-11{--art-glow:#8a6b18;--art-deep:#32230b;--art-edge:#fff0a3}
+.chance-card-art.art-12{--art-glow:#4264a0;--art-deep:#17223d;--art-edge:#c4dcff}
+.chance-card-art.art-13{--art-glow:#772d3c;--art-deep:#300e1d;--art-edge:#ffb6c4}
+.chance-card-art.art-14{--art-glow:#652d79;--art-deep:#250f35;--art-edge:#efbaff}
+
 /* チャンスカードの寸法を全種類で統一 */
 .chance-grid{grid-auto-rows:1fr;align-items:stretch}
 .chance-card-option{display:block;width:100%;height:100%;min-width:0;min-height:0;position:relative}
