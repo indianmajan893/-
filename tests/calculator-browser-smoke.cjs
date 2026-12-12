@@ -184,7 +184,7 @@ const assert = require("node:assert/strict");
   for (const tile of ["9p","1m","3s","2p","7z","1p","8s","5p"]) {
     await page.locator('[data-tile="' + tile + '"]').click();
   }
-  const orderedCodes = await page.locator("#handTiles svg").evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label")));
+  const orderedCodes = await page.locator("#handTiles .tile-art").evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label")));
   assert.deepEqual(orderedCodes, ["1m","1p","2p","5p","9p","3s","8s","7z"],
     "hand must auto-sort by manzu, pinzu, souzu, honors and rank as tiles are selected");
 
