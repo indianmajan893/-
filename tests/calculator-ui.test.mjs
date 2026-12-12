@@ -35,7 +35,7 @@ assert.match(js, /chiOption\.disabled=three/, "Chi must be unavailable in three-
 assert.match(js, /三麻では二萬〜八萬・赤五萬を使用できません/, "three-player palette/input must reject removed manzu");
 assert.ok(js.includes("和了形（役なし）"), "complete no-yaku hand must not be mislabeled as incomplete");
 assert.ok(js.includes("tsumoAnalysis.handInterpretations[0]"), "tsumo scoring must use the engine's canonical best interpretation");
-const { sortTilesForDisplay } = await import("../mahjong-analysis.js");
+const { sortTilesForDisplay, doraIndicatorFromTile, doraSuccessor } = await import("../mahjong-analysis.js");
 assert.deepEqual(sortTilesForDisplay(["7z","5p","0m","3s","5m","1m","1z","9p","2s"]),
   ["1m","5m","0m","5p","9p","2s","3s","1z","7z"]);
 assert.deepEqual(sortTilesForDisplay(["1m","1m","0p","5p"]), ["1m","1m","5p","0p"],
@@ -65,3 +65,32 @@ assert.match(css, /\.discard-tile,\s*\.discard-wait\s*\{[\s\S]*?background: tran
 assert.ok(!js.includes("if(pairs>=2)hints.push"), "old blanket Toitoi heuristic must be absent");
 
 console.log("Calculator UI integration tests passed.");
+
+assert.match(html, /class="bonus-input-area"/, "dora and kita controls must be integrated into the hand-entry panel");
+assert.ok(!html.includes('id="dora"'), "old free-text dora-indicator field must be removed");
+assert.ok(!html.includes('id="ura"'), "old free-text ura-indicator field must be removed");
+for (const id of ["doraSuit","doraRank","doraAdd","doraTiles","uraSuit","uraRank","uraAdd","uraTiles","kita"]) {
+  assert.ok(html.includes('id="' + id + '"'), id + " control must exist");
+}
+assert.ok(js.includes("state.dora.map(t=>doraIndicatorFromTile(t,players))"), "entered actual dora tiles must be converted to indicators for scoring");
+assert.ok(js.includes("state.ura.map(t=>doraIndicatorFromTile(t,players))"), "entered actual ura dora tiles must be converted to indicators for scoring");
+assert.ok(!js.includes('parseTileList($("dora"'), "actual dora input must not use the old text parser");
+assert.ok(!js.includes('parseTileList($("ura"'), "actual ura input must not use the old text parser");
+assert.ok(js.includes('const known=[...analysisTiles,...meldTiles,...Array(kita).fill("4z")]'), "dora target tiles must not be incorrectly subtracted from unseen tile availability");
+assert.equal(doraIndicatorFromTile("1m",4), "9m");
+assert.equal(doraIndicatorFromTile("9m",4), "8m");
+assert.equal(doraIndicatorFromTile("1m",3), "9m");
+assert.equal(doraIndicatorFromTile("9m",3), "1m");
+assert.equal(doraIndicatorFromTile("5p",4), "4p");
+assert.equal(doraIndicatorFromTile("0s",4), "4s");
+assert.equal(doraIndicatorFromTile("1z",4), "4z");
+assert.equal(doraIndicatorFromTile("4z",4), "3z");
+assert.equal(doraIndicatorFromTile("5z",4), "7z");
+assert.equal(doraIndicatorFromTile("6z",4), "5z");
+assert.equal(doraIndicatorFromTile("7z",4), "6z");
+for (const players of [3,4]) {
+  for (const tile of ["1m","9m","1p","9p","1s","9s","1z","2z","3z","4z","5z","6z","7z"]) {
+    assert.equal(doraSuccessor(doraIndicatorFromTile(tile,players),players),tile,
+      "actual dora tile must round-trip to its correct indicator: " + players + "p " + tile);
+  }
+}
