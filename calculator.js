@@ -1,5 +1,5 @@
 import { calculate, createGameState, createMeld } from "https://esm.sh/riichi-score@3.0.0";
-import { analyzeYakuTargets, compareDiscardCandidates, countAkaDora, countIndicatorDora, indexCode, shantenOf, sortTilesForDisplay, tileIndex } from "./mahjong-analysis.js?v=20261249";
+import { analyzeYakuTargets, compareDiscardCandidates, countAkaDora, countIndicatorDora, doraIndicatorFromTile, indexCode, shantenOf, sortTilesForDisplay, tileIndex } from "./mahjong-analysis.js?v=20261262";
 
 const $ = (id) => document.getElementById(id);
 const state = { hand: [], win: null, target: "hand", melds: [], strategy: "balanced", dora: [], ura: [] };
@@ -40,15 +40,6 @@ const tileName = code => {
  if(s==="s")return rank===0?"赤五索":suits[2].names[rank-1];
  return suits[3].names[rank-1];
 };
-function doraIndicatorFromTile(tile,players){
- const rank=tile[0]==="0"?5:Number(tile[0]),suit=tile[1];
- if(suit==="z"){
-  if(rank<=4)return (rank===1?4:rank-1)+"z";
-  return (rank===5?7:rank-1)+"z";
- }
- if(players===3&&suit==="m"&&(rank===1||rank===9))return rank===1?"9m":"1m";
- return (rank===1?9:rank-1)+suit;
-}
 function doraIndicators(players){return state.dora.map(t=>doraIndicatorFromTile(t,players));}
 function uraIndicators(players){return state.ura.map(t=>doraIndicatorFromTile(t,players));}
 function doraInputOptions(type){
