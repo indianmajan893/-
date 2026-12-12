@@ -1,105 +1,89 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 47"><defs>
-  <linearGradient id="honors-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f2e4"/><stop offset=".72" stop-color="#d8cfbd"/><stop offset="1" stop-color="#a99d87"/></linearGradient>
-  <linearGradient id="honors-face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffef9"/><stop offset=".48" stop-color="#fbfaf2"/><stop offset="1" stop-color="#eae5d9"/></linearGradient>
-  <linearGradient id="honors-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c2b69f"/><stop offset=".18" stop-color="#fffef8"/><stop offset=".82" stop-color="#f4f0e6"/><stop offset="1" stop-color="#b5a991"/></linearGradient>
-  <radialGradient id="honors-pip"><stop offset="0" stop-color="#fff9e8"/><stop offset=".28" stop-color="#c7d7d0"/><stop offset=".68" stop-color="#4e8581"/><stop offset="1" stop-color="#234c50"/></radialGradient>
-  <radialGradient id="honors-red"><stop offset="0" stop-color="#fff1df"/><stop offset=".25" stop-color="#ed9a7e"/><stop offset=".7" stop-color="#b82f37"/><stop offset="1" stop-color="#70212b"/></radialGradient>
-  <linearGradient id="honors-bamboo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#154a38"/><stop offset=".32" stop-color="#8ebc8a"/><stop offset=".56" stop-color="#2a8058"/><stop offset="1" stop-color="#123e31"/></linearGradient>
-  <linearGradient id="honors-bamboo-red" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7e242b"/><stop offset=".42" stop-color="#ed806a"/><stop offset="1" stop-color="#8f252e"/></linearGradient>
-</defs><symbol id="tile-east" viewBox="0 0 33 47">
-  <g>
-    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
-    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
-    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
-    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
-    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
-    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
-    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
-    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
-  </g>
-   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
-     font-size="20.5" font-weight="700" fill="#1d1c1a" stroke="#1d1c1a" stroke-width=".16">東</text>
-   
-   </symbol><symbol id="tile-south" viewBox="0 0 33 47">
-  <g>
-    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
-    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
-    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
-    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
-    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
-    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
-    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
-    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
-  </g>
-   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
-     font-size="18" font-weight="700" fill="#1d1c1a" stroke="#1d1c1a" stroke-width=".16">南</text>
-   
-   </symbol><symbol id="tile-west" viewBox="0 0 33 47">
-  <g>
-    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
-    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
-    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
-    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
-    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
-    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
-    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
-    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
-  </g>
-   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
-     font-size="20.5" font-weight="700" fill="#1d1c1a" stroke="#1d1c1a" stroke-width=".16">西</text>
-   
-   </symbol><symbol id="tile-north" viewBox="0 0 33 47">
-  <g>
-    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
-    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
-    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
-    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
-    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
-    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
-    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
-    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
-  </g>
-   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
-     font-size="18" font-weight="700" fill="#1d1c1a" stroke="#1d1c1a" stroke-width=".16">北</text>
-   
-   </symbol><symbol id="tile-white" viewBox="0 0 33 47">
-  <g>
-    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
-    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
-    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
-    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
-    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
-    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
-    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
-    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
-  </g>
-   <rect x="6.4" y="7.2" width="20.2" height="32.3" rx="1.2" fill="none" stroke="#e1ddd3" stroke-width=".55"/>
-   <path d="M8 9H25" stroke="#fff" stroke-width=".7"/></symbol><symbol id="tile-green" viewBox="0 0 33 47">
-  <g>
-    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
-    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
-    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
-    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
-    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
-    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
-    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
-    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
-  </g>
-   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
-     font-size="20.5" font-weight="700" fill="#1e6b42" stroke="#1e6b42" stroke-width=".16">發</text>
-   <path d="M9 36H24" stroke="#66936d" stroke-width=".6"/>
-   </symbol><symbol id="tile-red" viewBox="0 0 33 47">
-  <g>
-    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
-    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
-    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
-    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
-    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
-    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
-    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
-    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
-  </g>
-   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
-     font-size="20.5" font-weight="700" fill="#a21e2b" stroke="#a21e2b" stroke-width=".16">中</text>
-   
-   <path d="M9 37H24" stroke="#b85c5a" stroke-width=".6"/></symbol></svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 33 47"><defs>
+<linearGradient id="tile-side" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#f4f0e4"/><stop offset=".64" stop-color="#d9d1c1"/><stop offset="1" stop-color="#a79b85"/>
+</linearGradient>
+<linearGradient id="tile-edge" x1="0" y1="0" x2="1" y2="0">
+ <stop offset="0" stop-color="#b8ad98"/><stop offset=".16" stop-color="#fffef7"/><stop offset=".82" stop-color="#f8f4e9"/><stop offset="1" stop-color="#b6aa94"/>
+</linearGradient>
+<linearGradient id="tile-face" x1="0" y1="0" x2="1" y2="1">
+ <stop offset="0" stop-color="#fffef8"/><stop offset=".5" stop-color="#f8f6ed"/><stop offset="1" stop-color="#e9e4d8"/>
+</linearGradient>
+<linearGradient id="bamboo-green" x1="0" y1="0" x2="1" y2="0">
+ <stop offset="0" stop-color="#174a37"/><stop offset=".28" stop-color="#397d56"/><stop offset=".53" stop-color="#a4c69a"/><stop offset=".76" stop-color="#327550"/><stop offset="1" stop-color="#123b2f"/>
+</linearGradient>
+<linearGradient id="bamboo-red" x1="0" y1="0" x2="1" y2="0">
+ <stop offset="0" stop-color="#79242a"/><stop offset=".34" stop-color="#c94a47"/><stop offset=".55" stop-color="#f1a18a"/><stop offset="1" stop-color="#7a2029"/>
+</linearGradient>
+<radialGradient id="pip-blue" cx=".32" cy=".24" r=".78">
+ <stop offset="0" stop-color="#6e9a8b"/><stop offset=".35" stop-color="#315d5c"/><stop offset="1" stop-color="#142d36"/>
+</radialGradient>
+<radialGradient id="pip-red" cx=".32" cy=".24" r=".78">
+ <stop offset="0" stop-color="#e8a18b"/><stop offset=".35" stop-color="#b74443"/><stop offset="1" stop-color="#76212c"/>
+</radialGradient>
+<path id="tile-highlight" d="M4.1 3.1H28.9" fill="none" stroke="#fff" stroke-width=".65" opacity=".95"/>
+</defs><symbol id="tile-east" viewBox="0 0 33 47"><g class="tile-shell">
+ <rect x=".9" y="1.25" width="31.1" height="45.1" rx="3.5" fill="#625b51" opacity=".23"/>
+ <rect x=".75" y=".45" width="31.5" height="45.8" rx="3.55" fill="url(#tile-side)" stroke="#9f9583" stroke-width=".6"/>
+ <path d="M3 44.9H30" stroke="#a89c87" stroke-width=".7" opacity=".9"/>
+ <rect x="1.45" y=".8" width="30.1" height="43.8" rx="3.05" fill="url(#tile-edge)" stroke="#fffdf5" stroke-width=".55"/>
+ <rect x="2.25" y="1.55" width="28.5" height="41.55" rx="2.45" fill="url(#tile-face)" stroke="#d7d0c2" stroke-width=".5"/>
+ <use href="#tile-highlight"/>
+ <path d="M4 5V39" stroke="#fff" stroke-width=".42" opacity=".55"/>
+ <path d="M4.1 40.3H28.9" stroke="#d7d0c2" stroke-width=".4" opacity=".6"/>
+</g><text x="16.5" y="27.1" text-anchor="middle" dominant-baseline="middle" font-family="'Yu Mincho','Hiragino Mincho ProN','Noto Serif JP','Noto Serif CJK JP',serif" font-size="23" font-weight="700" fill="#171a19" stroke="#171a19" stroke-width=".24" paint-order="stroke">東</text></symbol><symbol id="tile-south" viewBox="0 0 33 47"><g class="tile-shell">
+ <rect x=".9" y="1.25" width="31.1" height="45.1" rx="3.5" fill="#625b51" opacity=".23"/>
+ <rect x=".75" y=".45" width="31.5" height="45.8" rx="3.55" fill="url(#tile-side)" stroke="#9f9583" stroke-width=".6"/>
+ <path d="M3 44.9H30" stroke="#a89c87" stroke-width=".7" opacity=".9"/>
+ <rect x="1.45" y=".8" width="30.1" height="43.8" rx="3.05" fill="url(#tile-edge)" stroke="#fffdf5" stroke-width=".55"/>
+ <rect x="2.25" y="1.55" width="28.5" height="41.55" rx="2.45" fill="url(#tile-face)" stroke="#d7d0c2" stroke-width=".5"/>
+ <use href="#tile-highlight"/>
+ <path d="M4 5V39" stroke="#fff" stroke-width=".42" opacity=".55"/>
+ <path d="M4.1 40.3H28.9" stroke="#d7d0c2" stroke-width=".4" opacity=".6"/>
+</g><text x="16.5" y="27.1" text-anchor="middle" dominant-baseline="middle" font-family="'Yu Mincho','Hiragino Mincho ProN','Noto Serif JP','Noto Serif CJK JP',serif" font-size="23" font-weight="700" fill="#171a19" stroke="#171a19" stroke-width=".24" paint-order="stroke">南</text></symbol><symbol id="tile-west" viewBox="0 0 33 47"><g class="tile-shell">
+ <rect x=".9" y="1.25" width="31.1" height="45.1" rx="3.5" fill="#625b51" opacity=".23"/>
+ <rect x=".75" y=".45" width="31.5" height="45.8" rx="3.55" fill="url(#tile-side)" stroke="#9f9583" stroke-width=".6"/>
+ <path d="M3 44.9H30" stroke="#a89c87" stroke-width=".7" opacity=".9"/>
+ <rect x="1.45" y=".8" width="30.1" height="43.8" rx="3.05" fill="url(#tile-edge)" stroke="#fffdf5" stroke-width=".55"/>
+ <rect x="2.25" y="1.55" width="28.5" height="41.55" rx="2.45" fill="url(#tile-face)" stroke="#d7d0c2" stroke-width=".5"/>
+ <use href="#tile-highlight"/>
+ <path d="M4 5V39" stroke="#fff" stroke-width=".42" opacity=".55"/>
+ <path d="M4.1 40.3H28.9" stroke="#d7d0c2" stroke-width=".4" opacity=".6"/>
+</g><text x="16.5" y="27.1" text-anchor="middle" dominant-baseline="middle" font-family="'Yu Mincho','Hiragino Mincho ProN','Noto Serif JP','Noto Serif CJK JP',serif" font-size="23" font-weight="700" fill="#171a19" stroke="#171a19" stroke-width=".24" paint-order="stroke">西</text></symbol><symbol id="tile-north" viewBox="0 0 33 47"><g class="tile-shell">
+ <rect x=".9" y="1.25" width="31.1" height="45.1" rx="3.5" fill="#625b51" opacity=".23"/>
+ <rect x=".75" y=".45" width="31.5" height="45.8" rx="3.55" fill="url(#tile-side)" stroke="#9f9583" stroke-width=".6"/>
+ <path d="M3 44.9H30" stroke="#a89c87" stroke-width=".7" opacity=".9"/>
+ <rect x="1.45" y=".8" width="30.1" height="43.8" rx="3.05" fill="url(#tile-edge)" stroke="#fffdf5" stroke-width=".55"/>
+ <rect x="2.25" y="1.55" width="28.5" height="41.55" rx="2.45" fill="url(#tile-face)" stroke="#d7d0c2" stroke-width=".5"/>
+ <use href="#tile-highlight"/>
+ <path d="M4 5V39" stroke="#fff" stroke-width=".42" opacity=".55"/>
+ <path d="M4.1 40.3H28.9" stroke="#d7d0c2" stroke-width=".4" opacity=".6"/>
+</g><text x="16.5" y="27.1" text-anchor="middle" dominant-baseline="middle" font-family="'Yu Mincho','Hiragino Mincho ProN','Noto Serif JP','Noto Serif CJK JP',serif" font-size="23" font-weight="700" fill="#171a19" stroke="#171a19" stroke-width=".24" paint-order="stroke">北</text></symbol><symbol id="tile-white" viewBox="0 0 33 47"><g class="tile-shell">
+ <rect x=".9" y="1.25" width="31.1" height="45.1" rx="3.5" fill="#625b51" opacity=".23"/>
+ <rect x=".75" y=".45" width="31.5" height="45.8" rx="3.55" fill="url(#tile-side)" stroke="#9f9583" stroke-width=".6"/>
+ <path d="M3 44.9H30" stroke="#a89c87" stroke-width=".7" opacity=".9"/>
+ <rect x="1.45" y=".8" width="30.1" height="43.8" rx="3.05" fill="url(#tile-edge)" stroke="#fffdf5" stroke-width=".55"/>
+ <rect x="2.25" y="1.55" width="28.5" height="41.55" rx="2.45" fill="url(#tile-face)" stroke="#d7d0c2" stroke-width=".5"/>
+ <use href="#tile-highlight"/>
+ <path d="M4 5V39" stroke="#fff" stroke-width=".42" opacity=".55"/>
+ <path d="M4.1 40.3H28.9" stroke="#d7d0c2" stroke-width=".4" opacity=".6"/>
+</g><rect x="6.35" y="7.1" width="20.3" height="32.8" rx="1.2" fill="none" stroke="#d4dce0" stroke-width=".62"/>
+ <path d="M7.4 8.3H25.6" stroke="#fff" stroke-width=".7" opacity=".9"/>
+ <path d="M7.2 38.6H25.8" stroke="#cbd4d8" stroke-width=".42" opacity=".6"/></symbol><symbol id="tile-green" viewBox="0 0 33 47"><g class="tile-shell">
+ <rect x=".9" y="1.25" width="31.1" height="45.1" rx="3.5" fill="#625b51" opacity=".23"/>
+ <rect x=".75" y=".45" width="31.5" height="45.8" rx="3.55" fill="url(#tile-side)" stroke="#9f9583" stroke-width=".6"/>
+ <path d="M3 44.9H30" stroke="#a89c87" stroke-width=".7" opacity=".9"/>
+ <rect x="1.45" y=".8" width="30.1" height="43.8" rx="3.05" fill="url(#tile-edge)" stroke="#fffdf5" stroke-width=".55"/>
+ <rect x="2.25" y="1.55" width="28.5" height="41.55" rx="2.45" fill="url(#tile-face)" stroke="#d7d0c2" stroke-width=".5"/>
+ <use href="#tile-highlight"/>
+ <path d="M4 5V39" stroke="#fff" stroke-width=".42" opacity=".55"/>
+ <path d="M4.1 40.3H28.9" stroke="#d7d0c2" stroke-width=".4" opacity=".6"/>
+</g><text x="16.5" y="27.1" text-anchor="middle" dominant-baseline="middle" font-family="'Yu Mincho','Hiragino Mincho ProN','Noto Serif JP','Noto Serif CJK JP',serif" font-size="22.2" font-weight="700" fill="#176b43" stroke="#176b43" stroke-width=".24" paint-order="stroke">發</text></symbol><symbol id="tile-red" viewBox="0 0 33 47"><g class="tile-shell">
+ <rect x=".9" y="1.25" width="31.1" height="45.1" rx="3.5" fill="#625b51" opacity=".23"/>
+ <rect x=".75" y=".45" width="31.5" height="45.8" rx="3.55" fill="url(#tile-side)" stroke="#9f9583" stroke-width=".6"/>
+ <path d="M3 44.9H30" stroke="#a89c87" stroke-width=".7" opacity=".9"/>
+ <rect x="1.45" y=".8" width="30.1" height="43.8" rx="3.05" fill="url(#tile-edge)" stroke="#fffdf5" stroke-width=".55"/>
+ <rect x="2.25" y="1.55" width="28.5" height="41.55" rx="2.45" fill="url(#tile-face)" stroke="#d7d0c2" stroke-width=".5"/>
+ <use href="#tile-highlight"/>
+ <path d="M4 5V39" stroke="#fff" stroke-width=".42" opacity=".55"/>
+ <path d="M4.1 40.3H28.9" stroke="#d7d0c2" stroke-width=".4" opacity=".6"/>
+</g><text x="16.5" y="27.1" text-anchor="middle" dominant-baseline="middle" font-family="'Yu Mincho','Hiragino Mincho ProN','Noto Serif JP','Noto Serif CJK JP',serif" font-size="23" font-weight="700" fill="#a6232c" stroke="#a6232c" stroke-width=".24" paint-order="stroke">中</text></symbol></svg>
