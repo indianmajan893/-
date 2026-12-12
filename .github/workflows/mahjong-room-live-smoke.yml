@@ -13,7 +13,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: mahjong-room-live-smoke-v23
+  group: mahjong-room-live-smoke-v24
   cancel-in-progress: false
 jobs:
   live-room-create:
@@ -26,7 +26,7 @@ jobs:
           PAGE_URL: https://indianmajan893.github.io/-
         run: |
           set -euo pipefail
-          expected='20261212-manga-independent-cards-v23'
+          expected='20261212-manga-independent-cards-v24'
           for attempt in $(seq 1 36); do
             if curl --fail --silent --show-error "$PAGE_URL/" -o /tmp/live-index.html 2>/dev/null && grep -q "$expected" /tmp/live-index.html; then
               echo "Latest Mahjong asset version is published"
@@ -76,6 +76,7 @@ jobs:
                   }
                 }));
               });
+              await page.setViewportSize({ width: 390, height: 844 });
               await page.goto(process.env.PAGE_URL + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
               await page.waitForFunction(() =>
                 window.__mahjongAppReady === true &&
@@ -116,6 +117,22 @@ jobs:
               await page.locator('#chanceSettings').waitFor({ state: 'visible', timeout: 15000 });
               await page.locator('#chanceSettings > summary').click();
               await page.locator('#chanceEditor input').first().waitFor({ state: 'visible', timeout: 10000 });
+              const artMetrics = await page.locator('#chanceEditor .chance-card-art').evaluateAll(nodes =>
+                nodes.map(node => {
+                  const rect = node.getBoundingClientRect();
+                  return {
+                    width: rect.width,
+                    height: rect.height,
+                    icon: node.querySelector('.chance-card-art-symbol')?.textContent?.trim(),
+                    background: getComputedStyle(node).backgroundImage
+                  };
+                })
+              );
+              assert.equal(artMetrics.length, 14, 'all 14 chance-card illustrations must render on mobile');
+              assert.ok(artMetrics.every(item =>
+                item.width >= 100 && item.height >= 100 && item.height <= 110 &&
+                item.icon && item.background.includes('radial-gradient')
+              ), 'chance-card artwork must be crisp, visible, and correctly sized at 390px viewport');
               await page.locator('#chanceEditor input').first().click();
               await page.locator('#saveChanceButton').waitFor({ state: 'visible', timeout: 10000 });
               await page.waitForFunction(() => document.getElementById('saveChanceButton')?.disabled === false);
