@@ -9,15 +9,20 @@ const autoUseMigration = fs.readFileSync("supabase/migrations/20261211125049_aut
 const finalHandMigration = fs.readFileSync("supabase/migrations/20261211125108_prevent_chance_draw_without_next_hand.sql", "utf8");
 const noTimingMigration = fs.readFileSync("supabase/migrations/20261211125240_disable_manual_chance_card_timing.sql", "utf8");
 
-test("drawn cards are automatically queued for the next hand without a timing choice", () => {
-  assert.match(autoUseMigration, /event_type='chance_card_drawn'/);
-  assert.match(autoUseMigration, /event_type='chance_cards_activated'/);
-  assert.match(autoUseMigration, /used_card->>'player_id'=d\.player_id::text/);
-  assert.doesNotMatch(game, /data-chance-use/);
-  assert.doesNotMatch(game, /function setChanceCardUse/);
+const optInMigration = fs.readFileSync("supabase/migrations/20261212100000_participant_chance_card_opt_in.sql", "utf8");
+
+test("each player explicitly opts in or out; only selected cards activate on next hand", () => {
+  assert.match(optInMigration, /chance_card_use_selected/);
+  assert.match(optInMigration, /chance_card_use_cancelled/);
+  assert.match(optInMigration, /where x\\.event_type='chance_card_use_selected'/);
+  assert.match(optInMigration, /for update/);
+  assert.match(game, /function setChanceCardUse\\(use\\)/);
+  assert.match(game, /data-chance-use=/);
+  assert.match(game, /次局で使用する/);
+  assert.match(game, /次局では使用しない/);
   assert.match(noTimingMigration, /使用時期の指定・取り消しはできません/);
-  assert.match(game, /次局開始時に自動で使用されます/);
-  assert.match(game, /次局開始時に自動使用/);
+  const drawFlow = game.slice(game.indexOf("async function drawChanceCard()"), game.indexOf("function announceEvents()"));
+  assert.doesNotMatch(drawFlow, /showChanceReveal\\(draw\\)/);
 });
 
 test("the next-hand activation event still carries each player's card and effect for synchronized reveal", () => {
