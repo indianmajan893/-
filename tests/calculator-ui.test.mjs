@@ -94,4 +94,17 @@ for (const players of [3,4]) {
   }
 }
 
+
+assert.ok(html.includes('class="meld-input-area"'), "meld and kan inputs must be integrated into the hand panel");
+assert.ok(!html.includes('id="meldTiles"'), "legacy free-text meld input must be removed");
+for (const id of ["meldType","meldSuit","meldRank","meldRed","meldFrom","meldPreview","meldList","addMeld"]) {
+  assert.ok(html.includes('id="' + id + '"'), "meld input control missing: " + id);
+}
+assert.ok(js.includes("function selectedMeldTiles()"), "meld builder must generate tiles from selected suit and number");
+assert.ok(js.includes('const tiles=[rank,rank+1,rank+2].map(n=>n+suit)'), "four-player chi must automatically build three consecutive suited tiles");
+assert.ok(js.includes("Array(count).fill(rank+suit)"), "pon and kan must automatically repeat the selected tile");
+assert.ok(js.includes('if(three&&type==="run")$("meldType").value="triplet"'), "chi must be unavailable in sanma");
+assert.ok(css.includes(".discard-wait-score>div:first-child>.tile-art"), "wait score tile image must have a fixed aligned size");
+assert.ok(css.includes(".discard-waits>div{align-items:flex-start"), "wait tile row must align tiles from a common top baseline");
+
 console.log("Calculator UI integration tests passed.");
