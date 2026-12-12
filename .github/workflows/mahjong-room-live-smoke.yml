@@ -24,7 +24,7 @@ jobs:
           PAGE_URL: https://indianmajan893.github.io/-
         run: |
           set -euo pipefail
-          expected='20261212-manga-independent-cards-v21'
+          expected='20261212-manga-independent-cards-v22'
           for attempt in $(seq 1 36); do
             if curl --fail --silent --show-error "$PAGE_URL/" -o /tmp/live-index.html 2>/dev/null && grep -q "$expected" /tmp/live-index.html; then
               echo "Latest Mahjong asset version is published"
