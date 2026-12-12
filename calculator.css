@@ -459,3 +459,15 @@
     height: 30px !important;
   }
 }
+
+
+/* 何切る結果の牌も同じ実牌画像だけを表示し、外側の疑似牌枠を重ねない */
+.discard-tile,
+.discard-wait {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
