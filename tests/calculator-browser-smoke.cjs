@@ -145,7 +145,7 @@ const assert = require("node:assert/strict");
   assert.ok(analysisTileSurfaces.every(tile => tile.background === "none" && tile.border === "0px" && tile.shadow === "none"),
     "discard and wait tiles must not have a second CSS tile shell behind the original artwork");
   const waitRects = await page.locator("#discardResult .discard-wait").evaluateAll(nodes => nodes.map(node => {
-    const r=node.getBoundingClientRect(),tile=node.querySelector("svg")?.getBoundingClientRect();
+    const r=node.getBoundingClientRect(),tile=node.querySelector(".tile-art")?.getBoundingClientRect();
     return {x:r.x,y:r.y,width:r.width,height:r.height,tileX:tile?.x,tileY:tile?.y,tileWidth:tile?.width,tileHeight:tile?.height};
   }));
   assert.ok(waitRects.length>0,"wait tile row must render actual wait tiles");
