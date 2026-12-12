@@ -129,7 +129,7 @@ test("server chance-settings validation accepts 道連れ for both card and prob
   assert.match(renamedTierFix, /超大当たり.*大当たり.*ハズレ.*道連れ/);
   assert.match(renamedTierFix, /中当たり.*小当たり.*ハズレ.*大外れ/);
   assert.match(renamedTierFix, /中当たり.*小当たり.*ハズレ.*道連れ/);
-  assert.match(game, /\\["道連れ","引いた本人−8,000点/);
+  assert.ok(game.includes('["道連れ","引いた本人−8,000点'));
   assert.match(html, /<label>道連れ <input id="probBust"/);
   assert.doesNotMatch(html, /<label>大外れ <input id="probBust"/);
 });
