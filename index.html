@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261212-manga-independent-cards-v20">
+  <link rel="stylesheet" href="./style.css?v=20261212-manga-independent-cards-v21">
   <script>
     (function(){
       const status=()=>document.getElementById("connectionStatus");
@@ -27,7 +27,7 @@
       });
       const loadGame=()=>{
         const script=document.createElement("script");
-        script.src="./game.js?v=20261212-manga-independent-cards-v20";
+        script.src="./game.js?v=20261212-manga-independent-cards-v21";
         script.onerror=()=>setFailure("アプリ本体の読込失敗");
         window.__mahjongAppBootTimer=setTimeout(()=>{
           if(!window.__mahjongAppBooted)setFailure("アプリ起動を確認できません。再接続してください");
