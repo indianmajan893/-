@@ -26,7 +26,8 @@ jobs:
           PAGE_URL: https://indianmajan893.github.io/-
         run: |
           set -euo pipefail
-          expected='20261212-private-card-choice-v2'
+          expected="$(grep -o 'game.js?v=[^"]*' index.html | head -n 1 | sed 's/.*v=//')"
+          test -n "$expected"
           for attempt in $(seq 1 36); do
             if curl --fail --silent --show-error "$PAGE_URL/" -o /tmp/live-index.html 2>/dev/null && grep -q "$expected" /tmp/live-index.html; then
               echo "Latest Mahjong asset version is published"
@@ -117,22 +118,32 @@ jobs:
               await page.locator('#chanceSettings').waitFor({ state: 'visible', timeout: 15000 });
               await page.locator('#chanceSettings > summary').click();
               await page.locator('#chanceEditor input').first().waitFor({ state: 'visible', timeout: 10000 });
+              await page.waitForFunction(() => {
+                const images = [...document.querySelectorAll('#chanceEditor .chance-card-art')];
+                return images.length === 14 && images.every(image => image.complete && image.naturalWidth > 0);
+              }, null, { timeout: 20000 });
               const artMetrics = await page.locator('#chanceEditor .chance-card-art').evaluateAll(nodes =>
                 nodes.map(node => {
                   const rect = node.getBoundingClientRect();
                   return {
                     width: rect.width,
                     height: rect.height,
-                    href: node.querySelector('use')?.getAttribute('href')
+                    naturalWidth: node.naturalWidth,
+                    naturalHeight: node.naturalHeight,
+                    complete: node.complete,
+                    src: node.getAttribute('src'),
+                    currentSrc: node.currentSrc
                   };
                 })
               );
-              assert.equal(artMetrics.length, 14, 'all 14 original manga illustrations must render on mobile');
+              assert.equal(artMetrics.length, 14, 'all 14 chance-card illustrations must render on mobile');
               assert.ok(artMetrics.every((item, index) =>
-                item.width >= 100 && item.height >= 100 && item.height <= 120 &&
-                item.href?.includes('assets/chance-art.svg') &&
-                item.href.endsWith('#art-' + String(index + 1).padStart(2, '0'))
-              ), 'the original 14 manga illustrations must remain intact and visible at 390px viewport: ' + JSON.stringify(artMetrics));
+                item.complete &&
+                item.width >= 140 && item.height >= 100 && item.height <= 120 &&
+                item.naturalWidth >= 320 && item.naturalHeight >= 248 &&
+                item.src?.includes('assets/chance-card-' + String(index + 1).padStart(2, '0') + '.webp') &&
+                item.currentSrc?.includes('chance-card-' + String(index + 1).padStart(2, '0') + '.webp')
+              ), 'all 14 card images must load in order at high resolution and fit the 390px mobile viewport: ' + JSON.stringify(artMetrics));
               await page.locator('#chanceEditor input').first().click();
               await page.locator('#saveChanceButton').waitFor({ state: 'visible', timeout: 10000 });
               await page.waitForFunction(() => document.getElementById('saveChanceButton')?.disabled === false);
