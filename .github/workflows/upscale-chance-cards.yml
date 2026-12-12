@@ -41,7 +41,7 @@ jobs:
           echo "REALESRGAN_TOOL=$TOOL" >> "$GITHUB_ENV"
           ICD="$(find /usr/share/vulkan/icd.d -type f -name 'lvp_icd*.json' | head -n 1 || true)"
           if [ -n "$ICD" ]; then echo "VK_ICD_FILENAMES=$ICD" >> "$GITHUB_ENV"; fi
-          "$TOOL" -h
+          "$TOOL" -h || true
 
       - name: Restore each original illustration at 4x
         run: |
