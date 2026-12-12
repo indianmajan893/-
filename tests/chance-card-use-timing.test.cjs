@@ -29,22 +29,26 @@ test("realtime lock event uses the same room/half/round key as refresh and UI",(
   assert.ok(game.includes('String(currentRoom.id)+":"+String(currentRoom.half_no)+":"+String(currentRoom.round_no)'));
 });
 
-test("UI removes manual reservation controls and explains automatic next-hand use",()=>{
+test("every participant can choose their own next-hand chance card use before the host locks the round",()=>{
   assert.match(game,/chance_card_use_locked/);
-  assert.doesNotMatch(game,/data-chance-use/);
-  assert.doesNotMatch(game,/function setChanceCardUse/);
-  assert.match(game,/次局開始時に自動で使用されます/);
-  assert.match(game,/次局開始時に自動使用/);
+  assert.match(game,/data-chance-use=/);
+  assert.match(game,/function setChanceCardUse\\(use\\)/);
+  assert.match(game,/rpcWithAuth\\("set_chance_card_use"/);
+  assert.match(game,/chanceUseSelections\\[d\\.player_id\\]/);
+  assert.match(game,/次局で使用する/);
+  assert.match(game,/次局への進行が確定しました。選択は変更できません。/);
 });
-
 test("retry after a committed transition skips the advance RPC and retries only the deal",()=>{
   assert.ok(game.includes("const transitionAlreadyLocked=chanceUseLockedRounds.has(transitionKey);"));
   assert.ok(game.includes('if(!transitionAlreadyLocked){const {error}=await rpcWithAuth("advance_game_round"'));
   assert.ok(game.includes('rpcWithAuth("deal_game_cards"'));
 });
 
-test("manual timing RPC is disabled and round transition remains protected",()=>{
-  const manualTiming = fs.readFileSync("supabase/migrations/20261211125240_disable_manual_chance_card_timing.sql","utf8");
-  assert.match(manualTiming,/使用時期の指定・取り消しはできません/);
-  assert.match(game,/chanceUseTransitionPending=true;renderChanceDraw\(\)/);
+test("manual selection RPC is re-enabled while the transition lock remains authoritative",()=>{
+  const optIn = fs.readFileSync("supabase/migrations/20261212100000_participant_chance_card_opt_in.sql","utf8");
+  assert.match(optIn,/create or replace function private\\.set_chance_card_use/);
+  assert.match(optIn,/chance_card_use_locked/);
+  assert.match(optIn,/for update/);
+  assert.doesNotMatch(optIn,/使用時期の指定・取り消しはできません/);
+  assert.match(game,/chanceUseTransitionPending=true;renderChanceDraw\\(\\)/);
 });
