@@ -490,8 +490,8 @@
 @media(max-width:560px){
  .bonus-input-grid{grid-template-columns:1fr 1fr}
  .kita-input{grid-column:1/-1;max-width:150px}
- .bonus-entry{grid-template-columns:1fr 1fr}
- .bonus-entry button{grid-column:1/-1}
+ .bonus-entry{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+ .bonus-entry button{grid-column:auto}
  .bonus-tile-chip{gap:3px;padding:2px 4px}
  .bonus-tile-chip .tile-art{width:19px;height:26px}
 }
