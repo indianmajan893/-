@@ -405,26 +405,25 @@ test("all full-screen announcements are dismissible and cancel their timers",()=
 });
 
 
-test("all fourteen chance cards render their dedicated artwork", () => {
-  assert.ok(game.includes('function chanceCardArtMarkup(cardName)'));
-  assert.ok(game.includes('assets/chance-art.svg?v=20261212-manga-individual-art-v19#${symbol}'));
-  const art = fs.readFileSync("assets/chance-art.svg", "utf8");
+test("all fourteen chance cards render dedicated scalable artwork", () => {
+  assert.ok(game.includes('function chanceCardArtMarkup(cardName,icon)'));
+  assert.ok(game.includes('chanceCardArtMarkup(name,icon)'));
+  assert.ok(game.includes('chance-card-art-symbol'));
+  assert.ok(!game.includes('assets/chance-art.svg'));
+  const themes = css.match(/\.chance-card-art\.art-\d{2}\{/g) || [];
+  assert.equal(themes.length, 14, "all fourteen card themes must have dedicated styling");
   for (let i = 1; i <= 14; i++) {
-    const symbol = "art-" + String(i).padStart(2, "0");
-    assert.ok(art.includes('id="' + symbol + '"'), "missing artwork symbol " + symbol);
-    assert.ok(fs.existsSync("assets/chance-card-" + String(i).padStart(2, "0") + ".webp"));
+    const theme = ".chance-card-art.art-" + String(i).padStart(2, "0") + "{";
+    assert.ok(css.includes(theme), "missing scalable artwork theme " + theme);
   }
-});;;
+  assert.match(css, /\.chance-card-art\{[^}]*width:100%[^}]*height:112px/s);
+  assert.match(css, /chance-card-art-symbol\{[^}]*font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"/s);
+});
 
-
-test("the former 大外れ card is now 道連れ with a paired-fall illustration", () => {
+test("the 道連れ card retains its dedicated fourteenth high-resolution theme", () => {
   assert.ok(game.includes('["道連れ","引いた本人−8,000点／他プレイヤーも各−4,000点！"'));
-  assert.ok(game.includes('"道連れ":"道連れ"') || game.includes("function chanceCardDisplayName"));
+  assert.ok(game.includes('function chanceCardArtMarkup(cardName,icon)'));
+  assert.ok(game.includes('String(index>=0?index+1:1).padStart(2,"0")'));
+  assert.ok(css.includes(".chance-card-art.art-14{"));
   assert.ok(!game.includes('"大外れ"'));
-  assert.ok(game.includes('assets/chance-art.svg?v=20261212-manga-individual-art-v19#${symbol}'));
-  const art = fs.readFileSync("assets/chance-art.svg", "utf8");
-  assert.ok(art.includes('id="art-14"'));
-  for (let i = 1; i <= 14; i++) {
-    assert.ok(fs.existsSync("assets/chance-card-" + String(i).padStart(2, "0") + ".webp"));
-  }
 });;
