@@ -116,7 +116,7 @@ test("duplicate join attempts while one request is in progress are ignored", asy
 
 test("HTML points to fresh CSS and JavaScript cache keys", () => {
   assert.match(html, /style\.css\?v=20261212-chance-opt-in-v1/);
-  assert.match(html, /game\.js\?v=20261212-chance-opt-in-v1/);
+  assert.match(html, /game\.js\?v=20261212-private-card-choice-v2/);
 });
 
 test("join button and Enter key are both wired to the same join handler", () => {
