@@ -61,18 +61,22 @@
   </div>
   <p class="help-text">表ドラ・裏ドラは実際のドラ牌を選択してください。字牌は東・南・西・北・白・發・中から選べます。裏ドラはリーチ和了時のみ有効です。赤ドラは手牌の赤五から自動計算します。</p>
  </div>
+ <div class="meld-input-area">
+  <div class="bonus-input-heading"><strong>鳴いた面子・槓</strong><span>牌の種類と数字を選ぶだけで自動入力</span></div>
+  <div class="meld-input-grid">
+   <label>面子の種類<select id="meldType"><option value="run">チー（順子）</option><option value="triplet">ポン（刻子）</option><option value="daiminkan">明槓</option><option value="shouminkan">加槓</option><option value="ankan">暗槓</option></select></label>
+   <label><span id="meldRankLabel">数字</span><select id="meldRank"></select></label>
+   <label>牌の種類<select id="meldSuit"><option value="m">萬子</option><option value="p">筒子</option><option value="s">索子</option><option value="z">字牌</option></select></label>
+   <label id="meldRedWrap" class="meld-red-option"><input id="meldRed" type="checkbox"> 赤五を1枚含める</label>
+   <label id="meldFromWrap">鳴いた相手<select id="meldFrom"><option value="south">南家</option><option value="west">西家</option><option value="north">北家</option></select></label>
+   <button id="addMeld" class="secondary-button" type="button">この面子を追加</button>
+  </div>
+  <div id="meldPreview" class="meld-preview" aria-live="polite"></div>
+  <div id="meldList" class="meld-list"></div>
+  <p class="help-text">チーは四麻のみです。萬子・筒子・索子と順子の開始数字を選ぶと、連続する3枚を自動作成します。ポン・槓は同じ牌を必要枚数そろえて追加します。暗槓は鳴いた相手を選びません。</p>
+ </div>
  <div class="calc-action-row"><button id="targetHand" class="secondary-button active-target" type="button">手牌に追加</button><button id="targetWin" class="secondary-button" type="button">和了牌に追加</button><button id="clearHand" class="danger-button" type="button">手牌をクリア</button></div>
  <div class="what-to-discard"><div class="discard-strategy" role="group" aria-label="何切る分析の方針"><button type="button" data-discard-strategy="tenpai" aria-pressed="false">聴牌重視</button><button type="button" data-discard-strategy="value" aria-pressed="false">打点重視</button><button type="button" data-discard-strategy="balanced" class="active" aria-pressed="true">バランス型</button></div><button id="analyzeDiscards" class="secondary-button" type="button">何切る？を分析</button><p class="help-text">切る牌ごとにシャンテン数・受け入れ・目指せる役を比較し、テンパイ候補は待ち牌ごとの翻数・符・点数まで表示します。</p><div id="discardResult" hidden></div></div>
-</section>
-<section class="panel">
- <div class="section-heading"><div><span class="eyebrow">CALLED MELDS</span><h2>鳴いた面子・暗槓</h2><p>チー・ポン・明槓・加槓・暗槓を追加できます。牌コードは例：1m,2m,3m（萬子）、1p（筒子）、1s（索子）、1z（東）。</p></div></div>
- <div class="calc-meld-form">
-  <label>面子<select id="meldType"><option value="run">チー</option><option value="triplet">ポン</option><option value="daiminkan">明槓</option><option value="shouminkan">加槓</option><option value="ankan">暗槓</option></select></label>
-  <label>牌（カンは4枚）<input id="meldTiles" placeholder="例：1m,2m,3m"></label>
-  <label id="meldFromWrap">鳴いた相手<select id="meldFrom"><option value="south">南家</option><option value="west">西家</option><option value="north">北家</option></select></label>
-  <button id="addMeld" class="secondary-button" type="button">面子を追加</button>
- </div>
- <div id="meldList" class="meld-list"></div>
 </section>
 <section class="panel">
  <div class="section-heading"><div><span class="eyebrow">SCORE RESULT</span><h2>計算結果</h2></div></div>
