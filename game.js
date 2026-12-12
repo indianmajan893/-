@@ -1391,7 +1391,7 @@ async function nextRound(){
   if(busy||!isHost())return;if(!isRevealed()){notify("先に結果を確定してください");return;}
   const reservedCount=chanceDraws.filter(d=>!chanceUsedPlayerIds.has(d.player_id)&&chanceUseSelections[d.player_id]?.card_name===d.card_name).length;
   const promptText=reservedCount
-    ? "結果を確認しました。次局へ進みますか？\nチャンスカード"+reservedCount+"枚の使用を全員に発表します。"
+    ? "結果を確認しました。次局へ進みますか？\n使用予定のチャンスカード"+reservedCount+"枚を全員に発表します。"
     : "結果を確認しました。次局へ進みますか？";
   if(!confirm(promptText))return;
   chanceUseTransitionPending=true;renderChanceDraw();
