@@ -44,6 +44,23 @@
  <div class="tile-zone"><div class="tile-zone-head"><strong>手牌（和了前）</strong><span id="handCount">0 / 13枚</span></div><div id="handTiles" class="selected-tiles"></div></div>
  <div class="tile-zone"><div class="tile-zone-head"><strong>和了牌／何切る用のツモ牌</strong><span id="winTileLabel">未選択</span></div><div id="winningTile" class="selected-tiles"></div></div>
  <div class="tile-zone"><div class="tile-zone-head"><strong>牌を選択</strong><span class="help-text">タップで選択中の場所に追加</span></div><div id="tilePalette" class="tile-palette"></div></div>
+ <div class="bonus-input-area">
+  <div class="bonus-input-heading"><strong>ドラ・北抜き</strong><span>ドラ牌そのものを入力</span></div>
+  <div class="bonus-input-grid">
+   <div class="bonus-input-group">
+    <strong>表ドラ</strong>
+    <div class="bonus-entry"><select id="doraSuit" aria-label="表ドラの種類"><option value="m">萬子</option><option value="p">筒子</option><option value="s">索子</option><option value="z">字牌</option></select><select id="doraRank" aria-label="表ドラの数字・字牌"></select><button id="doraAdd" class="secondary-button" type="button">追加</button></div>
+    <div id="doraTiles" class="bonus-tile-list" aria-live="polite"></div>
+   </div>
+   <div class="bonus-input-group">
+    <strong>裏ドラ</strong>
+    <div class="bonus-entry"><select id="uraSuit" aria-label="裏ドラの種類"><option value="m">萬子</option><option value="p">筒子</option><option value="s">索子</option><option value="z">字牌</option></select><select id="uraRank" aria-label="裏ドラの数字・字牌"></select><button id="uraAdd" class="secondary-button" type="button">追加</button></div>
+    <div id="uraTiles" class="bonus-tile-list" aria-live="polite"></div>
+   </div>
+   <label id="kitaWrap" class="kita-input">北抜き枚数<input id="kita" type="number" min="0" max="4" value="0"></label>
+  </div>
+  <p class="help-text">表ドラ・裏ドラは実際のドラ牌を選択してください。字牌は東・南・西・北・白・發・中から選べます。裏ドラはリーチ和了時のみ有効です。赤ドラは手牌の赤五から自動計算します。</p>
+ </div>
  <div class="calc-action-row"><button id="targetHand" class="secondary-button active-target" type="button">手牌に追加</button><button id="targetWin" class="secondary-button" type="button">和了牌に追加</button><button id="clearHand" class="danger-button" type="button">手牌をクリア</button></div>
  <div class="what-to-discard"><div class="discard-strategy" role="group" aria-label="何切る分析の方針"><button type="button" data-discard-strategy="tenpai" aria-pressed="false">聴牌重視</button><button type="button" data-discard-strategy="value" aria-pressed="false">打点重視</button><button type="button" data-discard-strategy="balanced" class="active" aria-pressed="true">バランス型</button></div><button id="analyzeDiscards" class="secondary-button" type="button">何切る？を分析</button><p class="help-text">切る牌ごとにシャンテン数・受け入れ・目指せる役を比較し、テンパイ候補は待ち牌ごとの翻数・符・点数まで表示します。</p><div id="discardResult" hidden></div></div>
 </section>
@@ -56,15 +73,6 @@
   <button id="addMeld" class="secondary-button" type="button">面子を追加</button>
  </div>
  <div id="meldList" class="meld-list"></div>
-</section>
-<section class="panel">
- <div class="section-heading"><div><span class="eyebrow">DORA</span><h2>ドラ・北抜き</h2></div></div>
- <div class="calc-settings-grid">
-  <label>表ドラ表示牌<input id="dora" placeholder="例：4p,7s"></label>
-  <label>裏ドラ表示牌<input id="ura" placeholder="リーチ和了時のみ"></label>
-  <label id="kitaWrap">抜いた北の枚数<input id="kita" type="number" min="0" max="4" value="0"></label>
- </div>
- <p class="help-text">ドラ表示牌を入力してください。実際のドラ牌ではありません。赤ドラは手牌に赤五萬・赤五筒・赤五索を入力すると自動で数えます。三麻は北抜き1枚につき1翻を加算します。</p>
 </section>
 <section class="panel">
  <div class="section-heading"><div><span class="eyebrow">SCORE RESULT</span><h2>計算結果</h2></div></div>
