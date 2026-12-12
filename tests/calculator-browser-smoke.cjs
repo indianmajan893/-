@@ -160,6 +160,14 @@ const assert = require("node:assert/strict");
   assert.equal(await page.locator('#tilePalette [data-tile="9m"]').count(), 1, "sanma palette must retain 9m");
   assert.equal(await page.locator('#tilePalette [data-tile="0m"]').count(), 0, "sanma palette must omit red manzu five");
   assert.equal(await page.locator('#meldType option[value="run"]').isDisabled(), true, "Chi must be disabled in sanma");
+  await page.locator("#players").selectOption("4");
+  assert.equal(await page.locator('#meldType option[value="run"]').isDisabled(), false,
+    "chi must become available again when switching back to four-player mode");
+  assert.equal(await page.locator("#meldRank option").count(), 9,
+    "four-player meld selector must restore all nine suited ranks for pon/kan");
+  await page.locator("#players").selectOption("3");
+  assert.equal(await page.locator('#meldType option[value="run"]').isDisabled(), true,
+    "chi must be disabled again after switching back to sanma");
   for (const tile of ["9p","1m","3s","2p","7z","1p","8s","5p"]) {
     await page.locator('[data-tile="' + tile + '"]').click();
   }
