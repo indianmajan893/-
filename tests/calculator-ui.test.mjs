@@ -59,6 +59,8 @@ assert.match(js, /rank===0\?5:rank/, "aka-dora must use the original red-five de
 assert.match(js, /viewBox="0 0 300 400"/, "tile artwork must retain the original proportions");
 assert.match(css, /\.tile-button,\s*\.tile-button\[data-tile\^="0"\],[\s\S]*?background: transparent !important/);
 assert.match(css, /\.tile-button::before,\s*\.chosen-tile::before\s*\{[\s\S]*?content: none !important/);
+assert.match(css, /\.discard-tile,\s*\.discard-wait\s*\{[\s\S]*?background: transparent !important/,
+  "discard and wait tile containers must not draw a duplicate tile shell");
 
 assert.ok(!js.includes("if(pairs>=2)hints.push"), "old blanket Toitoi heuristic must be absent");
 
