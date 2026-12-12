@@ -351,3 +351,13 @@
 
 /* 三麻ではチーを選べない。選択可能な牌だけを残してパレットを整列 */
 #meldType option:disabled{color:#888}
+
+
+/* 赤五も牌面は通常牌と同じ象牙色。赤色は牌面の紋様だけで表現する */
+.tile-button[data-tile^="0"],
+.tile-button.red-tile,
+.chosen-tile.red-tile{
+  background:linear-gradient(145deg,#fffef8,#f2ead9 70%,#e5dac5 100%)!important;
+  border-color:#d6cdbb!important;
+  border-bottom-color:#a99d87!important;
+}
