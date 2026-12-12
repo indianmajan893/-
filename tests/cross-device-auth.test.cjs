@@ -111,8 +111,9 @@ test("chance card panel remains visible in an enabled waiting room but draw stay
   const render = game.slice(renderStart, renderEnd);
   assert.match(render, /disabled=busy\|\|!isDealt\(\)/);
   assert.match(render, /対局開始後に引けます/);
-  assert.match(render, /各自が次局で使用するか選択できます/);
+  assert.match(render, /ご自身の使用設定は次局へ進むまで変更できます/);
   assert.match(render, /data-chance-use=/);
+  assert.match(render, /使用選択は非公開/);
 });
 
 test("all fourteen chance card definitions remain in the application", () => {
