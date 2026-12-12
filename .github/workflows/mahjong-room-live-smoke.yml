@@ -7,6 +7,8 @@ on:
       - 'index.html'
       - 'style.css'
       - '.github/workflows/mahjong-room-live-smoke.yml'
+      - 'supabase/migrations/**'
+      - 'tests/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +26,7 @@ jobs:
           PAGE_URL: https://indianmajan893.github.io/-
         run: |
           set -euo pipefail
-          expected='20261212-manga-independent-cards-v22'
+          expected='20261212-manga-independent-cards-v23'
           for attempt in $(seq 1 36); do
             if curl --fail --silent --show-error "$PAGE_URL/" -o /tmp/live-index.html 2>/dev/null && grep -q "$expected" /tmp/live-index.html; then
               echo "Latest Mahjong asset version is published"
@@ -108,6 +110,26 @@ jobs:
               await page.waitForFunction(() =>
                 document.getElementById('playerCount')?.textContent?.includes('1 /'),
                 null, { timeout: 20000 });
+
+              // Exercise the actual in-room save button with the full 14-card map,
+              // including the renamed 道連れ key that previously failed server validation.
+              await page.locator('#chanceSettings').waitFor({ state: 'visible', timeout: 15000 });
+              await page.locator('#chanceSettings > summary').click();
+              await page.locator('#chanceEditor input').first().waitFor({ state: 'visible', timeout: 10000 });
+              await page.locator('#chanceEditor input').first().click();
+              await page.locator('#saveChanceButton').waitFor({ state: 'visible', timeout: 10000 });
+              await page.waitForFunction(() => document.getElementById('saveChanceButton')?.disabled === false);
+              await page.locator('#saveChanceButton').click();
+              await page.waitForFunction(() =>
+                document.getElementById('toast')?.textContent?.includes('チャンスカード設定を保存しました'),
+                null, { timeout: 20000 });
+              const savedChance = await page.evaluate(async code => {
+                const { data, error } = await rpcWithAuth('get_game_state', { p_code: code });
+                if (error) throw error;
+                return data?.room;
+              }, createdCode);
+              assert.equal(savedChance?.chance_card_settings?.道連れ, true);
+              assert.equal(Number(savedChance?.chance_probabilities?.道連れ), 1);
 
               await page.locator('#dissolveButton').waitFor({ state: 'visible', timeout: 15000 });
               page.once('dialog', dialog => dialog.accept());
