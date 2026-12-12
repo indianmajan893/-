@@ -63,6 +63,10 @@ const assert = require("node:assert/strict");
   await page.locator("#doraRank").selectOption("5");
   await page.locator("#doraAdd").click();
   assert.match(await page.locator("#doraTiles").innerText(), /白/, "direct dora input must display the selected honor tile itself");
+  await page.locator("#uraSuit").selectOption("z");
+  await page.locator("#uraRank").selectOption("5");
+  await page.locator("#uraAdd").click();
+  assert.match(await page.locator("#uraTiles").innerText(), /白/, "direct ura dora input must display the selected honor tile itself");
   await page.locator("#targetHand").click();
   for (const tile of ["1m","2m","3m","4m","5m","6m","7p","8p","9p","2s","3s","4s","5z"]) {
     await page.locator('[data-tile="' + tile + '"]').click();
@@ -82,6 +86,12 @@ const assert = require("node:assert/strict");
     "exactly one tile must be marked as the drawn tile");
   assert.equal(await page.locator("#discardResult .discard-current-tiles > .discard-current-tile").count(), 14,
     "all fourteen tiles must be rendered in the current hand");
+  await page.locator("#riichi").check();
+  await page.locator("#calculate").click();
+  const directScore = await page.locator("#calcResult").innerText();
+  assert.match(directScore, /6翻 30符/, "direct score calculation must include actual omote and ura dora tiles when riichi is declared");
+  assert.ok(directScore.includes("裏ドラ 2翻"), "actual ura dora must be counted in direct score calculation");
+  assert.match(directScore, /18,000点/, "actual omote and ura dora must flow through final payment calculation");
   const analysisTileSurfaces = await page.locator("#discardResult .discard-tile, #discardResult .discard-wait").evaluateAll(nodes => nodes.map(node => {
     const style = getComputedStyle(node);
     return {background:style.backgroundImage,border:style.borderTopWidth,shadow:style.boxShadow};
