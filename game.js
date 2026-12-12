@@ -44,7 +44,8 @@ function clearChanceRevealTimers(){
 }
 const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set();
 let chanceUseSelections={},chanceUsedPlayerIds=new Set(),chanceUseLockedRounds=new Set(),chanceUseTransitionPending=false;
-let chanceUseRevealTimer=null;
+let chanceUseRevealTimer=null,chanceUsePendingCardReveal=null;
+const shownChanceActivationCardRevealKeys=new Set();
 let chanceAudioContext=null,chanceAudioUnlocked=false,chanceAudioMasterGain=null;
 let chanceAudioResumePromise=null,chanceAudioResumeStartedAt=0,chanceAudioResumeAttempt=0,chanceAudioPending=[];
 let chanceAudioHiddenClock=null,chanceAudioForegroundCheck=null,chanceAudioForegroundClockBaseline=null,chanceAudioStateListener=null,chanceAudioAwaitingGesture=false;
@@ -411,6 +412,10 @@ function dismissChanceUseReveal(){
   if(chanceUseRevealStartTimer){clearTimeout(chanceUseRevealStartTimer);chanceUseRevealStartTimer=null;}
   overlay.classList.remove("active");
   overlay.hidden=true;
+  if(chanceUsePendingCardReveal){
+    const pending=chanceUsePendingCardReveal;
+    playActivatedChanceCardReveals(pending.cards,pending.key);
+  }
 }
 function dismissGameLifecycleReveal(){
   const overlay=$("gameLifecycleReveal");
@@ -532,6 +537,12 @@ function chanceUseImpactMarkup(cards,roster){
   }).join("");
   return `<section class="chance-use-impact"><h3>同時使用の相乗効果・合算結果</h3><p>倍率は加算ではなく乗算。固定点数・次の和了ボーナス・条件付き倍率・NGペナルティ倍率を分けて集計しています。</p><div class="chance-impact-rows">${rows}</div><div class="chance-impact-note"><small>「固定点数変動」は超大当たり等の本人・他者への固定点数効果を全員分合算した値で、和了倍率とは別に扱います。和了点数は通常の麻雀点数を基準に、次の和了倍率×（親なら親倍率）×（ツモならツモ倍率）で計算し、祝儀袋ボーナスは倍率適用後に加算します。門前清・下剋上は条件成立時のみ別途加算し、NGペナルティ倍率はNG和了時だけ適用します。</small></div></section>`;
 }
+function playActivatedChanceCardReveals(cards,key){
+  if(!key||shownChanceActivationCardRevealKeys.has(key))return;
+  shownChanceActivationCardRevealKeys.add(key);
+  chanceUsePendingCardReveal=null;
+  cards.forEach((card,index)=>showChanceReveal({...card,id:String(key)+":"+String(card.player_id||index)}));
+}
 function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=null){
   const overlay=$("chanceUseReveal");
   const cards=Array.isArray(payload?.cards)?payload.cards:[];
@@ -549,6 +560,7 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=
   overlay.setAttribute("aria-label","タップまたはクリックで閉じる");
   overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">${nextLabel}から効果スタート！</p><div class="chance-use-list">${names}</div>${impact}<p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;
   overlay.hidden=false;
+  chanceUsePendingCardReveal={cards,key};
   const startDelay=sharedEventStartDelay(createdAt);
   chanceUseRevealStartTimer=setTimeout(()=>{
     chanceUseRevealStartTimer=null;
@@ -559,7 +571,7 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=
     chanceUseRevealTimer=null;
     overlay.classList.remove("active");overlay.hidden=true;
     // The card-specific reveal is deliberately delayed until the host has advanced the round.
-    cards.forEach((card,index)=>showChanceReveal({...card,id:String(key)+":"+String(card.player_id||index)}));
+    playActivatedChanceCardReveals(cards,key);
   },startDelay+6500);
 }
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
@@ -1060,6 +1072,7 @@ function closeChanceChannel(){
   clearChanceRevealTimers();
   if(chanceUseRevealTimer){clearTimeout(chanceUseRevealTimer);chanceUseRevealTimer=null;}
   if(chanceUseRevealStartTimer){clearTimeout(chanceUseRevealStartTimer);chanceUseRevealStartTimer=null;}
+  chanceUsePendingCardReveal=null;
   if(gameLifecycleStartTimer){clearTimeout(gameLifecycleStartTimer);gameLifecycleStartTimer=null;}
   if(gameLifecycleTimer){clearTimeout(gameLifecycleTimer);gameLifecycleTimer=null;}
   const lifecycleOverlay=$("gameLifecycleReveal");if(lifecycleOverlay){lifecycleOverlay.classList.remove("active");lifecycleOverlay.hidden=true;lifecycleOverlay.innerHTML="";}
