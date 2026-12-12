@@ -1240,3 +1240,33 @@ summary:focus-visible {
 .chance-draw-result .chance-use-status{display:inline-block;margin-top:6px;}
 .chance-draw-result .chance-use-status:not(.selected){color:#aab2c1;}
 .chance-use-choice:disabled{opacity:.48;cursor:not-allowed;}
+
+/* Keep the calculator shortcut and audio toggle side by side on compact screens. */
+@media (max-width:480px) {
+  .header-inner { gap:8px; }
+  .header-inner > div:first-child { min-width:0; flex:1 1 auto; }
+  .header-inner h1 { font-size:clamp(15px,4.7vw,21px); white-space:nowrap; letter-spacing:0; }
+  .header-tools {
+    flex:0 0 auto; min-width:0; display:flex; flex-direction:row;
+    flex-wrap:wrap; align-items:center; justify-content:flex-end;
+    gap:7px; max-width:46%;
+  }
+  .header-tools .calculator-link {
+    order:0; flex:0 0 auto; min-height:40px; padding:8px 10px;
+    font-size:12px; white-space:nowrap;
+  }
+  .header-tools .audio-toggle-button {
+    order:1; flex:0 0 40px; width:40px; min-width:40px;
+    height:40px; min-height:40px; padding:8px;
+  }
+  .header-tools .connection-status {
+    order:2; flex:1 0 100%; width:100%; min-width:0;
+    text-align:right; font-size:10px; line-height:1.25;
+  }
+  .header-tools #retryConnectionButton { order:3; }
+}
+@media (max-width:360px) {
+  .header-inner h1 { font-size:15px; }
+  .header-tools { gap:5px; max-width:45%; }
+  .header-tools .calculator-link { padding:7px 8px; font-size:11px; }
+}
