@@ -49,29 +49,34 @@ test("sound controls are a single speaker toggle in the site header", () => {
   assert.match(game,/button\.setAttribute\("aria-pressed",String\(chanceAudioMuted\)\)/);
 });
 
-test("legacy four-tier probabilities migrate while preserving the 100 percent total", () => {
-  const helper = game.match(/function migrateChanceProbabilities\(prior\)\{[\\s\\S]*?\\n\}/);
-  assert.ok(helper);
-  const modes = Function("return (" + "{" + game.match(/const CHANCE_MODES=\{([\\s\\S]*?)\\n\};/)[1] + "}" + ")")();
-  const migrate = Function("CHANCE_MODES", "CHANCE_PROBABILITY_KEYS", helper[0] + "; return migrateChanceProbabilities;")(
+function loadChanceProbabilityMigrator() {
+  const modeStart = game.indexOf("const CHANCE_MODES={") + "const CHANCE_MODES=".length;
+  const modeEnd = game.indexOf("\n};", modeStart) + 2;
+  const modes = Function("return (" + game.slice(modeStart, modeEnd) + ")")();
+  const helperStart = game.indexOf("function migrateChanceProbabilities(prior){");
+  const helperEnd = game.indexOf("\nfunction probabilityMode", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = game.slice(helperStart, helperEnd);
+  return Function("CHANCE_MODES", "CHANCE_PROBABILITY_KEYS", helper + "; return migrateChanceProbabilities;")(
     modes, ["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"]
   );
+}
+
+test("legacy four-tier probabilities migrate while preserving the 100 percent total", () => {
+  const migrate = loadChanceProbabilityMigrator();
   const migrated = migrate({大当たり:10,中当たり:40,小当たり:40,ハズレ:10});
   assert.deepEqual({...migrated},{超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1});
   assert.equal(Object.values(migrated).reduce((sum,value)=>sum+value,0),100);
 });
 
 test("renamed 大外れ probability is migrated to 道連れ without adding an extra percent", () => {
-  const helper = game.match(/function migrateChanceProbabilities\(prior\)\{[\\s\\S]*?\\n\}/);
-  assert.ok(helper);
-  const modes = Function("return (" + "{" + game.match(/const CHANCE_MODES=\{([\\s\\S]*?)\\n\};/)[1] + "}" + ")")();
-  const migrate = Function("CHANCE_MODES", "CHANCE_PROBABILITY_KEYS", helper[0] + "; return migrateChanceProbabilities;")(
-    modes, ["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"]
-  );
-  const saved = {超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2,大外れ:0};
-  const migrated = migrate(saved);
+  const migrate = loadChanceProbabilityMigrator();
+  const migrated = migrate({超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2,大外れ:0});
   assert.deepEqual({...migrated},{超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2,道連れ:0});
   assert.equal(Object.values(migrated).reduce((sum,value)=>sum+value,0),100);
+  const withMissingTail = migrate({超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2});
+  assert.equal(withMissingTail.道連れ,0);
+  assert.equal(Object.values(withMissingTail).reduce((sum,value)=>sum+value,0),100);
   assert.match(game,/const p=migrateChanceProbabilities\(rules\.chanceProbabilities\|\|CHANCE_MODES\.normal\)/);
 });
 
