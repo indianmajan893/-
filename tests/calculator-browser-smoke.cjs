@@ -231,22 +231,20 @@ const assert = require("node:assert/strict");
   await page.locator("#players").selectOption("4");
   await page.waitForFunction(() => {
     const tiles=[...document.querySelectorAll("#tilePalette .tile-art")];
-    return tiles.length===37 && tiles.every(svg => {
-      const use=svg.querySelector("use");
-      if(!use)return false;
-      try { const box=use.getBBox(); return box.width>0 && box.height>0; }
-      catch(_) { return false; }
+    return tiles.length===37 && tiles.every(tile => {
+      const images=[...tile.querySelectorAll("img.tile-layer")];
+      return images.length===2 && images.every(img=>img.complete&&img.naturalWidth===300&&img.naturalHeight===400);
     });
   });
   const mobileLayout=await page.evaluate(()=>({
     viewport:window.innerWidth,
     document:document.documentElement.scrollWidth,
-    tiles:[...document.querySelectorAll("#tilePalette .tile-art")].map(svg=>{
-      const r=svg.getBoundingClientRect();return {width:r.width,height:r.height};
+    tiles:[...document.querySelectorAll("#tilePalette .tile-art")].map(tile=>{
+      const r=tile.getBoundingClientRect();return {width:r.width,height:r.height};
     })
   }));
   assert.ok(mobileLayout.document<=mobileLayout.viewport+1,"mobile calculator must not overflow horizontally");
-  assert.equal(mobileLayout.tiles.length,37,"mobile mode must show every full tile symbol");
+  assert.equal(mobileLayout.tiles.length,37,"mobile mode must show every original tile image");
   assert.ok(mobileLayout.tiles.every(tile=>tile.width>0&&tile.height>0),"every full tile must remain visible on mobile");
   assert.equal(pageErrors.length,0,"browser must not emit uncaught page errors: "+pageErrors.join(" | "));
   await browser.close();
