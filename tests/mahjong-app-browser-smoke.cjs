@@ -18,6 +18,10 @@ const assert = require("node:assert/strict");
     "      getSession: async () => ({ data: { session: { access_token: 'browser-smoke-token', user: { id: 'browser-smoke-user' } } }, error: null }),",
     "      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })",
     "    },",
+    "    rpc: async (name, args) => {",
+    "      window.__browserSmokeRpcCalls = [...(window.__browserSmokeRpcCalls || []), { name, args }];",
+    "      return { data: null, error: { message: 'browser smoke intentional RPC rejection' } };",
+    "    },",
     "    from: () => ({ select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: null, error: null }) })",
     "  })",
     "};"
