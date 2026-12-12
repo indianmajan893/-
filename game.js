@@ -859,25 +859,57 @@ async function waitLogin(){await withConnectionTimeout(ensureAuthenticatedSessio
 function getName(){const n=$("name").value.trim();if(!n){notify("プレイヤー名を入力してください");return null;}localStorage.setItem("indianMahjongName",n);return n;}
 
 async function createRoom(){
-  if(busy)return;const name=getName();if(!name)return;
+  if(busy){notify("別の処理が完了するまでお待ちください");return;}
+  const name=getName();if(!name)return;
   if($("ruleChoiceReuse").checked&&lastRoomRules)applyRuleSnapshotToHome(lastRoomRules);
-  if(!saveHomeChanceConfig())return;
-  if(!saveHomeNgSettings()){notify("NGカードの合計枚数が対戦人数より少ないです");$("homeNgSettings").open=true;return;}
+  if(!saveHomeChanceConfig()){
+    $("homeChanceSettings").open=true;
+    notify("チャンスカード設定を確認してください。抽選確率の合計は100%必要です");
+    return;
+  }
+  if(!saveHomeNgSettings()){
+    $("homeNgSettings").open=true;
+    const total=countCards(Object.fromEntries(CARD_NAMES.map(n=>[n,Number($("homeNgEditor").querySelector(`select[data-home-ng="${CSS.escape(n)}"]`)?.value??0)])));
+    notify(`NGカードが不足しています（現在${total}枚／必要${Number($("capacity").value)}枚以上）`);
+    return;
+  }
   const creationNg=localStorage.getItem("indianMahjongNgSettings");
   const creationChance=localStorage.getItem("indianMahjongChanceSettings");
+  let createdRoomCode=null;
   busy=true;$("createButton").disabled=true;
-  try{await waitLogin();const {data,error}=await rpcWithAuth("create_game_room",{p_capacity:Number($("capacity").value),p_name:name,p_exchange_enabled:$("exchangeEnabled").checked,p_game_mode:$("gameMode").value});
+  notify("ルームを作成しています…");
+  try{
+    await waitLogin();
+    const {data,error}=await rpcWithAuth("create_game_room",{
+      p_capacity:Number($("capacity").value),
+      p_name:name,
+      p_exchange_enabled:$("exchangeEnabled").checked,
+      p_game_mode:$("gameMode").value
+    });
     if(error)throw error;
+    createdRoomCode=String(data??"").trim();
+    if(!/^\\d{6}$/.test(createdRoomCode))throw new Error("サーバーから有効な6桁のルーム番号が返されませんでした");
     localStorage.setItem("indianMahjongCapacity",$("capacity").value);
     localStorage.setItem("indianMahjongMode",$("gameMode").value);
     localStorage.setItem("indianMahjongExchange",String($("exchangeEnabled").checked));
-    await enterRoom(data);
+    sessionStorage.setItem("indianMahjongRoom",createdRoomCode);
+    await enterRoom(createdRoomCode);
     if(creationNg)localStorage.setItem("indianMahjongNgSettings",creationNg);
     if(creationChance)localStorage.setItem("indianMahjongChanceSettings",creationChance);
     await applySavedHostSettings();
     notify("ルームを作成しました");
-  }catch(e){console.error(e);notify("ルーム作成エラー："+e.message);}
-  finally{busy=false;$("createButton").disabled=false;}
+  }catch(e){
+    console.error(e);
+    if(createdRoomCode){
+      sessionStorage.setItem("indianMahjongRoom",createdRoomCode);
+      showResumeOption(createdRoomCode);
+      notify(`ルーム番号${createdRoomCode}は作成済みです。入室処理に失敗しました：${e.message}`);
+    }else{
+      notify("ルーム作成エラー："+(e?.message||String(e)));
+    }
+  }finally{
+    busy=false;$("createButton").disabled=false;
+  }
 }
 async function applySavedHostSettings(){
   const ngRaw=localStorage.getItem("indianMahjongNgSettings");
