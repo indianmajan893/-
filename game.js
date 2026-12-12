@@ -888,7 +888,7 @@ async function createRoom(){
     });
     if(error)throw error;
     createdRoomCode=String(data??"").trim();
-    if(!/^\\d{6}$/.test(createdRoomCode))throw new Error("サーバーから有効な6桁のルーム番号が返されませんでした");
+    if(!/^\d{6}$/.test(createdRoomCode))throw new Error("サーバーから有効な6桁のルーム番号が返されませんでした");
     localStorage.setItem("indianMahjongCapacity",$("capacity").value);
     localStorage.setItem("indianMahjongMode",$("gameMode").value);
     localStorage.setItem("indianMahjongExchange",String($("exchangeEnabled").checked));
