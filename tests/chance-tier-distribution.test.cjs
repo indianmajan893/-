@@ -49,8 +49,30 @@ test("sound controls are a single speaker toggle in the site header", () => {
   assert.match(game,/button\.setAttribute\("aria-pressed",String\(chanceAudioMuted\)\)/);
 });
 
-test("legacy four-tier local settings are migrated without changing total odds", () => {
-  assert.match(game,/prior\.超大当たり===undefined\|\|prior\.道連れ===undefined/);
+test("legacy four-tier probabilities migrate while preserving the 100 percent total", () => {
+  const helper = game.match(/function migrateChanceProbabilities\(prior\)\{[\\s\\S]*?\\n\}/);
+  assert.ok(helper);
+  const modes = Function("return (" + "{" + game.match(/const CHANCE_MODES=\{([\\s\\S]*?)\\n\};/)[1] + "}" + ")")();
+  const migrate = Function("CHANCE_MODES", "CHANCE_PROBABILITY_KEYS", helper[0] + "; return migrateChanceProbabilities;")(
+    modes, ["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"]
+  );
+  const migrated = migrate({大当たり:10,中当たり:40,小当たり:40,ハズレ:10});
+  assert.deepEqual({...migrated},{超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1});
+  assert.equal(Object.values(migrated).reduce((sum,value)=>sum+value,0),100);
+});
+
+test("renamed 大外れ probability is migrated to 道連れ without adding an extra percent", () => {
+  const helper = game.match(/function migrateChanceProbabilities\(prior\)\{[\\s\\S]*?\\n\}/);
+  assert.ok(helper);
+  const modes = Function("return (" + "{" + game.match(/const CHANCE_MODES=\{([\\s\\S]*?)\\n\};/)[1] + "}" + ")")();
+  const migrate = Function("CHANCE_MODES", "CHANCE_PROBABILITY_KEYS", helper[0] + "; return migrateChanceProbabilities;")(
+    modes, ["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"]
+  );
+  const saved = {超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2,大外れ:0};
+  const migrated = migrate(saved);
+  assert.deepEqual({...migrated},{超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2,道連れ:0});
+  assert.equal(Object.values(migrated).reduce((sum,value)=>sum+value,0),100);
+  assert.match(game,/const p=migrateChanceProbabilities\(rules\.chanceProbabilities\|\|CHANCE_MODES\.normal\)/);
 });
 
 test("free probability inputs are auto-saved and passed to the room RPC", () => {
