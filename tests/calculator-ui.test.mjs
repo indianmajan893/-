@@ -57,7 +57,7 @@ assert.ok(js.includes('const base="./assets/riichi-tiles/Regular/Front.svg"') &&
   "each selected tile must load the unchanged original high-resolution riichi SVG assets directly");
 assert.ok(js.includes('const HONOR_TILE_CODES = { 1:"Ton", 2:"Nan", 3:"Shaa", 4:"Pei", 5:"Haku", 6:"Hatsu", 7:"Chun" }'), "honors must map to the standard riichi tile faces");
 assert.match(js, /rank===0\?5:rank/, "aka-dora must use the original red-five design");
-assert.ok(js.includes("object-fit:fill"), "tile SVG image layers must preserve the original 3:4 artwork proportions");
+assert.ok(css.includes("object-fit:fill"), "tile SVG image layers must preserve the original 3:4 artwork proportions");
 assert.match(css, /\.tile-button,\s*\.tile-button\[data-tile\^="0"\],[\s\S]*?background: transparent !important/);
 assert.match(css, /\.tile-button::before,\s*\.chosen-tile::before\s*\{[\s\S]*?content: none !important/);
 assert.match(css, /\.discard-tile,\s*\.discard-wait\s*\{[\s\S]*?background: transparent !important/,
