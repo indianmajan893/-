@@ -10,9 +10,9 @@ const finalHandMigration = fs.readFileSync("supabase/migrations/20261211125108_p
 const noTimingMigration = fs.readFileSync("supabase/migrations/20261211125240_disable_manual_chance_card_timing.sql", "utf8");
 
 const optInMigration = fs.readFileSync("supabase/migrations/20261212082712_participant_chance_card_opt_in.sql", "utf8");
-const privateChoiceMigration = fs.readFileSync("supabase/migrations/20261212084000_private_chance_card_use_choices.sql", "utf8");
-const secureWrapperMigration = fs.readFileSync("supabase/migrations/20261212084300_secure_chance_choice_rpc_wrappers.sql", "utf8");
-const invokerWrapperMigration = fs.readFileSync("supabase/migrations/20261212084600_use_invoker_for_private_choice_wrappers.sql", "utf8");
+const privateChoiceMigration = fs.readFileSync("supabase/migrations/20261212084408_private_chance_card_use_choices.sql", "utf8");
+const secureWrapperMigration = fs.readFileSync("supabase/migrations/20261212084506_secure_chance_choice_rpc_wrappers.sql", "utf8");
+const invokerWrapperMigration = fs.readFileSync("supabase/migrations/20261212084629_use_invoker_for_private_choice_wrappers.sql", "utf8");
 
 test("player choices stay private and are only revealed as activated cards after round advance", () => {
   assert.match(privateChoiceMigration, /private\.chance_card_use_choices/);
