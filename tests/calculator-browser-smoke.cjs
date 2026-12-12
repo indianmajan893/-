@@ -5,7 +5,14 @@ const assert = require("node:assert/strict");
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   const pageErrors = [];
+  const tileAssetResponses = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("response", response => {
+    const url = new URL(response.url());
+    if (url.pathname.includes("/assets/riichi-tiles/Regular/")) {
+      tileAssetResponses.push({path:url.pathname,status:response.status()});
+    }
+  });
   await page.goto("http://127.0.0.1:4173/calculator.html", { waitUntil: "networkidle" });
   await page.waitForSelector("#tilePalette [data-tile]");
 
@@ -22,6 +29,17 @@ const assert = require("node:assert/strict");
       } catch (_) { return false; }
     });
   });
+  const requiredTileAssets = [
+    "Front.svg",
+    ...Array.from({length:9},(_,i)=>`Man${i+1}.svg`), "Man5-Dora.svg",
+    ...Array.from({length:9},(_,i)=>`Pin${i+1}.svg`), "Pin5-Dora.svg",
+    ...Array.from({length:9},(_,i)=>`Sou${i+1}.svg`), "Sou5-Dora.svg",
+    "Ton.svg","Nan.svg","Shaa.svg","Pei.svg","Haku.svg","Hatsu.svg","Chun.svg"
+  ];
+  await page.waitForFunction(files => {
+    const loaded = new Set(performance.getEntriesByType("resource").map(entry => new URL(entry.name).pathname));
+    return files.every(file => loaded.has("/assets/riichi-tiles/Regular/" + file));
+  }, requiredTileAssets);
   const tileButtons = await page.locator("#tilePalette .tile-button").evaluateAll(buttons => buttons.map(button => {
     const style=getComputedStyle(button);
     return {
@@ -38,6 +56,8 @@ const assert = require("node:assert/strict");
     "tile buttons must not draw a second tile behind the original artwork");
   assert.ok(tileButtons.every(tile => tile.viewBox==="0 0 300 400" && tile.href.includes("#tile-")),
     "each icon must display one complete original tile design");
+  assert.ok(requiredTileAssets.every(file => tileAssetResponses.some(item => item.path.endsWith("/"+file) && item.status===200)),
+    "all original tile artwork resources must load successfully: " + JSON.stringify(tileAssetResponses));
   await page.locator("#seat").selectOption("east");
   await page.locator("#targetHand").click();
   for (const tile of ["1m","2m","3m","4m","5m","6m","7p","8p","9p","2s","3s","4s","5z"]) {
@@ -122,7 +142,29 @@ const assert = require("node:assert/strict");
     assert.equal(sanmaDiscardHtml.includes('aria-label="' + unavailable + '"'), false,
       "sanma discard analysis must never show removed manzu as ukeire: " + unavailable);
   }
-  assert.equal(pageErrors.length, 0, "browser must not emit uncaught page errors: " + pageErrors.join(" | "));
+  await page.setViewportSize({width:390,height:844});
+  await page.reload({waitUntil:"networkidle"});
+  await page.locator("#players").selectOption("4");
+  await page.waitForFunction(() => {
+    const tiles=[...document.querySelectorAll("#tilePalette .tile-art")];
+    return tiles.length===37 && tiles.every(svg => {
+      const use=svg.querySelector("use");
+      if(!use)return false;
+      try { const box=use.getBBox(); return box.width>0 && box.height>0; }
+      catch(_) { return false; }
+    });
+  });
+  const mobileLayout=await page.evaluate(()=>({
+    viewport:window.innerWidth,
+    document:document.documentElement.scrollWidth,
+    tiles:[...document.querySelectorAll("#tilePalette .tile-art")].map(svg=>{
+      const r=svg.getBoundingClientRect();return {width:r.width,height:r.height};
+    })
+  }));
+  assert.ok(mobileLayout.document<=mobileLayout.viewport+1,"mobile calculator must not overflow horizontally");
+  assert.equal(mobileLayout.tiles.length,37,"mobile mode must show every full tile symbol");
+  assert.ok(mobileLayout.tiles.every(tile=>tile.width>0&&tile.height>0),"every full tile must remain visible on mobile");
+  assert.equal(pageErrors.length,0,"browser must not emit uncaught page errors: "+pageErrors.join(" | "));
   await browser.close();
   console.log("Calculator browser smoke passed: four-player tsumo/tenpai, immediate tile sorting, and sanma tile/chi restrictions.");
 })().catch(error => {
