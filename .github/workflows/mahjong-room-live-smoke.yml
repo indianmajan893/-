@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: mahjong-room-live-smoke
+  group: mahjong-room-live-smoke-v23
   cancel-in-progress: false
 jobs:
   live-room-create:
