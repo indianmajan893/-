@@ -526,3 +526,9 @@
  .discard-wait-score>div:first-child{width:50px;min-width:50px}
  .discard-wait-score>div:first-child>.tile-art{width:30px!important;height:42px!important}
 }
+
+/* Mobile-safe rendering: unchanged original high-resolution SVG files as image layers. */
+.tile-art{position:relative;isolation:isolate;overflow:visible}
+.tile-art .tile-layer{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.tile-art .tile-base{z-index:0}
+.tile-art .tile-face{z-index:1}
