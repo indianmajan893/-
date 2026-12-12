@@ -1022,9 +1022,7 @@ async function refreshRoom(){
       (chanceRows||[]).forEach(x=>{
         const age=Date.now()-Date.parse(x.created_at||"");
         if(!Number.isFinite(age)||age<0||age>replayWindowMs)return;
-        if(x.event_type==="chance_card_drawn"){
-          showChanceReveal(chanceDrawFromRow(x));
-        }else if(x.event_type==="chance_cards_activated"){
+        if(x.event_type==="chance_cards_activated"){
           showChanceUseReveal(x.payload,chanceActivationKey(x.payload,x.half_no),x.created_at);
         }else if(x.event_type==="game_started"||x.event_type==="game_finished"){
           showGameLifecycleReveal(x);
@@ -1075,7 +1073,7 @@ function subscribeChanceChannel(){
       if(row.event_type==="chance_card_drawn"){
         const draw=chanceDrawFromRow(row);
         if(!chanceDraws.some(x=>x.id===draw.id))chanceDraws=[...chanceDraws,draw];
-        renderChanceDraw();showChanceReveal(draw);
+        renderChanceDraw();
       }else if(row.event_type==="chance_card_use_selected"||row.event_type==="chance_card_use_cancelled"){
         if(Number(row.payload?.round_no)===Number(currentRoom?.round_no))
           chanceUseSelections[row.player_id]=row.event_type==="chance_card_use_selected"?row.payload:null;
@@ -1183,7 +1181,8 @@ function renderChanceDraw(){
   panel.hidden=!available;
   if(!available)return;
   const revealed=isRevealed(),own=chanceDraws.find(d=>d.player_id===me()?.id);
-  const useLocked=chanceUseLockedRounds.has(String(currentRoom.id)+":"+String(currentRoom.half_no)+":"+String(currentRoom.round_no))||chanceUseTransitionPending;
+  const transitionKey=String(currentRoom.id)+":"+String(currentRoom.half_no)+":"+String(currentRoom.round_no);
+  const useLocked=chanceUseLockedRounds.has(transitionKey)||chanceUseTransitionPending;
   const maxHands=players.length===3?3:4;
   const finalHandWithoutGuaranteedRepeat=Number(currentRoom.hand_no)>=maxHands&&(currentRoom.game_mode==="tonpu"||currentRoom.wind==="南");
   const result=latestResult,winner=players.find(p=>p.id===result?.winner_player_id);
@@ -1194,12 +1193,33 @@ function renderChanceDraw(){
   $("drawChanceButton").hidden=revealed;
   $("drawChanceButton").disabled=busy||!isDealt()||!!own||!chanceRealtimeReady||finalHandWithoutGuaranteedRepeat;
   $("drawChanceButton").textContent=finalHandWithoutGuaranteedRepeat?"最終局では引けません":own?"このゲームのカードは引きました":!isDealt()?"対局開始後に引けます":chanceRealtimeReady?"チャンスカードを引く":"同期接続中…";
-  $("chanceDrawHint").textContent=finalHandWithoutGuaranteedRepeat?"最終局では次局がない可能性があるため、カードは引けません。":!isDealt()?"チャンスカード機能はONです。対局開始後に各プレイヤー1回だけ引けます。":!revealed?(own?"このゲームでは既にカードを引いています。次局開始時に自動で使用されます。":chanceRealtimeReady?"引いたカードは次局開始時に自動で使用されます。使用時期の指定・取り消しはできません。":"全員への演出同期接続を確認しています。"):useLocked?"次局への進行が始まっています。カードは次局開始時に自動で使用されます。":hasNextHand?"引いたカードは次局開始時に自動で使用されます。使用時期の指定・取り消しはできません。":"最終局ではチャンスカードを引けません。";
+  $("chanceDrawHint").textContent=finalHandWithoutGuaranteedRepeat?"最終局では次局がない可能性があるため、カードは引けません。":!isDealt()?"チャンスカード機能はONです。対局開始後に各プレイヤー1回だけ引けます。":!revealed?(own?"引いたカードを確認し、次局で使用するか選択してください。":chanceRealtimeReady?"カードを引いた後、各自が次局で使用するか選択できます。":"全員への選択同期接続を確認しています。"):useLocked?"次局への進行が確定しました。選択は変更できません。":hasNextHand?"各自の選択はホストが次局へ進めるまで変更できます。カードの発表演出は次局への進行時に全員へ表示されます。":"最終局では次局がないためカードを使用できません。";
   $("chanceDrawResults").innerHTML=chanceDraws.length?chanceDraws.map(d=>{
     const used=chanceUsedPlayerIds.has(d.player_id);
-    const status=used?'<em class="chance-use-status selected">このゲームで使用済み</em>':'<em class="chance-use-status selected">次局開始時に自動使用</em>';
-    return `<div class="chance-draw-result"><strong>${esc(d.player_name||"プレイヤー")}</strong><span>${esc(chanceCardDisplayName(d.card_name||""))}</span><small>${esc(d.effect_text||"")}</small>${status}</div>`;
+    const selected=chanceUseSelections[d.player_id]?.card_name===d.card_name;
+    const isOwn=d.player_id===me()?.id;
+    const status=used?'<em class="chance-use-status selected">このゲームで使用済み</em>':selected?'<em class="chance-use-status selected">次局で使用予定</em>':'<em class="chance-use-status">次局では使用しない</em>';
+    const control=isOwn&&!used?'<button type="button" class="secondary-button chance-use-choice" data-chance-use="'+(selected?"false":"true")+'" '+(useLocked||!chanceRealtimeReady||busy?'disabled':'')+'>'+(selected?"次局では使用しない":"次局で使用する")+'</button>':"";
+    return `<div class="chance-draw-result"><strong>${esc(d.player_name||"プレイヤー")}</strong><span>${esc(chanceCardDisplayName(d.card_name||""))}</span><small>${esc(d.effect_text||"")}</small>${status}${control}</div>`;
   }).join(""):"<p class=\"help-text\">まだ誰も引いていません。</p>";
+  $("chanceDrawResults").querySelectorAll("[data-chance-use]").forEach(button=>button.addEventListener("click",()=>setChanceCardUse(button.dataset.chanceUse==="true")));
+}
+async function setChanceCardUse(use){
+  if(busy||!currentCode||!me())return;
+  const own=chanceDraws.find(d=>d.player_id===me().id);
+  if(!own){notify("先にチャンスカードを引いてください");return;}
+  if(chanceUsedPlayerIds.has(own.player_id)){notify("このカードは既に使用済みです");return;}
+  const key=String(currentRoom.id)+":"+String(currentRoom.half_no)+":"+String(currentRoom.round_no);
+  if(chanceUseLockedRounds.has(key)||chanceUseTransitionPending){notify("次局への進行が確定しているため変更できません");return;}
+  if(!chanceRealtimeReady){notify("全員への選択同期接続を確認中です");return;}
+  busy=true;renderChanceDraw();
+  try{
+    const {error}=await rpcWithAuth("set_chance_card_use",{p_code:currentCode,p_use:!!use});
+    if(error)throw error;
+    await refreshRoom();
+    notify(use?"次局でチャンスカードを使用する設定にしました":"次局ではチャンスカードを使用しない設定にしました");
+  }catch(e){notify("使用設定を変更できません："+e.message);await refreshRoom();}
+  finally{busy=false;renderChanceDraw();}
 }
 async function drawChanceCard(){
   if(busy||!currentCode)return;
@@ -1351,7 +1371,7 @@ async function submitResult(){
 }
 async function nextRound(){
   if(busy||!isHost())return;if(!isRevealed()){notify("先に結果を確定してください");return;}
-  const reservedCount=chanceDraws.filter(d=>!chanceUsedPlayerIds.has(d.player_id)).length;
+  const reservedCount=chanceDraws.filter(d=>!chanceUsedPlayerIds.has(d.player_id)&&chanceUseSelections[d.player_id]?.card_name===d.card_name).length;
   const promptText=reservedCount
     ? "結果を確認しました。次局へ進みますか？\nチャンスカード"+reservedCount+"枚の使用を全員に発表します。"
     : "結果を確認しました。次局へ進みますか？";
@@ -1364,7 +1384,7 @@ async function nextRound(){
     if(!transitionAlreadyLocked){const {error}=await rpcWithAuth("advance_game_round",{p_code:currentCode});if(error)throw error;}
     const state=await rpcWithAuth("get_game_state",{p_code:currentCode});if(state.error)throw state.error;
     if(state.data.room.half_finished){await refreshRoom();notify("対局終了です。");}
-    else{const d=await rpcWithAuth("deal_game_cards",{p_code:currentCode});if(d.error)throw d.error;await refreshRoom();notify(reservedCount?"次局を開始しました。カード使用を全員に通知しました。":"次局を開始しました");}
+    else{const d=await rpcWithAuth("deal_game_cards",{p_code:currentCode});if(d.error)throw d.error;await refreshRoom();notify(reservedCount?"次局を開始しました。使用予定カードを全員に発表しました。":"次局を開始しました");}
   }catch(e){notify("次局への進行エラー："+e.message);await refreshRoom();}
   finally{busy=false;chanceUseTransitionPending=false;await refreshRoom();}
 }
