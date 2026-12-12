@@ -405,15 +405,16 @@ test("all full-screen announcements are dismissible and cancel their timers",()=
 });
 
 
-test("all fourteen chance cards render their dedicated original artwork on mobile", () => {
+test("all fourteen chance cards render their dedicated artwork", () => {
   assert.ok(game.includes('function chanceCardArtMarkup(cardName)'));
-  assert.ok(game.includes('${chanceCardArtMarkup(name)}'));
-  assert.ok(game.includes('src="./assets/chance-card-${imageNumber}.webp"'));
+  assert.ok(game.includes('assets/chance-art.svg?v=20261212-manga-individual-art-v19#${symbol}'));
+  const art = fs.readFileSync("assets/chance-art.svg", "utf8");
   for (let i = 1; i <= 14; i++) {
-    const file = "assets/chance-card-" + String(i).padStart(2, "0") + ".webp";
-    assert.ok(fs.existsSync(file), "missing mobile-safe card image " + file);
+    const symbol = "art-" + String(i).padStart(2, "0");
+    assert.ok(art.includes('id="' + symbol + '"'), "missing artwork symbol " + symbol);
+    assert.ok(fs.existsSync("assets/chance-card-" + String(i).padStart(2, "0") + ".webp"));
   }
-});;
+});;;
 
 
 test("the former 大外れ card is now 道連れ with a paired-fall illustration", () => {
