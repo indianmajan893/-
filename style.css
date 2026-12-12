@@ -1245,3 +1245,8 @@ fieldset.home-rule-fields{border:0}
 .chance-card-name{position:relative;z-index:2;text-shadow:0 2px 5px #000}
 .chance-card-effect,.chance-card-visual small{position:relative;z-index:2}
 .chance-card-frame .chance-card-art{object-fit:cover}
+
+
+/* 最終優先指定：旧カード画像CSSの上書きを防ぎ、スマホ寸法を固定 */
+.chance-card-option .chance-card-art{display:grid;width:100%;height:112px;min-height:112px;flex:0 0 112px;object-fit:initial;object-position:initial;margin:0;border-radius:8px;filter:none}
+@media(max-width:480px){.chance-card-option .chance-card-art{height:104px;min-height:104px;flex-basis:104px}}
