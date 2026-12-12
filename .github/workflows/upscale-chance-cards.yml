@@ -1,0 +1,125 @@
+name: Upscale chance-card illustrations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/upscale-chance-cards.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chance-card-upscale
+  cancel-in-progress: false
+
+jobs:
+  upscale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out the app
+        uses: actions/checkout@v4
+
+      - name: Install CPU Vulkan runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libvulkan1 mesa-vulkan-drivers unzip
+
+      - name: Download Real-ESRGAN anime upscaler
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip \
+            -o /tmp/realesrgan.zip
+          mkdir -p /tmp/realesrgan
+          unzip -q /tmp/realesrgan.zip -d /tmp/realesrgan
+          TOOL="$(find /tmp/realesrgan -type f -name 'realesrgan-ncnn-vulkan' | head -n 1)"
+          test -n "$TOOL"
+          chmod +x "$TOOL"
+          echo "REALESRGAN_TOOL=$TOOL" >> "$GITHUB_ENV"
+          ICD="$(find /usr/share/vulkan/icd.d -type f -name 'lvp_icd*.json' | head -n 1 || true)"
+          if [ -n "$ICD" ]; then echo "VK_ICD_FILENAMES=$ICD" >> "$GITHUB_ENV"; fi
+          "$TOOL" -h
+
+      - name: Restore each original illustration at 4x
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/chance-in /tmp/chance-out
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          for i in range(1, 15):
+              src = Path("assets") / f"chance-card-{i:02d}.webp"
+              dst = Path("/tmp/chance-in") / f"{i:02d}.png"
+              with Image.open(src) as im:
+                  if im.size != (80, 62):
+                      raise SystemExit(f"{src} unexpected source size: {im.size}")
+                  im.convert("RGB").save(dst, format="PNG", optimize=True)
+          PY
+
+          for i in $(seq -w 1 14); do
+            "$REALESRGAN_TOOL" \
+              -i "/tmp/chance-in/${i}.png" \
+              -o "/tmp/chance-out/${i}.png" \
+              -n realesrgan-x4plus-anime -s 4 -t 256 -f png
+          done
+
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          for i in range(1, 15):
+              path = Path("/tmp/chance-out") / f"{i:02d}.png"
+              if not path.is_file():
+                  raise SystemExit(f"Upscaler output missing: {path}")
+              with Image.open(path) as im:
+                  if im.size != (320, 248):
+                      raise SystemExit(f"{path} has unexpected size {im.size}")
+                  dest = Path("assets") / f"chance-card-{i:02d}.webp"
+                  im.convert("RGB").save(dest, "WEBP", quality=94, method=6)
+          PY
+
+      - name: Update image cache version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text()
+          old = "20261213-chance-card-mobile-img-v1"
+          new = "20261213-chance-card-realesrgan-v2"
+          if old not in s:
+              if new not in s:
+                  raise SystemExit("Expected current chance-card cache key was not found")
+          else:
+              p.write_text(s.replace(old, new))
+          PY
+
+      - name: Verify card images and commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          files = sorted(Path("assets").glob("chance-card-*.webp"))
+          if len(files) != 14:
+              raise SystemExit(f"Expected 14 card assets, found {len(files)}")
+          for f in files:
+              with Image.open(f) as im:
+                  if im.size != (320, 248):
+                      raise SystemExit(f"{f}: {im.size}")
+                  if f.stat().st_size < 5000:
+                      raise SystemExit(f"{f}: suspiciously small ({f.stat().st_size} bytes)")
+              print(f"{f}: {Image.open(f).size}, {f.stat().st_size} bytes")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/chance-card-*.webp index.html
+          if git diff --cached --quiet; then
+            echo "No image changes to commit."
+          else
+            git commit -m "Upscale all chance card illustrations for mobile"
+            git push
+          fi
