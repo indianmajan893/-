@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 
 const game = fs.readFileSync("game.js", "utf8");
 const css = fs.readFileSync("style.css", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
 
 function extractFunction(name) {
   const start = game.indexOf("function " + name + "(");
