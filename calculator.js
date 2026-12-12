@@ -25,13 +25,13 @@ const yakuNames = {
  "chinroutou":"清老頭","ryuuiisou":"緑一色","chuuren-poutou":"九蓮宝燈","suukantsu":"四槓子",
  "tenhou":"天和","chiihou":"地和","round-wind":"場風牌","seat-wind":"自風牌","haku":"白","hatsu":"發","chun":"中"
 };
+const HONOR_TILE_CODES = { 1:"Ton", 2:"Nan", 3:"Shaa", 4:"Pei", 5:"Haku", 6:"Hatsu", 7:"Chun" };
 const tileFace = code => {
- const rank=Number(code[0]),s=code[1];
- const group=s==="z"?"honors":({m:"manzu",s:"souzu",p:"pinzu"})[s];
- const honorId=({1:"east",2:"south",3:"west",4:"north",5:"white",6:"green",7:"red"})[rank];
- const tileId=s==="z"?honorId:code;
- if(!group||!tileId)return '<span class="tile-art tile-art-fallback">?</span>';
- return `<svg class="tile-art" viewBox="0 0 33 47" role="img" aria-label="${code}"><use href="./assets/tiles/${group}.svg?v=20261212-real-riichi-tile-art-v5#tile-${tileId}"></use></svg>`;
+ const rank=Number(code[0]),suit=code[1];
+ const asset=suit==="z"?HONOR_TILE_CODES[rank]:({m:"Man",p:"Pin",s:"Sou"})[suit]+(rank===0?5:rank)+(rank===0?"-Dora":"");
+ if(!asset)return '<span class="tile-art tile-art-fallback">?</span>';
+ const tileId=suit==="z"?rank+"z":code;
+ return `<svg class="tile-art" viewBox="0 0 300 400" role="img" aria-label="${code}"><use href="./assets/mahjong-tiles.svg?v=20261212-real-riichi-set#tile-${tileId}"></use></svg>`;
 };
 const tileName = code => {
  const rank=Number(code[0]),s=code[1];

@@ -1,38 +1,32 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const expected = {
-  honors: ["east","south","west","north","white","green","red"],
-  manzu: ["0m","1m","2m","3m","4m","5m","6m","7m","8m","9m"],
-  souzu: ["0s","1s","2s","3s","4s","5s","6s","7s","8s","9s"],
-  pinzu: ["0p","1p","2p","3p","4p","5p","6p","7p","8p","9p"]
+const sprite = await readFile(new URL("../assets/mahjong-tiles.svg", import.meta.url), "utf8");
+const sourceDir = "../assets/riichi-tiles/Regular/";
+const numbered = ["m","p","s"].flatMap(s => Array.from({length:9},(_,i)=>`${i+1}${s}`));
+const honors = ["1z","2z","3z","4z","5z","6z","7z"];
+const redFives = ["0m","0p","0s"];
+const expected = [...numbered,...honors,...redFives];
+const symbols = [...sprite.matchAll(/<symbol id="tile-([^"]+)" viewBox="0 0 300 400">([\s\S]*?)<\/symbol>/g)];
+assert.deepEqual(symbols.map(x=>x[1]).sort(),expected.slice().sort(),"all 37 full riichi tile symbols must exist");
+assert.equal(symbols.length,37,"there must be exactly 37 complete tile designs");
+const honorFiles = {"1z":"Ton","2z":"Nan","3z":"Shaa","4z":"Pei","5z":"Haku","6z":"Hatsu","7z":"Chun"};
+const sourceFile = code => {
+ if(code.endsWith("z")) return honorFiles[code]+".svg";
+ const suit=({m:"Man",p:"Pin",s:"Sou"})[code.at(-1)];
+ const rank=code[0]==="0"?5:code[0];
+ return suit+rank+(code[0]==="0"?"-Dora":"")+".svg";
 };
-
-let total = 0;
-for (const [group, expectedIds] of Object.entries(expected)) {
-  const svg = await readFile(new URL("../assets/tiles/" + group + ".svg", import.meta.url), "utf8");
-  const symbols = [...svg.matchAll(/<symbol id="tile-([^"]+)" viewBox="0 0 33 47">([\s\S]*?)<\/symbol>/g)];
-  assert.deepEqual(symbols.map(x => x[1]), expectedIds,
-    group + " must contain every expected individual tile exactly once and in order");
-  assert.ok(svg.includes("<linearGradient"), group + " must render its own scalable tile material");
-  assert.ok(!/<image\b|data:image\//i.test(svg), group + " must not embed or paste raster artwork");
-  for (const [, id, artwork] of symbols) {
-    assert.match(artwork, /<rect\b/, group + "/" + id + " must draw a physical tile body");
-    assert.doesNotMatch(artwork, /<image\b|data:image\//i,
-      group + "/" + id + " must use native vector artwork");
-    total++;
-  }
+for(const [id,body] of symbols){
+ const code=id.replace("tile-","");
+ assert.match(body,/<image[^>]+Front\.svg/,code+" must use the original physical tile body");
+ assert.ok(body.includes(sourceFile(code)),code+" must use its original matching face artwork");
+ assert.equal((body.match(/<image\b/g)||[]).length,2,code+" must be one full tile body and one marking, without a nested second tile");
 }
-assert.equal(total, 37, "all 37 tile faces must be present");
-
-const manzu = await readFile(new URL("../assets/tiles/manzu.svg", import.meta.url), "utf8");
-const pinzu = await readFile(new URL("../assets/tiles/pinzu.svg", import.meta.url), "utf8");
-const souzu = await readFile(new URL("../assets/tiles/souzu.svg", import.meta.url), "utf8");
-const honors = await readFile(new URL("../assets/tiles/honors.svg", import.meta.url), "utf8");
-assert.match(manzu, />萬<|萬<\/text>/, "manzu must be rendered from Japanese glyphs");
-assert.match(pinzu, /<circle\b/, "pinzu must be rendered from vector circles");
-assert.match(souzu, /<path\b[\s\S]*<rect\b/, "souzu must be rendered from vector bamboo motifs");
-for (const glyph of ["東","南","西","北","發","中"]) {
-  assert.ok(honors.includes(glyph), "honors must retain " + glyph);
+for(const file of ["Front.svg",...numbered.map(sourceFile),...honors.map(sourceFile),...redFives.map(sourceFile)]){
+ const contents=await readFile(new URL(sourceDir+file,import.meta.url),"utf8");
+ assert.ok(contents.includes('viewBox="0 0 300 400"'),file+" must retain the original 300×400 proportions");
 }
-console.log("All 37 native vector mahjong tile faces passed.");
+const license=await readFile(new URL("../assets/riichi-tiles/LICENSE.md",import.meta.url),"utf8");
+assert.match(license,/public domain|CC0/i,"the source license must remain documented");
+console.log("All 37 complete original riichi tile designs passed.");

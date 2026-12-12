@@ -361,3 +361,101 @@
   border-color:#d6cdbb!important;
   border-bottom-color:#a99d87!important;
 }
+
+
+/* Complete source riichi tile artwork is the only tile body.
+   Palette and hand buttons are transparent hit targets, never a second tile. */
+.tile-button,
+.tile-button[data-tile^="0"],
+.tile-button.red-tile,
+.chosen-tile,
+.chosen-tile.red-tile {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.tile-button::before,
+.chosen-tile::before {
+  content: none !important;
+  display: none !important;
+}
+.tile-button {
+  width: 100%;
+  height: 76px !important;
+  min-height: 76px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tile-button .tile-art {
+  display: block;
+  width: 48px !important;
+  height: 64px !important;
+  max-width: 100%;
+  object-fit: contain;
+  overflow: visible;
+}
+.chosen-tile {
+  box-sizing: border-box;
+  flex: 0 0 42px;
+  width: 42px;
+  min-width: 42px;
+  height: 58px;
+  min-height: 58px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+.chosen-tile .tile-art {
+  display: block;
+  width: 38px !important;
+  height: 51px !important;
+  object-fit: contain;
+}
+.chosen-tile.win-chosen {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.discard-tile .tile-art {
+  width: 36px !important;
+  height: 48px !important;
+  object-fit: contain;
+}
+.discard-wait .tile-art {
+  width: 25px !important;
+  height: 34px !important;
+  object-fit: contain;
+}
+@media(max-width:560px) {
+  .tile-button {
+    height: 64px !important;
+    min-height: 64px !important;
+  }
+  .tile-button .tile-art {
+    width: 40px !important;
+    height: 54px !important;
+  }
+  .chosen-tile {
+    flex-basis: 38px;
+    width: 38px;
+    min-width: 38px;
+    height: 53px;
+    min-height: 53px;
+  }
+  .chosen-tile .tile-art {
+    width: 35px !important;
+    height: 47px !important;
+  }
+  .discard-tile .tile-art {
+    width: 32px !important;
+    height: 43px !important;
+  }
+  .discard-wait .tile-art {
+    width: 22px !important;
+    height: 30px !important;
+  }
+}

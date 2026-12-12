@@ -10,6 +10,34 @@ const assert = require("node:assert/strict");
   await page.waitForSelector("#tilePalette [data-tile]");
 
   await page.locator("#players").selectOption("4");
+  await page.waitForFunction(() => {
+    const tiles = [...document.querySelectorAll("#tilePalette .tile-art")];
+    if (tiles.length !== 37) return false;
+    return tiles.every(svg => {
+      const use = svg.querySelector("use");
+      if (!use) return false;
+      try {
+        const box = use.getBBox();
+        return box.width > 0 && box.height > 0;
+      } catch (_) { return false; }
+    });
+  });
+  const tileButtons = await page.locator("#tilePalette .tile-button").evaluateAll(buttons => buttons.map(button => {
+    const style=getComputedStyle(button);
+    return {
+      background:style.backgroundImage,
+      border:style.borderTopWidth,
+      shadow:style.boxShadow,
+      pseudo:getComputedStyle(button,"::before").content,
+      viewBox:button.querySelector("svg")?.getAttribute("viewBox"),
+      href:button.querySelector("svg use")?.getAttribute("href")
+    };
+  }));
+  assert.equal(tileButtons.length,37,"four-player mode must show all 37 original tile designs including red fives");
+  assert.ok(tileButtons.every(tile => tile.background==="none" && tile.border==="0px" && tile.shadow==="none" && tile.pseudo==="none"),
+    "tile buttons must not draw a second tile behind the original artwork");
+  assert.ok(tileButtons.every(tile => tile.viewBox==="0 0 300 400" && tile.href.includes("#tile-")),
+    "each icon must display one complete original tile design");
   await page.locator("#seat").selectOption("east");
   await page.locator("#targetHand").click();
   for (const tile of ["1m","2m","3m","4m","5m","6m","7p","8p","9p","2s","3s","4s","5z"]) {
