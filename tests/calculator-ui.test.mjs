@@ -102,6 +102,7 @@ assert.ok(js.includes('if($("meldRed").checked){const i=tiles.indexOf("5"+suit);
   "chi must substitute exactly one included five with the red five");
 assert.ok(js.includes('if($("meldRed").checked&&rank===5&&suit!=="z")tiles[0]="0"+suit;'),
   "pon/kan must substitute exactly one selected five with the red five");
+assert.match(js, /meldRank"\)\.addEventListener\("change",meldInputOptions\)/, "changing the meld rank must refresh red-five eligibility and visibility");
 
 assert.ok(!html.includes('id="meldTiles"'), "legacy free-text meld input must be removed");
 for (const id of ["meldType","meldSuit","meldRank","meldRed","meldFrom","meldPreview","meldList","addMeld"]) {
