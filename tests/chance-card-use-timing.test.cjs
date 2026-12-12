@@ -45,7 +45,7 @@ test("retry after a committed transition skips the advance RPC and retries only 
 });
 
 test("manual selection RPC is re-enabled while the transition lock remains authoritative",()=>{
-  const optIn = fs.readFileSync("supabase/migrations/20261212100000_participant_chance_card_opt_in.sql","utf8");
+  const optIn = fs.readFileSync("supabase/migrations/20261212082712_participant_chance_card_opt_in.sql","utf8");
   assert.ok(optIn.includes("create or replace function private.set_chance_card_use"));
   assert.match(optIn,/chance_card_use_locked/);
   assert.match(optIn,/for update/);
