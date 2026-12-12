@@ -206,6 +206,7 @@ const assert = require("node:assert/strict");
 
   // End-to-end: a red five in a called chi is scored as one aka-dora.
   await page.locator("#clearHand").click();
+  await page.locator("#targetHand").click();
   await page.locator("#meldType").selectOption("run");
   await page.locator("#meldSuit").selectOption("p");
   await page.locator("#meldRank").selectOption("3");
@@ -227,6 +228,7 @@ const assert = require("node:assert/strict");
 
   // End-to-end: a red five in a called pon follows the same scoring path.
   await page.locator("#clearHand").click();
+  await page.locator("#targetHand").click();
   await page.locator("#meldList [data-meld-remove]").click();
   await page.locator("#meldType").selectOption("triplet");
   await page.locator("#meldSuit").selectOption("p");
