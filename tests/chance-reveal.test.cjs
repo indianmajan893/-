@@ -420,6 +420,10 @@ test("the former 大外れ card is now 道連れ with a paired-fall illustration
   assert.ok(game.includes('["道連れ","引いた本人−8,000点／他プレイヤーも各−4,000点！"'));
   assert.ok(game.includes('"道連れ":"道連れ"') || game.includes("function chanceCardDisplayName"));
   assert.ok(!game.includes('"大外れ"'));
-  assert.ok(game.includes('src="./assets/chance-card-${imageNumber}.webp"'));
-  assert.ok(fs.existsSync("assets/chance-card-14.webp"));
-});
+  assert.ok(game.includes('assets/chance-art.svg?v=20261212-manga-individual-art-v19#${symbol}'));
+  const art = fs.readFileSync("assets/chance-art.svg", "utf8");
+  assert.ok(art.includes('id="art-14"'));
+  for (let i = 1; i <= 14; i++) {
+    assert.ok(fs.existsSync("assets/chance-card-" + String(i).padStart(2, "0") + ".webp"));
+  }
+});;
