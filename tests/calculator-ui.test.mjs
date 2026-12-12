@@ -100,6 +100,8 @@ assert.ok(!html.includes('id="meldTiles"'), "legacy free-text meld input must be
 for (const id of ["meldType","meldSuit","meldRank","meldRed","meldFrom","meldPreview","meldList","addMeld"]) {
   assert.ok(html.includes('id="' + id + '"'), "meld input control missing: " + id);
 }
+assert.ok(js.includes('img class="tile-layer tile-base"') && js.includes('img class="tile-layer tile-face"'), "tile renderer must use direct original SVG image layers for mobile compatibility");
+assert.ok(css.includes(".tile-art .tile-layer{position:absolute"), "original tile SVG layers must overlay without changing their artwork");
 assert.ok(js.includes("function selectedMeldTiles()"), "meld builder must generate tiles from selected suit and number");
 assert.ok(js.includes('const tiles=[rank,rank+1,rank+2].map(n=>n+suit)'), "four-player chi must automatically build three consecutive suited tiles");
 assert.ok(js.includes("Array(count).fill(rank+suit)"), "pon and kan must automatically repeat the selected tile");
