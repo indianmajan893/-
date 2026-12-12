@@ -211,6 +211,7 @@ const assert = require("node:assert/strict");
   await page.locator("#meldSuit").selectOption("p");
   await page.locator("#meldRank").selectOption("3");
   await page.locator("#meldRed").check();
+  await page.locator("#meldFrom").selectOption("north");
   await page.locator("#addMeld").click();
   for (const tile of ["1m","2m","3m","1s","2s","3s","5z","5z","4p","4p"]) {
     await page.locator('[data-tile="' + tile + '"]').click();
