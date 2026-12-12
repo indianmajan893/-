@@ -54,6 +54,9 @@ assert.ok(js.includes("countIndicatorDora(scoreTiles,dora,players)"), "visible d
 assert.ok(js.includes('state.melds.every(m=>m.type==="ankan")?countIndicatorDora(scoreTiles,ura,players):0'),
   "ura dora should only be estimated for a closed hand");
 assert.ok(js.includes('./assets/tiles/\u0024{group}.svg?v=20261212-real-riichi-tile-art-v5#tile-\u0024{tileId}'), "each tile code must resolve to an individual tile symbol");
+assert.ok(css.includes(".tile-button[data-tile^=\"0\"],"), "red-five palette tiles must use the normal tile body");
+assert.ok(css.includes("background:linear-gradient(145deg,#fffef8,#f2ead9 70%,#e5dac5 100%)!important"), "red-five tile bodies must remain ivory, with red limited to the suit artwork");
+
 assert.ok(!js.includes("if(pairs>=2)hints.push"), "old blanket Toitoi heuristic must be absent");
 
 console.log("Calculator UI integration tests passed.");
