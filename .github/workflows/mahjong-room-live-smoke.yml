@@ -129,10 +129,11 @@ jobs:
                 })
               );
               assert.equal(artMetrics.length, 14, 'all 14 chance-card illustrations must render on mobile');
+              console.log('MOBILE_ART_METRICS', JSON.stringify(artMetrics));
               assert.ok(artMetrics.every(item =>
                 item.width >= 100 && item.height >= 100 && item.height <= 110 &&
                 item.icon && item.background.includes('radial-gradient')
-              ), 'chance-card artwork must be crisp, visible, and correctly sized at 390px viewport');
+              ), 'chance-card artwork must be crisp, visible, and correctly sized at 390px viewport: ' + JSON.stringify(artMetrics));
               await page.locator('#chanceEditor input').first().click();
               await page.locator('#saveChanceButton').waitFor({ state: 'visible', timeout: 10000 });
               await page.waitForFunction(() => document.getElementById('saveChanceButton')?.disabled === false);
