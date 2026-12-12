@@ -656,7 +656,7 @@ function setProbabilityInputs(prefix,p){const ids=["Super","Big","Medium","Small
 function chanceCardArtMarkup(cardName){
   const index=CHANCE_CARDS.findIndex(card=>card[0]===cardName);
   if(index<0)return "";
-  const asset="assets/chance-card-"+String(index+1).padStart(2,"0")+".webp?v=20261213-chance-card-mobile-img-v1";
+  const asset="assets/chance-card-"+String(index+1).padStart(2,"0")+".webp?v=20261213-chance-card-realesrgan-v2";
   return `<img class="chance-card-art" src="${asset}" width="320" height="248" alt="${esc(cardName)}のイラスト" decoding="async" loading="eager">`;
 }
 function chanceCardMarkup(card,checkboxName,checked,disabled=false){const [name,desc,rarity,,effect]=card;return `<label class="chance-option chance-card-option"><input type="checkbox" data-${checkboxName}="${esc(name)}" ${checked?"checked":""} ${disabled?"disabled":""}><span class="chance-card-visual"><span class="chance-card-rarity">${esc(rarity)}</span>${chanceCardArtMarkup(name)}<strong class="chance-card-name">${esc(chanceCardDisplayName(name))}</strong><b class="chance-card-effect">${esc(effect)}</b><small>${esc(desc)}</small></span></label>`;}
