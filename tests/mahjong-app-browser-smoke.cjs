@@ -20,7 +20,13 @@ const assert = require("node:assert/strict");
     "    },",
     "    rpc: async (name, args) => {",
     "      window.__browserSmokeRpcCalls = [...(window.__browserSmokeRpcCalls || []), { name, args }];",
-    "      return { data: null, error: { message: 'browser smoke intentional RPC rejection' } };",
+    "      if (name === 'create_game_room') {",
+    "        return window.__browserSmokeCreateShouldSucceed",
+    "          ? { data: '123456', error: null }",
+    "          : { data: null, error: { message: 'browser smoke intentional RPC rejection' } };",
+    "      }",
+    "      if (name === 'get_game_state') return { data: null, error: { message: 'browser smoke intentional state rejection' } };",
+    "      return { data: null, error: null };",
     "    },",
     "    from: () => ({ select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: null, error: null }) })",
     "  })",
@@ -66,12 +72,32 @@ const assert = require("node:assert/strict");
     { timeout: 8000 }
   );
 
-  const createRpcCalls = await page.evaluate(() => (window.__browserSmokeRpcCalls || []).filter(call => call.name === "create_game_room"));
-  assert.equal(createRpcCalls.length, 1, "create button must call create_game_room exactly once");
+  let createRpcCalls = await page.evaluate(() => (window.__browserSmokeRpcCalls || []).filter(call => call.name === "create_game_room"));
+  assert.equal(createRpcCalls.length, 1, "create button must call create_game_room exactly once on failure");
   assert.equal(createRpcCalls[0].args.p_name, "ブラウザ検証");
+
+  // Retry with a successful create RPC and verify the returned room code is saved
+  // and the room panel opens, even if the following state read fails.
+  await page.evaluate(() => { window.__browserSmokeCreateShouldSucceed = true; });
+  await page.locator("#createButton").click();
+  await page.waitForFunction(() =>
+    document.getElementById("toast")?.textContent?.includes("ルームを作成しました"),
+    null,
+    { timeout: 8000 }
+  );
+  const successState = await page.evaluate(() => ({
+    gamePanelHidden: document.getElementById("gamePanel")?.hidden,
+    roomCode: document.getElementById("roomCode")?.textContent,
+    savedRoomCode: sessionStorage.getItem("indianMahjongRoom")
+  }));
+  assert.equal(successState.gamePanelHidden, false);
+  assert.equal(successState.roomCode, "123456");
+  assert.equal(successState.savedRoomCode, "123456");
+  createRpcCalls = await page.evaluate(() => (window.__browserSmokeRpcCalls || []).filter(call => call.name === "create_game_room"));
+  assert.equal(createRpcCalls.length, 2);
   assert.deepEqual(pageErrors, []);
 
-  console.log("MAHJONG_APP_BROWSER_SMOKE_OK", JSON.stringify({ ...state, createButtonClicked: true, createRpcCalls: createRpcCalls.length, rpcFailureSurfaced: true }));
+  console.log("MAHJONG_APP_BROWSER_SMOKE_OK", JSON.stringify({ ...state, createButtonClicked: true, createRpcCalls: createRpcCalls.length, rpcFailureSurfaced: true, createSuccessOpenedRoom: true, successState }));
   await browser.close();
 })().catch(error => {
   console.error(error);
