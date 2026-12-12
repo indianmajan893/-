@@ -77,6 +77,14 @@ const assert = require("node:assert/strict");
     "exactly one tile must be marked as the drawn tile");
   assert.equal(await page.locator("#discardResult .discard-current-tiles > .discard-current-tile").count(), 14,
     "all fourteen tiles must be rendered in the current hand");
+  const analysisTileSurfaces = await page.locator("#discardResult .discard-tile, #discardResult .discard-wait").evaluateAll(nodes => nodes.map(node => {
+    const style = getComputedStyle(node);
+    return {background:style.backgroundImage,border:style.borderTopWidth,shadow:style.boxShadow};
+  }));
+  assert.ok(analysisTileSurfaces.length > 0, "discard analysis must render cut and wait tile surfaces");
+  assert.ok(analysisTileSurfaces.every(tile => tile.background === "none" && tile.border === "0px" && tile.shadow === "none"),
+    "discard and wait tiles must not have a second CSS tile shell behind the original artwork");
+
 
   await page.reload({ waitUntil: "networkidle" });
   await page.locator("#tilePalette [data-tile]").first().waitFor();
