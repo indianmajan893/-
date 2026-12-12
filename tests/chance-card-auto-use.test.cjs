@@ -12,6 +12,7 @@ const noTimingMigration = fs.readFileSync("supabase/migrations/20261211125240_di
 const optInMigration = fs.readFileSync("supabase/migrations/20261212082712_participant_chance_card_opt_in.sql", "utf8");
 const privateChoiceMigration = fs.readFileSync("supabase/migrations/20261212084000_private_chance_card_use_choices.sql", "utf8");
 const secureWrapperMigration = fs.readFileSync("supabase/migrations/20261212084300_secure_chance_choice_rpc_wrappers.sql", "utf8");
+const invokerWrapperMigration = fs.readFileSync("supabase/migrations/20261212084600_use_invoker_for_private_choice_wrappers.sql", "utf8");
 
 test("player choices stay private and are only revealed as activated cards after round advance", () => {
   assert.match(privateChoiceMigration, /private\.chance_card_use_choices/);
@@ -20,6 +21,8 @@ test("player choices stay private and are only revealed as activated cards after
   assert.match(privateChoiceMigration, /get_chance_card_use_choice/);
   assert.match(privateChoiceMigration, /delete from public\.game_events[\s\S]*chance_card_use_selected/);
   assert.match(secureWrapperMigration, /security definer/);
+  assert.match(invokerWrapperMigration, /security invoker/);
+  assert.match(invokerWrapperMigration, /grant execute on function private\.set_chance_card_use/);
   assert.match(game, /rpcWithAuth\("get_chance_card_use_choice"/);
   assert.match(game, /使用選択は非公開/);
   assert.doesNotMatch(game, /chance_card_use_selected/);
