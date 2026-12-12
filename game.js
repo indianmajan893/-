@@ -655,8 +655,9 @@ function applyChanceProbabilityInput(prefix,index,previous){
 function setProbabilityInputs(prefix,p){const ids=["Super","Big","Medium","Small","Lose","Bust"];CHANCE_PROBABILITY_KEYS.forEach((key,i)=>{const el=$(prefix+ids[i]);if(el)el.value=Number(p?.[key]??CHANCE_MODES.normal[key]);});}
 function chanceCardArtMarkup(cardName){
   const index=CHANCE_CARDS.findIndex(card=>card[0]===cardName);
-  const symbol=index>=0?"art-"+String(index+1).padStart(2,"0"):"art-01";
-  return `<svg class="chance-card-art" viewBox="0 0 80 62" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(cardName)}のイラスト"><use href="assets/chance-art.svg?v=20261212-manga-individual-art-v19#${symbol}"></use></svg>`;
+  if(index<0)return "";
+  const asset="assets/chance-card-"+String(index+1).padStart(2,"0")+".webp?v=20261213-chance-card-mobile-img-v1";
+  return `<img class="chance-card-art" src="${asset}" width="320" height="248" alt="${esc(cardName)}のイラスト" decoding="async" loading="eager">`;
 }
 function chanceCardMarkup(card,checkboxName,checked,disabled=false){const [name,desc,rarity,,effect]=card;return `<label class="chance-option chance-card-option"><input type="checkbox" data-${checkboxName}="${esc(name)}" ${checked?"checked":""} ${disabled?"disabled":""}><span class="chance-card-visual"><span class="chance-card-rarity">${esc(rarity)}</span>${chanceCardArtMarkup(name)}<strong class="chance-card-name">${esc(chanceCardDisplayName(name))}</strong><b class="chance-card-effect">${esc(effect)}</b><small>${esc(desc)}</small></span></label>`;}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
