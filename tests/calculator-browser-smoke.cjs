@@ -264,6 +264,27 @@ const assert = require("node:assert/strict");
   assert.ok(mobileLayout.document<=mobileLayout.viewport+1,"mobile calculator must not overflow horizontally");
   assert.equal(mobileLayout.tiles.length,37,"mobile mode must show every original tile image");
   assert.ok(mobileLayout.tiles.every(tile=>tile.width>0&&tile.height>0),"every full tile must remain visible on mobile");
+  // Main app header: calculator shortcut and audio toggle must share one row on phones.
+  await page.goto("http://127.0.0.1:4173/index.html", {waitUntil:"domcontentloaded"});
+  await page.waitForSelector(".header-tools .calculator-link");
+  await page.waitForSelector(".header-tools .audio-toggle-button");
+  for (const width of [320,360,390,430]) {
+    await page.setViewportSize({width,height:844});
+    const header=await page.evaluate(()=>{
+      const link=document.querySelector(".header-tools .calculator-link").getBoundingClientRect();
+      const audio=document.querySelector(".header-tools .audio-toggle-button").getBoundingClientRect();
+      return {viewport:window.innerWidth,document:document.documentElement.scrollWidth,
+        link:{left:link.left,right:link.right,top:link.top,bottom:link.bottom,width:link.width},
+        audio:{left:audio.left,right:audio.right,top:audio.top,bottom:audio.bottom,width:audio.width}};
+    });
+    assert.ok(header.document<=header.viewport+1,"main app header must not overflow at "+width+"px: "+JSON.stringify(header));
+    assert.ok(header.link.width>0&&header.audio.width>=40,"both header controls must remain visible at "+width+"px");
+    assert.ok(Math.abs(header.link.top-header.audio.top)<=2,
+      "calculator and audio buttons must be on the same horizontal row at "+width+"px: "+JSON.stringify(header));
+    assert.ok(header.link.right<=header.audio.left+1,
+      "calculator button must sit immediately to the left of audio toggle at "+width+"px");
+    assert.ok(header.audio.right<=header.viewport+1,"audio toggle must remain inside the viewport at "+width+"px");
+  }
   assert.equal(pageErrors.length,0,"browser must not emit uncaught page errors: "+pageErrors.join(" | "));
   await browser.close();
   console.log("Calculator browser smoke passed: four-player tsumo/tenpai, immediate tile sorting, and sanma tile/chi restrictions.");
