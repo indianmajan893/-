@@ -50,9 +50,26 @@ const assert = require("node:assert/strict");
   assert.equal(state.retryHidden, true);
   assert.ok(requested.some(url => url.includes("cdn.jsdelivr.net/npm/@supabase/supabase-js@2")));
   assert.ok(requested.some(url => url.includes("unpkg.com/@supabase/supabase-js@2")));
+  // Exercise the actual create-room button through the browser event path.
+  // The RPC is deliberately rejected by the stub: this verifies that the click
+  // reaches the server boundary and that failures are surfaced to the player,
+  // without pretending that production room creation succeeded.
+  await page.locator("#name").fill("ブラウザ検証");
+  await page.route("**/rest/v1/rpc/create_game_room", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ code: "CREATE_ROOM_RPC_REACHED" })
+  }));
+  await page.locator("#createButton").click();
+  await page.waitForFunction(() =>
+    document.getElementById("toast")?.textContent?.includes("ルーム作成エラー"),
+    null,
+    { timeout: 8000 }
+  );
+
   assert.deepEqual(pageErrors, []);
 
-  console.log("MAHJONG_APP_BROWSER_SMOKE_OK", JSON.stringify(state));
+  console.log("MAHJONG_APP_BROWSER_SMOKE_OK", JSON.stringify({ ...state, createButtonClicked: true, rpcFailureSurfaced: true }));
   await browser.close();
 })().catch(error => {
   console.error(error);
