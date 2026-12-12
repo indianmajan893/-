@@ -1231,7 +1231,7 @@ async function drawChanceCard(){
     const draw=data;
     if(draw?.id&&!chanceDraws.some(x=>x.id===draw.id))chanceDraws=[...chanceDraws,draw];
     renderChanceDraw();
-    showChanceReveal(draw);
+    notify("カードを引きました。次局で使用するか選択してください。");
   }catch(e){notify("チャンスカード抽選エラー："+e.message);}
   finally{busy=false;renderChanceDraw();}
 }
