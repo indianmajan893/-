@@ -24,7 +24,7 @@ const CHANCE_CARDS = [
   ["超大当たり","引いた本人＋8,000点／他プレイヤーは各−3,000点！","超大当たり","🌟","本人＋8,000／他−3,000"],
   ["大当たり","引いた本人＋5,000点／他プレイヤーは各＋2,000点！","大当たり","👼","本人＋5,000／他＋2,000"],
   ["ハズレ","引いた本人−4,000点／他プレイヤーは各＋2,000点！","ハズレ","😈","本人−4,000／他＋2,000"],
-  ["道連れ","引いた本人−8,000点／他プレイヤーも各−4,000点！","道連れ","🔗","本人−8,000／他−4,000"]
+  ["道連れ","引いた本人−8,000点／他プレイヤーも各−4,000点！","大外れ","🔗","本人−8,000／他−4,000"]
 ];
 const CHANCE_DEFAULTS = Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,true]));
 const CHANCE_CARD_DISPLAY_NAMES={"超大当たり":"独り勝ち","大当たり":"全員福招き","ハズレ":"貧乏くじ"};
@@ -578,14 +578,14 @@ let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAU
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
 let lastEventId=null,lastRoomRules=null,rulePresetWriteKey="";
 let chanceEnabledValue=false,chanceGlobalEnabledValue=false;
-let chanceProbabilitiesValue={超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1};
+let chanceProbabilitiesValue={超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1};
 
 const CHANCE_MODES={
-  heaven:{超大当たり:5,大当たり:20,中当たり:35,小当たり:30,ハズレ:8,道連れ:2},
-  normal:{超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1},
-  hell:{超大当たり:1,大当たり:4,中当たり:25,小当たり:40,ハズレ:25,道連れ:5}
+  heaven:{超大当たり:5,大当たり:20,中当たり:35,小当たり:30,ハズレ:8,大外れ:2},
+  normal:{超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1},
+  hell:{超大当たり:1,大当たり:4,中当たり:25,小当たり:40,ハズレ:25,大外れ:5}
 };
-const CHANCE_PROBABILITY_KEYS=["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"];
+const CHANCE_PROBABILITY_KEYS=["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"];
 function migrateChanceProbabilities(prior){
   const source=prior&&typeof prior==="object"?prior:{};
   const legacyFourTier=source.超大当たり===undefined&&source.大外れ===undefined&&source.道連れ===undefined;
@@ -598,7 +598,7 @@ function migrateChanceProbabilities(prior){
       中当たり:Number(source.中当たり??40),
       小当たり:Number(source.小当たり??40),
       ハズレ:Math.max(0,oldLose-Math.min(1,oldLose)),
-      道連れ:Math.min(1,oldLose)
+      大外れ:Math.min(1,oldLose)
     };
   }else{
     next={
@@ -607,7 +607,7 @@ function migrateChanceProbabilities(prior){
       中当たり:Number(source.中当たり??CHANCE_MODES.normal.中当たり),
       小当たり:Number(source.小当たり??CHANCE_MODES.normal.小当たり),
       ハズレ:Number(source.ハズレ??CHANCE_MODES.normal.ハズレ),
-      道連れ:Number(source.道連れ??source.大外れ??0)
+      大外れ:Number(source.道連れ??source.大外れ??0)
     };
   }
   if(!CHANCE_PROBABILITY_KEYS.every(key=>Number.isFinite(next[key])&&Number.isInteger(next[key])&&next[key]>=0&&next[key]<=100)){
@@ -616,7 +616,7 @@ function migrateChanceProbabilities(prior){
   const total=CHANCE_PROBABILITY_KEYS.reduce((sum,key)=>sum+next[key],0);
   if(total===0)return {...CHANCE_MODES.normal};
   if(total<100){
-    next.道連れ+=100-total;
+    next.大外れ+=100-total;
   }else if(total>100){
     const exact=CHANCE_PROBABILITY_KEYS.map(key=>100*next[key]/total);
     const allocated=exact.map(Math.floor);
@@ -777,7 +777,7 @@ async function loadPlayerRulePreset(){
 }
 
 function homeChanceConfig(){
-  const probabilities={超大当たり:Number($("homeProbSuper").value),大当たり:Number($("homeProbBig").value),中当たり:Number($("homeProbMedium").value),小当たり:Number($("homeProbSmall").value),ハズレ:Number($("homeProbLose").value),道連れ:Number($("homeProbBust").value)};
+  const probabilities={超大当たり:Number($("homeProbSuper").value),大当たり:Number($("homeProbBig").value),中当たり:Number($("homeProbMedium").value),小当たり:Number($("homeProbSmall").value),ハズレ:Number($("homeProbLose").value),大外れ:Number($("homeProbBust").value)};
   return {mode:$("homeChanceMode").value,enabled:$("homeChanceEnabled").checked,globalEnabled:$("homeChanceGlobalEnabled").checked,cards:Object.fromEntries(CHANCE_CARDS.map(([n])=>[n,!!$("homeChanceEditor").querySelector(`input[data-home-chance="${CSS.escape(n)}"]`)?.checked])),probabilities};
 }
 function saveHomeChanceConfig(){

@@ -7,11 +7,12 @@ const css = fs.readFileSync("style.css", "utf8");
 const orderFix = fs.readFileSync("supabase/migrations/20261211130000_fix_chance_tier_weighted_selection_order.sql", "utf8");
 const renamedTierFix = fs.readFileSync("supabase/migrations/20261212061836_fix_renamed_bust_chance_tier_validation.sql", "utf8");
 const renamedTierDrawFix = fs.readFileSync("supabase/migrations/20261212062053_align_draw_and_saved_chance_tier_to_douremi.sql", "utf8");
+const restoredBustTier = fs.readFileSync("supabase/migrations/20261212163500_restore_big_miss_chance_tier.sql", "utf8");
 
 test("super jackpot and catastrophe are independent chance tiers", () => {
   assert.match(game, /\["超大当たり"[^\n]+,"超大当たり"/);
-  assert.match(game, /\["道連れ"[^\n]+,"道連れ"/);
-  assert.match(game, /超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1/);
+  assert.match(game, /\["道連れ"[^\n]+,"大外れ"/);
+  assert.match(game, /超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,大外れ:1/);
 });
 
 test("every chance mode allocates all six tiers to exactly 100 percent", () => {
@@ -19,7 +20,7 @@ test("every chance mode allocates all six tiers to exactly 100 percent", () => {
   assert.ok(modes);
   const sandbox = {};
   const values = Function("return (" + "{" + modes[1] + "}" + ")")();
-  const expected = ["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"];
+  const expected = ["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"];
   for (const mode of Object.values(values)) {
     assert.deepEqual(Object.keys(mode).sort(), expected.slice().sort());
     assert.equal(Object.values(mode).reduce((a,b)=>a+b,0),100);
@@ -60,7 +61,7 @@ function loadChanceProbabilityMigrator() {
   assert.ok(helperStart >= 0 && helperEnd > helperStart);
   const helper = game.slice(helperStart, helperEnd);
   return Function("CHANCE_MODES", "CHANCE_PROBABILITY_KEYS", helper + "; return migrateChanceProbabilities;")(
-    modes, ["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"]
+    modes, ["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"]
   );
 }
 
@@ -71,13 +72,15 @@ test("legacy four-tier probabilities migrate while preserving the 100 percent to
   assert.equal(Object.values(migrated).reduce((sum,value)=>sum+value,0),100);
 });
 
-test("renamed 大外れ probability is migrated to 道連れ without adding an extra percent", () => {
+test("legacy 道連れ probability data is migrated into the 大外れ tier without changing its value", () => {
   const migrate = loadChanceProbabilityMigrator();
-  const migrated = migrate({超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2,大外れ:0});
-  assert.deepEqual({...migrated},{超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2,道連れ:0});
+  const migrated = migrate({超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2,道連れ:0});
+  assert.deepEqual({...migrated},{超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2,大外れ:0});
   assert.equal(Object.values(migrated).reduce((sum,value)=>sum+value,0),100);
+  const withExistingTierKey = migrate({超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2,大外れ:0});
+  assert.equal(withExistingTierKey.大外れ,0);
   const withMissingTail = migrate({超大当たり:80,大当たり:2,中当たり:8,小当たり:8,ハズレ:2});
-  assert.equal(withMissingTail.道連れ,0);
+  assert.equal(withMissingTail.大外れ,0);
   assert.equal(Object.values(withMissingTail).reduce((sum,value)=>sum+value,0),100);
   assert.match(game,/const p=migrateChanceProbabilities\(rules\.chanceProbabilities\|\|CHANCE_MODES\.normal\)/);
 });
@@ -94,12 +97,12 @@ test("weighted tier selection chooses the first cumulative probability boundary"
   assert.match(orderFix,/ORDER BY cumulative ASC LIMIT 1/);
   const tiers = [
     ["超大当たり",1],["大当たり",9],["中当たり",40],
-    ["小当たり",40],["ハズレ",9],["道連れ",1]
+    ["小当たり",40],["ハズレ",9],["大外れ",1]
   ];
   let cumulative=0;
   const boundaries=tiers.map(([tier,weight])=>({tier,boundary:cumulative+=weight}));
   assert.equal(boundaries.reduce((a,b)=>a+b.boundary,0)>0,true);
-  for(const [roll,expected] of [[0,"超大当たり"],[1,"大当たり"],[10,"中当たり"],[50,"小当たり"],[90,"ハズレ"],[99,"道連れ"]]){
+  for(const [roll,expected] of [[0,"超大当たり"],[1,"大当たり"],[10,"中当たり"],[50,"小当たり"],[90,"ハズレ"],[99,"大外れ"]]){
     assert.equal(boundaries.find(x=>x.boundary>roll).tier,expected);
   }
 });
@@ -107,7 +110,7 @@ test("weighted tier selection chooses the first cumulative probability boundary"
 test("editing a percentage preserves that exact probability and redistributes the remainder", () => {
   const helper = game.match(/function rebalanceChanceProbabilities\(previous,editedKey,rawValue\)\{[\s\S]*?\n\}/);
   assert.ok(helper);
-  const rebalance = Function("CHANCE_PROBABILITY_KEYS", helper[0] + "; return rebalanceChanceProbabilities;")(["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"]);
+  const rebalance = Function("CHANCE_PROBABILITY_KEYS", helper[0] + "; return rebalanceChanceProbabilities;")(["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"]);
   const base = {超大当たり:1,大当たり:9,中当たり:40,小当たり:40,ハズレ:9,道連れ:1};
   for (const value of [50,80,100,0]) {
     const result = rebalance(base,"超大当たり",String(value));
@@ -125,20 +128,16 @@ test("home and in-room probability controls rebalance only after a committed cha
   assert.match(game,/if\(e\.target\.id\.startsWith\("homeProb"\)\)return;/);
 });
 
-test("server chance-settings validation accepts 道連れ for both card and probability keys", () => {
-  assert.match(renamedTierFix, /超大当たり.*大当たり.*ハズレ.*大外れ/);
-  assert.match(renamedTierFix, /超大当たり.*大当たり.*ハズレ.*道連れ/);
-  assert.match(renamedTierFix, /中当たり.*小当たり.*ハズレ.*大外れ/);
-  assert.match(renamedTierFix, /中当たり.*小当たり.*ハズレ.*道連れ/);
-  assert.ok(game.includes('["道連れ","引いた本人−8,000点'));
-  assert.match(html, /<label>道連れ <input id="probBust"/);
-  assert.doesNotMatch(html, /<label>大外れ <input id="probBust"/);
-  assert.ok(renamedTierDrawFix.includes("private.draw_chance_card"));
-  assert.ok(renamedTierDrawFix.includes("大外れ") && renamedTierDrawFix.includes("道連れ"));
-  assert.ok(renamedTierDrawFix.includes("chance_probabilities"));
-  assert.ok(renamedTierDrawFix.includes("chance_card_settings"));
-  assert.ok(renamedTierDrawFix.includes("player_rule_presets"));
-  assert.ok(renamedTierDrawFix.includes("SET DEFAULT") && renamedTierDrawFix.includes("道連れ"));
+test("道連れ remains the stable card identifier while 大外れ is the rarity/probability tier", () => {
+  assert.match(game, /\["道連れ"[^\n]+,"大外れ"/);
+  assert.match(game,/CHANCE_PROBABILITY_KEYS=\["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"\]/);
+  assert.ok(game.includes('"道連れ":{self:-8000,others:-4000}'));
+  assert.match(html, /<label>大外れ <input id="probBust"/);
+  assert.doesNotMatch(html, /<label>道連れ <input id="probBust"/);
+  assert.ok(renamedTierDrawFix.includes("道連れ") && renamedTierDrawFix.includes("大外れ"));
+  assert.ok(restoredBustTier.includes("private.draw_chance_card"));
+  assert.ok(restoredBustTier.includes("private.set_game_chance_settings"));
+  assert.ok(restoredBustTier.includes("chance_card_settings"));
 });
 
 

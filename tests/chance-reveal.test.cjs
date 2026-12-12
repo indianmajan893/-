@@ -416,13 +416,14 @@ test("all fourteen chance cards render their dedicated artwork", () => {
 });;;
 
 
-test("the former 大外れ card is now 道連れ with a paired-fall illustration", () => {
-  assert.ok(game.includes('["道連れ","引いた本人−8,000点／他プレイヤーも各−4,000点！"'));
-  assert.ok(game.includes('"道連れ":"道連れ"') || game.includes("function chanceCardDisplayName"));
-  assert.ok(!game.includes('"大外れ"'));
-  assert.ok(game.includes('assets/chance-card-"+String(index+1).padStart(2,"0")+".webp?v=20261213-chance-card-redesign-v4'));
-  assert.ok(game.includes('alt="${esc(cardName)}のイラスト" decoding="async" loading="eager"'));
+test("道連れ keeps its card identity and point effect while using the 大外れ tier", () => {
+  assert.ok(game.includes('["道連れ","引いた本人−8,000点／他プレイヤーも各−4,000点！","大外れ","🔗"'));
+  assert.ok(game.includes('"道連れ":{self:-8000,others:-4000}'));
+  assert.ok(game.includes('CHANCE_PROBABILITY_KEYS=["超大当たり","大当たり","中当たり","小当たり","ハズレ","大外れ"]'));
+  assert.ok(!game.includes('道連れ:1'));
+  assert.match(html, /<label>大外れ <input id="probBust"/);
+  assert.doesNotMatch(html, /<label>道連れ <input id="probBust"/);
   for (let i = 1; i <= 14; i++) {
     assert.ok(fs.existsSync("assets/chance-card-" + String(i).padStart(2, "0") + ".webp"));
   }
-});;
+});
