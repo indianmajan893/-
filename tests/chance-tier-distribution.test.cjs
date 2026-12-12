@@ -144,7 +144,7 @@ test("道連れ remains the stable card identifier while 大外れ is the rarity
 
 test("all fourteen original manga chance-card illustrations are used without emoji substitution", () => {
   assert.match(game, /function chanceCardArtMarkup\(cardName\)/);
-  assert.match(game, /assets\/chance-card-\"\+String\(index\+1\)\.padStart\(2,\"0\"\)\+\"\.webp\?v=20261213-big-miss-tier-restored-v5/);
+  assert.match(game, /assets\/chance-card-\"\+String\(index\+1\)\.padStart\(2,\"0\"\)\+\"\.webp\?v=20261213-chance-card-redesign-v4/);
   assert.doesNotMatch(game, /chance-card-art-symbol/);
   const art = fs.readFileSync("assets/chance-art.svg", "utf8");
   for (let i = 1; i <= 14; i++) {
