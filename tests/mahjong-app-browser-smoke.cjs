@@ -38,6 +38,31 @@ const assert = require("node:assert/strict");
     body: supabaseStub
   }));
 
+  // Reproduce an existing saved preset created before 大外れ was renamed 道連れ.
+  // Its odds already total 100; migration must not append another default percent.
+  await page.addInitScript(() => {
+    const ngSettings = {
+      リーチ: 2, 役牌: 2, ヤミテン: 2, 副露: 2, ピンフ: 1, タンヤオ: 1,
+      奇数飜: 1, 偶数飜: 1, ツモ: 1, ロン: 1, 跳満: 1, 倍満: 1
+    };
+    const chanceCards = Object.fromEntries([
+      "追い風", "倍プッシュ", "祝儀袋", "下剋上", "親の威光", "門前清", "ツモ神",
+      "鉄壁", "全員祝福", "大荒れ", "超大当たり", "大当たり", "ハズレ", "道連れ"
+    ].map(name => [name, true]));
+    localStorage.setItem("indianMahjongLastRoomRules", JSON.stringify({
+      capacity: 3,
+      gameMode: "tonpu",
+      exchangeEnabled: true,
+      ngSettings,
+      chanceEnabled: false,
+      chanceGlobalEnabled: false,
+      chanceCards,
+      chanceProbabilities: {
+        超大当たり: 80, 大当たり: 2, 中当たり: 8,
+        小当たり: 8, ハズレ: 2, 大外れ: 0
+      }
+    }));
+  });
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() =>
     document.getElementById("connectionStatus")?.textContent === "オンライン",
