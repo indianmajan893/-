@@ -53,10 +53,11 @@ assert.ok(js.includes('redDora:countAkaDora(scoreTiles)'), "red dora in melds mu
 assert.ok(js.includes("countIndicatorDora(scoreTiles,dora,players)"), "visible dora must be included");
 assert.ok(js.includes('state.melds.every(m=>m.type==="ankan")?countIndicatorDora(scoreTiles,ura,players):0'),
   "ura dora should only be estimated for a closed hand");
-assert.ok(js.includes("./assets/mahjong-tiles.svg?v=20261212-real-riichi-set#tile-"), "each selected tile must render from the complete original riichi tile artwork");
+assert.ok(js.includes('const base="./assets/riichi-tiles/Regular/Front.svg"') && js.includes('const face="./assets/riichi-tiles/Regular/"+asset+".svg"'),
+  "each selected tile must load the unchanged original high-resolution riichi SVG assets directly");
 assert.ok(js.includes('const HONOR_TILE_CODES = { 1:"Ton", 2:"Nan", 3:"Shaa", 4:"Pei", 5:"Haku", 6:"Hatsu", 7:"Chun" }'), "honors must map to the standard riichi tile faces");
 assert.match(js, /rank===0\?5:rank/, "aka-dora must use the original red-five design");
-assert.match(js, /viewBox="0 0 300 400"/, "tile artwork must retain the original proportions");
+assert.ok(js.includes("object-fit:fill"), "tile SVG image layers must preserve the original 3:4 artwork proportions");
 assert.match(css, /\.tile-button,\s*\.tile-button\[data-tile\^="0"\],[\s\S]*?background: transparent !important/);
 assert.match(css, /\.tile-button::before,\s*\.chosen-tile::before\s*\{[\s\S]*?content: none !important/);
 assert.match(css, /\.discard-tile,\s*\.discard-wait\s*\{[\s\S]*?background: transparent !important/,
