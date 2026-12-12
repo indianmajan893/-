@@ -319,6 +319,23 @@ const assert = require("node:assert/strict");
       return images.length===2 && images.every(img=>img.complete&&img.naturalWidth===300&&img.naturalHeight===400);
     });
   });
+  // Verify the red-dora inclusion control remains reachable in the 390px mobile layout.
+  await page.locator("#meldType").selectOption("run");
+  await page.locator("#meldSuit").selectOption("p");
+  await page.locator("#meldRank").selectOption("3");
+  await page.locator("#meldRedWrap").waitFor({state:"visible"});
+  let redControlRect=await page.locator("#meldRedWrap").boundingBox();
+  assert.ok(redControlRect && redControlRect.width>0 && redControlRect.x>=0 && redControlRect.x+redControlRect.width<=390,
+    "red-five checkbox for chi must fit inside the mobile viewport: "+JSON.stringify(redControlRect));
+  await page.locator("#meldRed").check();
+  await page.locator("#meldType").selectOption("triplet");
+  await page.locator("#meldSuit").selectOption("p");
+  await page.locator("#meldRank").selectOption("5");
+  await page.locator("#meldRedWrap").waitFor({state:"visible"});
+  redControlRect=await page.locator("#meldRedWrap").boundingBox();
+  assert.ok(redControlRect && redControlRect.width>0 && redControlRect.x>=0 && redControlRect.x+redControlRect.width<=390,
+    "red-five checkbox for pon must fit inside the mobile viewport: "+JSON.stringify(redControlRect));
+  await page.locator("#meldRed").uncheck();
   const mobileLayout=await page.evaluate(()=>({
     viewport:window.innerWidth,
     document:document.documentElement.scrollWidth,
@@ -352,7 +369,7 @@ const assert = require("node:assert/strict");
   }
   assert.equal(pageErrors.length,0,"browser must not emit uncaught page errors: "+pageErrors.join(" | "));
   await browser.close();
-  console.log("Calculator browser smoke passed: four-player tsumo/tenpai, immediate tile sorting, and sanma tile/chi restrictions.");
+  console.log("Calculator browser smoke passed: red-dora chi/pon scoring, mobile red-five controls, four-player tsumo/tenpai, tile sorting, and sanma restrictions.");
 })().catch(error => {
   console.error(error);
   process.exit(1);
