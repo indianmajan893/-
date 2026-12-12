@@ -76,7 +76,7 @@ const assert = require("node:assert/strict");
   assert.match(statusText, /ツモ和了成立/, "complete closed tsumo hand must be recognized");
   assert.match(statusText, /門前清自摸和/, "menzen tsumo yaku must be shown");
   assert.match(statusText, /3翻 30符/, "two White dragons marked as actual dora must add two han");
-  assert.match(statusText, /ドラ\\s*2翻/, "actual dora tile selection must be reflected in yaku detail");
+  assert.ok(statusText.includes("ドラ 2翻"), "actual dora tile selection must be reflected in yaku detail");
   assert.match(statusText, /6,000点/, "two actual dora must flow through the dealer tsumo score");
   assert.equal(await page.locator("#discardResult .discard-current-tiles").locator("small").count(), 1,
     "exactly one tile must be marked as the drawn tile");
