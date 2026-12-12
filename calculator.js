@@ -30,8 +30,9 @@ const tileFace = code => {
  const rank=Number(code[0]),suit=code[1];
  const asset=suit==="z"?HONOR_TILE_CODES[rank]:({m:"Man",p:"Pin",s:"Sou"})[suit]+(rank===0?5:rank)+(rank===0?"-Dora":"");
  if(!asset)return '<span class="tile-art tile-art-fallback">?</span>';
- const tileId=suit==="z"?rank+"z":code;
- return `<svg class="tile-art" viewBox="0 0 300 400" role="img" aria-label="${code}"><use href="./assets/mahjong-tiles.svg?v=20261212-real-riichi-set#tile-${tileId}"></use></svg>`;
+ const base="./assets/riichi-tiles/Regular/Front.svg";
+ const face="./assets/riichi-tiles/Regular/"+asset+".svg";
+ return '<span class="tile-art" role="img" aria-label="'+code+'"><img class="tile-layer tile-base" src="'+base+'" alt="" draggable="false"><img class="tile-layer tile-face" src="'+face+'" alt="" draggable="false"></span>';
 };
 const tileName = code => {
  const rank=Number(code[0]),s=code[1];
