@@ -569,6 +569,47 @@ const CHANCE_MODES={
   hell:{超大当たり:1,大当たり:4,中当たり:25,小当たり:40,ハズレ:25,道連れ:5}
 };
 const CHANCE_PROBABILITY_KEYS=["超大当たり","大当たり","中当たり","小当たり","ハズレ","道連れ"];
+function migrateChanceProbabilities(prior){
+  const source=prior&&typeof prior==="object"?prior:{};
+  const legacyFourTier=source.超大当たり===undefined&&source.大外れ===undefined&&source.道連れ===undefined;
+  let next;
+  if(legacyFourTier){
+    const oldBig=Number(source.大当たり??10),oldLose=Number(source.ハズレ??10);
+    next={
+      超大当たり:Math.min(1,oldBig),
+      大当たり:Math.max(0,oldBig-Math.min(1,oldBig)),
+      中当たり:Number(source.中当たり??40),
+      小当たり:Number(source.小当たり??40),
+      ハズレ:Math.max(0,oldLose-Math.min(1,oldLose)),
+      道連れ:Math.min(1,oldLose)
+    };
+  }else{
+    next={
+      超大当たり:Number(source.超大当たり??0),
+      大当たり:Number(source.大当たり??CHANCE_MODES.normal.大当たり),
+      中当たり:Number(source.中当たり??CHANCE_MODES.normal.中当たり),
+      小当たり:Number(source.小当たり??CHANCE_MODES.normal.小当たり),
+      ハズレ:Number(source.ハズレ??CHANCE_MODES.normal.ハズレ),
+      道連れ:Number(source.道連れ??source.大外れ??0)
+    };
+  }
+  if(!CHANCE_PROBABILITY_KEYS.every(key=>Number.isFinite(next[key])&&Number.isInteger(next[key])&&next[key]>=0&&next[key]<=100)){
+    return {...CHANCE_MODES.normal};
+  }
+  const total=CHANCE_PROBABILITY_KEYS.reduce((sum,key)=>sum+next[key],0);
+  if(total===0)return {...CHANCE_MODES.normal};
+  if(total<100){
+    next.道連れ+=100-total;
+  }else if(total>100){
+    const exact=CHANCE_PROBABILITY_KEYS.map(key=>100*next[key]/total);
+    const allocated=exact.map(Math.floor);
+    let left=100-allocated.reduce((sum,value)=>sum+value,0);
+    const order=exact.map((value,index)=>({index,fraction:value-allocated[index]})).sort((a,b)=>b.fraction-a.fraction||a.index-b.index);
+    for(let i=0;i<left;i++)allocated[order[i].index]++;
+    CHANCE_PROBABILITY_KEYS.forEach((key,index)=>{next[key]=allocated[index];});
+  }
+  return next;
+}
 function probabilityMode(p){for(const [name,values] of Object.entries(CHANCE_MODES)){if(CHANCE_PROBABILITY_KEYS.every(k=>Number(p?.[k])===values[k]))return name;}return "custom";}
 function rebalanceChanceProbabilities(previous,editedKey,rawValue){
   if(rawValue===""||rawValue===null||rawValue===undefined)return null;
@@ -630,7 +671,7 @@ function applyRuleSnapshotToHome(rules){
     $("homeChanceEnabled").checked=!!rules.chanceEnabled;
     $("homeChanceGlobalEnabled").checked=!!rules.chanceGlobalEnabled;
     $("homeChanceEditor").innerHTML=CHANCE_CARDS.map(card=>chanceCardMarkup(card,"home-chance",rules.chanceCards[card[0]]!==false)).join("");
-    const p=rules.chanceProbabilities||{大当たり:10,中当たり:40,小当たり:40,ハズレ:10};
+    const p=migrateChanceProbabilities(rules.chanceProbabilities||CHANCE_MODES.normal);
     setProbabilityInputs("homeProb",p);$("homeChanceMode").value=probabilityMode(p);
     const config={mode:probabilityMode(p),enabled:!!rules.chanceEnabled,globalEnabled:!!rules.chanceGlobalEnabled,cards:rules.chanceCards,probabilities:p};
     localStorage.setItem("indianMahjongChanceSettings",JSON.stringify(config));
@@ -691,7 +732,7 @@ function snapshotRoomRules(room){
     chanceEnabled:room.chance_enabled===true,
     chanceGlobalEnabled:room.chance_global_effects_enabled===true,
     chanceCards:room.chance_card_settings||{...CHANCE_DEFAULTS},
-    chanceProbabilities:room.chance_probabilities||{大当たり:10,中当たり:40,小当たり:40,ハズレ:10}
+    chanceProbabilities:migrateChanceProbabilities(room.chance_probabilities||CHANCE_MODES.normal)
   };
 }
 async function persistRoomRulesSnapshot(room){
@@ -736,16 +777,8 @@ function initializeHomeChanceSettings(){
   try{
     const saved=JSON.parse(localStorage.getItem("indianMahjongChanceSettings")||"null");
     if(saved){
-      const prior=saved.probabilities||{};
-      const migrated=prior.超大当たり===undefined||prior.道連れ===undefined?{
-        超大当たり:Math.min(1,Number(prior.大当たり??10)),
-        大当たり:Math.max(0,Number(prior.大当たり??10)-Math.min(1,Number(prior.大当たり??10))),
-        中当たり:Number(prior.中当たり??40),
-        小当たり:Number(prior.小当たり??40),
-        ハズレ:Math.max(0,Number(prior.ハズレ??10)-Math.min(1,Number(prior.ハズレ??10))),
-        道連れ:Math.min(1,Number(prior.ハズレ??10))
-      }:prior;
-      config={...config,...saved,cards:{...config.cards,...(saved.cards||{})},probabilities:{...config.probabilities,...migrated}};
+      const migrated=migrateChanceProbabilities(saved.probabilities||{});
+      config={...config,...saved,cards:{...config.cards,...(saved.cards||{})},probabilities:migrated};
     }
   }catch(e){console.warn("チャンスカード設定を読み込めません",e);}
   $("homeChanceEnabled").checked=!!config.enabled;
