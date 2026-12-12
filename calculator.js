@@ -346,6 +346,7 @@ function updatePlayerOptions(source="settings"){
  $("meldFromWrap").hidden=$("meldType").value==="ankan";
  buildPalette();
  renderTiles();
+ meldInputOptions();
 }
 
 function yakuDirectionHints(tiles){
@@ -516,6 +517,5 @@ function setup(){
  $("doubleRiichi").addEventListener("change",()=>{if($("doubleRiichi").checked)$("riichi").checked=true;});
  $("riichi").addEventListener("change",()=>{if(!$("riichi").checked)$("doubleRiichi").checked=false;});
  updatePlayerOptions();
- meldInputOptions();
 }
 setup();
