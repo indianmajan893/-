@@ -80,11 +80,11 @@ jobs:
 
               await page.waitForFunction(() =>
                 document.getElementById('gamePanel')?.hidden === false &&
-                /^\\d{6}$/.test(document.getElementById('roomCode')?.textContent?.trim() || ''),
+                /^[0-9]{6}$/.test(document.getElementById('roomCode')?.textContent?.trim() || ''),
                 null, { timeout: 30000 });
 
               createdCode = (await page.locator('#roomCode').innerText()).trim();
-              assert.match(createdCode, /^\\d{6}$/);
+              assert.match(createdCode, /^[0-9]{6}$/);
               await page.waitForFunction(() =>
                 document.getElementById('playerCount')?.textContent?.includes('1 /'),
                 null, { timeout: 20000 });
