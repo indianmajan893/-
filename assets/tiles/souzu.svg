@@ -1,1 +1,411 @@
-<svg xmlns="http://www.w3.org/2000/svg"><symbol id="tile-0s" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRswCAABXRUJQVlA4IMACAAAwDACdASohAC8APqlCmEmmI6IhNV1YAMAVCWYAwqGBspd4gaJFgpWl+LmkB9YNZamP/1r0Oc9v1H7BQzgzrbavIf1td4aIqetrJzJDKYz7pH+9rpbv4HBGBBRHUNsDumrHrYPsaCuxfeqcAP7yi/Cf3vEKELUQcwC2zGN9VrtDQ2hImCIpEgvC1ftwqRExVYc29iPT9ggMWYyxY9iFfRB+CBBmA4NAbwZN+JAmkxl+llRtHWXY9xs26O/4BcbDT04oAYXJur6eIzLUZb3tRllHfbpu/rSR8nOiH/Dug18+36rtqxX0mKnPz52HyAgpUDmwecA7Ymsvpd+xqw+SuqIN4LQGv2Z7adkoYn9HC99w1Gn9pVCyo+UPMHiIzqW4fzdj6HKtcIwu+//1p1I3QGqIOoNM3dBpCBGL085vrjh0A8J6vGUBa8x3C86GK8rHcqMtIDu4T58UlDRR3vguMjptD7DfLBWhvp3chEFOZeN96+JSB4fJC/YmHJSkq6mk6O050EcJecP/o/sreQ9Fv24uYh5t98en0HiA5NPtJqF0FiAxXS2T5hDHnXC2nZucpqiX/AaXeOVz7Zd9e1A4x5+1KnLocIdH5h6zYFY5pMpsNp9imJr94WXCc1xP5f6aD8aUl6oWxwRTt2bun0PuCOzKWcmncKpv4N6r+9/qQXR4o4bY5iHdFEotpUBRhJDo4gySS9N6sRSO4sVKHgfRdDtBnG/xG0coHDRp+Tf9Ird/rU6XBX+qRtf/bVrlqE6TVFn2NCHvAuJeHrLc/8rYJ3+Yzr8hIelR0OVbkhNHL/o15TV2WtFoTjIRe4eYgag5ENonJQeOfOR7Crjg7zoZu9dY3kUESE0m2kJsORCw7xe1RN8qW+a8Gocf6fLxgI4PKPc66x2j9t/AUOU6pMk5tYhNEgekerwxICH31sBAPuAAAA=="/></symbol><symbol id="tile-1s" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRmgCAABXRUJQVlA4IFwCAABQCwCdASohAC8APq1InEmmJCKhMdzKAMAViWUAzgK7vYzKgawaRmkd9zdANnDeg/YF/WTfVUqdoqaSVBausk6n+i46KpA2UHuVT6wI2GUt+zMSr9QulKugN0kIdv5DD4zgKqAA/vpZfccXqd4Aw42+bemFo3id3KmM0eV/6sf+V6dlmYdr5CQHUtTOO5IrhNO5PHesQ7FJ3PfSjruWrgGWaA4ptbI+rpFbsVseisldEgv2ChCEKWWU5uHY6CdhqCQZS4Lv/92p4kMn2a1nLUGq5itP+t/PY72nsPQD3j0obhbpco1F/0E54aPBTJizjq7w5TZ4OHAs6Rmizjmi/sPyABCDYlaWL11bnyE6jrSp8wvfIqdNsD00afuXDV25zeGMbW4vO8eNQij/JdgVTc72ERi78oZ4kWoOVz4/ZV1vUvFDevTH5FQVPq7CIa6wcLqBAM28n0TVTcuzd7Gza39DnA48mSVKXt15ANDVG1rTTCCfc8l/mRvbu2WsxX8T8V9vLB1M2/VzLhXDGYslrLGf/Tr4A+X8x+6UP4GURX/t0vM+sIm4lmpRVHPK0q906rhs5Hq99Q85Ibuvw8eCtO49mINWJ4GeEYZAeqecSpPVuoBZe/8/8aue5b0+C56+w23S1N9mz/tiWOcfD3Vj4fz9yU7FURW7Lcjg2cDZ5NpaWflEeZGaieIGe9jQxhHVZxtQdiEi8gzjtzwxPGKNLW1/sgctEuIACkBOSJx3voYJ1HRrmc0X6eJdzwMXo5EPbQdYMR3xJsUa5NITP3NlySZxX6tfnnRbTDiWPQAA"/></symbol><symbol id="tile-2s" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRmIBAABXRUJQVlA4IFYBAAAQCACdASohAC8APqVCnUmmJCMhNVgNUMAUiWcAyy7cB7SQ5nzJfThjIUu2eBxBTtoUA8+0jFE2SPDMuHJMDRa2z9/9CT6dAMsgAP73b5ipP2Bf5gHr9gH7QMgBD+9/Zct/ZJdpj3I+LCWa0kuVhgOuzonVYrspNgCe+qmeESqT4b4Cx3xhwxonYcCektvmb6XtjEgvvkOXIBPpz2uFFy5IWAZ3vk9f9VLCBjVBZB2bXQNN2hfOjkNd7H24oHKv7F6l4LRvWhAlGGaH7+3/vOTUHUfP1Jm4KEWhoDuHmTPYe9m/zxiBGHH/abGsVfv/Q34OjyiM5tePsp3dY9UoMr7o13mf71mcYcdYFskplMwmVvHzvdV66yVCPWIHg/Q/AL7f2s04PY4GSTuc9mzu8XyMTh1Bm9IZ2J/UAYmFf96XHY4wyOsqJioltf23p+uEpQRF2YrQAAA="/></symbol><symbol id="tile-3s" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRtQBAABXRUJQVlA4IMgBAADwCACdASohAC8APqFEmkmmJCKhNVqtUMAUCWUAxa2T6818iuifPH7km7uZOg0lL4bfRIe39bmnc05+ZCaE31XbA3iSfks+9SgQVoCttVczYAD+91d7oq+I0uHKsqztc0TzefI7Qev6Xj41KKpDOQp+vJ8vBuA7oROslZlt0zcLa7EbhRHUI8kFxlB2AEqR7I7y1YE6ceFdlnoQmerFnMIMViwIEVn2jShW6wSP/tOV+nxxG8pLZDHFZg0KOzVOd8/znpnLGE6escqp4WCNvU7dzvSJMUQ4G3/QVG2z74o0A/l/ydD3/g1/yG5GxRN/Cvr2nAW4DWARGtKgfq6LV3M8YGP3FZ0+Bx5l2dTb1AH8zao/1sOo8UU0Z1QqWg+V9eiojzsbeN9YBWHAOwk+kV82/j7ls7njcdTvY4STmP/CPgLlFtifMv1M6aJNRH6JD99ZtfS8B54B+pu//A7BabtdfI6FM0VWgjREw6/GJX1bcpetDR4or5X7ITxqqUIOD74YWNPN3abJ3fyp4yHxYf3/qg6cAy5eqfqaGGFrF5H5OiL2ftX6zFpEp852EEMseHgoUItS8VBRg3gKjkmAf+s9+Wz/2m1QAAA="/></symbol><symbol id="tile-4s" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRkACAABXRUJQVlA4IDQCAABwCwCdASohAC8APqlImUmmJKIhNVVdUMAVCWcAx42L5sv7n0EiI5hl3TeoErDd5ecv0J86n0d7A36whYeFXpQ5WN+o4TD5FHNzIBokWjlta00AatDRdyIBj5K2fuzjZBBZX0RwAP7yiW1beBZrfkkue7EEc8LV6cwJUP3nNyjqUfkhI1971ll4wntMoQ8tWR95nUOhDBCuQuwZmicIfIHcRPyYhLXmdUaXAOFU/cKLH2p4zm+Ppedroo6+6f4PY201ZYyqckdGHDuIjQYPtdtxPYCABb+7zp9/nZvMzW51sPOO6VJkTwB3FrygI3M0wA/U3vAKQKk9vVUzNlG5394CU7Awfv/zxohuBJgT/mKMDgJeexqlaLpyKHYnNv19eyjNg6ic+KUrd6sAKGtyIuR8HJsiPJU4HYdpwvBMj3yVmzHCLxoLzEeej5sZJc33/SWvA/KmLruxrYKOAkzqMNtmta1mr/5kdqLNlrAhNhqSbkPVReJMvkvv8e6NlYPst/lS9eG3WV/ybDlqXAkkgafIpn7V2Cl+iEm2bDJsBvr1x14eNIoe5Qzsn2Czdy/v8N1lOLD/se6439A91rjx+meE2ff/m9X7EDI46SOaOXXVJ51BfWFb3kwER+V3WzezfeUZYOZortqcSuQDcScJeH/FruMjOG3pD/ybIHtZP9FdwVP/raxNVb57O95kHtvlHTjS6eCppMy1QEaHYJfzepqV1uz35zYLCor+f1m2PElWrKIAAAA="/></symbol><symbol id="tile-5s" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRswCAABXRUJQVlA4IMACAADQDQCdASohAC8APq1MmUmmJKIhNVgIAMAViUAVtXAnvdoC2Am1Ep2q1P6Z3qX8d3u/M68UnxJYxf+J6nn+z5a/pX2Cw4ZUzBk3rHHeXmQm7TYjszDlpgBciGrpK/KfjrTZ7mJdhPZ5GAN2/XSxaw2M+fvl/48GAAD+8oLafL1ZRRzR0Ak+yoTJ1xd2h08IevF4D4A1GgeuM7ej3tUr/LOxJfU2nBY9+E1HYrsXXlwI+uEkorl0guSiQeMBmuAvFe9qmF7kZjrjUJr2mP8Xob9rLX5dj95opLaDk1ByKtNmDVggXTT/lt3j+0hLfjG/gVEfIvp/sWyZdFb8v9mdmJSnxFLOtJwl2R3Td55PbI2XOVmxIPJmsXwLUY7z2isLVrWRcZyuncc3UrlyvVNSBVHr0X/9aW11qBouO2CSKgizfbqrGGTo5hx1AS53Na1nbtmDyo7MPbsl9RGiKpD7l4H25ILUO6ktkrz5Yck2IcL9JlCs8ML2Q7XeSmWZ/USJHOSShPGJk3K5ZoD2lLAyuDOqQJ4RDV8P7pLb4O3/BQbIXzDrtsW/NlWHkgMgfvxJwzMJHQYOi9pVwaKB1SU2MmfaOCefwWqgkG3gP8PGclj3M85PwS+li4PY6dM4O/rsDKq9fEde92dvq9i3/iBgFdKofjiqf/lgYMHSZZcoWu+aJaPJbAAQ//0frWYqAwkPS/xdPNEgt6YpJrld62uHWs6y5PvQ42ewRB/fSHn7JrD6Wo8CL9qCPU/MH4fDRVEAyTvuFNBPuPRvzxEDzKbzsy5XTPm61EcVRz+STtESbLfSZ1OF8kU3fDbwShGNT4mz4ferp/uDmhuI9J5fir/rb+bljTpWVhhCy0NxtHafZg7Pr6yDrxayGoNts6uSAu/2+pUkeHauMQMB9vC3uNw9KAtauV5xi/V1i4aY/2k2tDOAAA=="/></symbol><symbol id="tile-6s" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRvoCAABXRUJQVlA4IO4CAAAwDgCdASohAC8APqU+l0mmIyIhNUgAwBSJZwDI9YZkueB/iO9IyBLgPqA+b8Wu8H2iJgy0f633wWoFeef7Lj0ewPPH/qvUnzrvUPsEDZqy6LLz76XSy1Tp8wChsdqFbwbUz3YmjS0L2TWyVLv4DtSnwA9MegL6rZx8gAD+8mtzb5Jdd2GrFF6Pji3Hjye+cATVRmo3pN/YjKTWXVIpPWI1johj5+35ZM4vVN7yjfqsdNtm4wSKlDY4bNh+nVzlLuJsjPmRSRnUKP5nYU7WID1yrWsjgQzyTC17He98jnnEnJp7HGASgF2VGmYEcJbf6OK9PdlUuV4+YpwXwRVWtXbJVdd/uH9qZH0UnYBLeWHW9p68gg6YO/k+pqIsViLwzr8b/ihsDgVP0P2TO/wvIZ7rCn//gzbRpt7jyw+v1Ja8FOXh1Hid4vmmLOZFapPVMwH/0gmFkAExyf1TRNqtJF8l/BVEaWnvy/yBJBi5edaSIb3YEa722KhX98D8uIwbBw50+GXDiGsw7vTfZXPoAOZ/3RW+ux4j6OwVP8Vq70Qs5CnZKD04UdKQFNEP1pNUfLrlXFNEz10lcXN+pV1dSWw0ZEFdvox/JjUrdvcarin6Cp9nG33b7UupvSkqjOFo4jG/r8v4iwNkzjLhFRVJw7FiQ+nInH/3xMEfU8AXUftuROq07udeqFh6wNZvf+yLUbioFhByZ8cSFUCPGLL4n/tU4S5OUZYLyoNg3Ie0Lsr9KC18IN9CSNr/apC7i9uHFNLj9T8zvXxxLPBtl9XwlvoBHPzXka/J678ujjDGRCMePdkz9u96TiK7qffHuVDDuNmyLmw1YTh2ZxjDJjKGOEtjrAyp2OzvBBU48pZl0/lZuTVwcv76Ywo64pBGJUh+Ic5pbpeyVVvphK3MFc+RPf6ugoWDaBs+G8fzvzFpeJ7c7MRZ4icXthmdFuV99KnyWtHvzeBBw31t8q40ZmNMwDUBZ357PGPtjEaYB51tAAA="/></symbol><symbol id="tile-7s" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRmYCAABXRUJQVlA4IFoCAABQCwCdASohAC8APrVMnEonJCKhrjv7MOAWiUAZqddh9LnyX4vhB2nt0IyF/lNIl/1XG7Fqc7P0N7A/6zHXua4rl/zkne8AFIDYR5vOggpgLjgrTSST1jvOelMxpabfGZ7V1AAA/vpQZG3ToGplYyylLSSh/6OEU+waE8+6Z+JkPQDT1OWESWykUVuikkCC9b69jrZfZp1+GmOjTBtz0z0qpOxHxilIb+1eX8dhxvpir0QmSdlDdnajQ9AgunCP/CqpxxhzTUeVmRWq6TMP/8boVlncW3o2n+ExH17nohRTzfg2clA9GNz+Le4tk8rOXeky4j/dGQ8b8Kf/hn52UBZHwxYm0mS6+se68F4nbYcN7+ygKEqRG/R0Z+E/i65fdgFBp3e2Rf6wYwVu5pFgssnEpDvXqfS3Px4VTxomo1zo+xHMnI7sO5S4zv4/Iv0UETF+Zg6PueMzeicMbhf97PeQOsJnBh6yYxHdPz5ibvCcJMYKRNY2dr/AoFvU2A2rgY49TTviZy3E5yx7//dgfvGgQqFkaBjvykSu+LtspVpMCcSubkc0xfg8Q/C1deap0dWz7l2ob1aj65ugX6dySs9saKfDVT98MHz3zNL3HgtQpR4OPEX/xMrVauLwQCud6zuEalierPGevXRSMAeD6Xuc6K0xRCVn2dAjGQGdt0df9ObchZJgquJyMBW7J77ShzN27pFHROtRbZdgDIJxYqdIlX7dWDdefp52bCL0Nd6NhFjTef8PQimqMmh1MuGw7GvQ8Sw1zsE0WD6+WsEzGn7+nn2gFCZJqVAAAA=="/></symbol><symbol id="tile-8s" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRtQCAABXRUJQVlA4IMgCAACwDACdASohAC8APqVAmEmmI6IhNUgAwBSJZwDIn35/0CvF3wdqbdi6ueJZ9U71iUtwg0bn/C9RLOV9I+wR+um7AD/B0g9Z70yiIQ/zIp7oLtDZzJv4/qK/0PIHqTnrcctKXnkrOpbQmXNXL5iJ2AD+9AmHayPHrztZUPILylbO41MzZprPiZT7olOjO/Ug+5HpxEf03zMZY5sUjnkHiup7LJllntbX25m/47THPxV4maza8Q8C2oF8bkWH6KK208KqfQao9uv1aKxVFkD9E56KZ5pJavMJwjg7sgRtKj2fsIbokhPhazNPEwr772lxVVTuwB9eP534mSDSdVpLXq8rRusxzRycW8oWsAi53Rwu1TTt5u9SW6NqOtX2tKvj3h0MCcpJST+cUTurEx4O+TVPlI3mhayl7/+Ua154BX4vaGeXlLzbOiAOaGXI++ov+V8O91Nnb0AU23L7GHffme9OSWh3V6x0CQEgHz1Iiar/0fr8rpfRzpf/8ONj4RjR4Kb9GAp2umhNkRz4amhvxoRVALIM7DsRV8f9dQbh+wE8L4ngXA807/PGcx8+d4XJ2lCBk4Xv/VTrACACON3C8HypybTBogL2nv1qsMbKI+jk+yKX15JOL7841hcntmMX1GQRkRWMf+IQjnubBfG+ColMHj6SR37v/8IRD+NgNMDRm6qs4aqaJyaoixzubZ8vns9/4aSKP1GxCB7vIDsZiZmid/Zwg9Oa4eQJu31fASWPQPj2uoCLi+l75w4aK7nsK/nWX7D+f2tYHr4wTUYXB8Hsx2bR6z038psVQfi+hTj2w/xij60od4aPsPNGUze13KKzy+5sh/VgMP3IL/ehiEX/QvV7wWGHj5qwBpgrdupfguQj0yKOH7/MOHqA16MIAGOteM9eS1gLt5O3edYo43AeKrDyR5MJhtN02/8zWDnVqQHNBcspAAAA"/></symbol><symbol id="tile-9s" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRuYCAABXRUJQVlA4INoCAACQDACdASohAC8APqU+l0mmIyIhNUgAwBSJQBlA3j/DxoBv//y3CDtR7oRkz/Gbxj+zehvxAx1D+Z/YrzofR/sD/rENybXP+UqKuTPoYAZIDA1TZwWQenodCrG6NIeG16u02O1mEWVYUEvQkjYAAP7z8qrSNpZkhChHHdf/44L9zUzmEyHIhaF9lqvBfCR62L12i/qmYqNodfMjnNnsFwRF8kJU8qttm7MZiLa6qkgsLDIV9C8FaLMh5pukbL3R/KW5TYKdTWvGy2Blw6t9gW/3McjRpsgfZ9rzWn/M9ODnds5ncQv6spzoybs6XnwbTGFikM32Q7//pzxPu6X2R51IKDbWWjeRFGNLUOcLsA6j7mVe/cTJ5JqL/MtmqsQUo5HK2gKMC1Vf/d0N2jzg/nUBEF3B7Wd/f/448WJ+ck/QOL79G3voA4AQcUUihCvxxfY3+n9HtPC1+x22JRLmfKihSELRVTCfqIXu+uCjO5bveylgUILaGH3j3TO2lni5HqTKgE2ajkB+I0nzxj/HReQlIdjPmbrnmJd13pYt1UxJlp67oqKeLtr1+Wp3zzJqOvkpY2e/DmnLADcot+pmvcZhwtIhnnX8ErqXkE4HztmX+Sf0j6AArkGs1KMStg+fxDctzYHwM4726K+1n+/LOc8G6yPHKotcFY7dymL3JtNY/9dMRDrA+KjGG/rOULbo19HLftBl86uxfIl0axRgiHiBeVyVyOgYSvRXqYJe9UW5BQGdcA+nrHDYvTNSgsJFN5/tCzM/VBURUTDedDYHgaBFZT3Fdq6IgGI4upESJLCfCMtHLKPSirw/n14linn73WvAx8yLGev/whAh+/Hi9byya+PQdCDW/xmepk3a9TANvF9xectnUrq9fqaEpX9PPiHMdDnEgpO63e/Ow5/bQTlQ7lZKzN9DHv8h5jaAoxvOhtXV9bXUhd2GUdCXI9Z/8rX/+gC+8JfWzmYA"/></symbol></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 47"><defs>
+  <linearGradient id="souzu-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f2e4"/><stop offset=".72" stop-color="#d8cfbd"/><stop offset="1" stop-color="#a99d87"/></linearGradient>
+  <linearGradient id="souzu-face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffef9"/><stop offset=".48" stop-color="#fbfaf2"/><stop offset="1" stop-color="#eae5d9"/></linearGradient>
+  <linearGradient id="souzu-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c2b69f"/><stop offset=".18" stop-color="#fffef8"/><stop offset=".82" stop-color="#f4f0e6"/><stop offset="1" stop-color="#b5a991"/></linearGradient>
+  <radialGradient id="souzu-pip"><stop offset="0" stop-color="#fff9e8"/><stop offset=".28" stop-color="#c7d7d0"/><stop offset=".68" stop-color="#4e8581"/><stop offset="1" stop-color="#234c50"/></radialGradient>
+  <radialGradient id="souzu-red"><stop offset="0" stop-color="#fff1df"/><stop offset=".25" stop-color="#ed9a7e"/><stop offset=".7" stop-color="#b82f37"/><stop offset="1" stop-color="#70212b"/></radialGradient>
+  <linearGradient id="souzu-bamboo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#154a38"/><stop offset=".32" stop-color="#8ebc8a"/><stop offset=".56" stop-color="#2a8058"/><stop offset="1" stop-color="#123e31"/></linearGradient>
+  <linearGradient id="souzu-bamboo-red" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7e242b"/><stop offset=".42" stop-color="#ed806a"/><stop offset="1" stop-color="#8f252e"/></linearGradient>
+</defs><symbol id="tile-0s" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#souzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#souzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#souzu-face)" stroke="#df9589" stroke-width=".85"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g transform="translate(10 12) rotate(-16) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo-red)" stroke="#782b31" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#f1b0a0" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#9e3037" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#b74849" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 12) rotate(17) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo-red)" stroke="#782b31" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#f1b0a0" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#9e3037" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#b74849" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(10 23) rotate(16) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo-red)" stroke="#782b31" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#f1b0a0" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#9e3037" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#b74849" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 23) rotate(-16) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo-red)" stroke="#782b31" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#f1b0a0" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#9e3037" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#b74849" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(16.5 34) rotate(0) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo-red)" stroke="#782b31" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#f1b0a0" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#9e3037" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#b74849" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g></symbol><symbol id="tile-1s" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#souzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#souzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#souzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g>
+ <path d="M8 27Q10 19 16 18Q19 14 24 17Q26 20 23 23Q28 23 27 27Q24 31 18 28Q14 34 9 37Q12 31 12 28Z" fill="#1e6146" stroke="#123f32" stroke-width=".7"/>
+ <path d="M17 21Q19 17 23 18Q22 22 18 25Q14 25 12 29Q13 23 17 21Z" fill="#9bbd89" stroke="#286347" stroke-width=".45"/>
+ <path d="M23 18L28 16L25 21Z" fill="#b78d3b"/>
+ <circle cx="22.6" cy="19" r=".55" fill="#201e19"/>
+ <path d="M15 27Q8 32 7 39Q13 35 18 29M17 28Q15 35 17 39Q21 34 20 28" fill="none" stroke="#1c6847" stroke-width="1.15" stroke-linecap="round"/>
+ <path d="M9 23Q6 18 9 15Q13 19 13 22M15 20Q14 14 18 12Q21 17 19 20" fill="none" stroke="#376f48" stroke-width="1.25" stroke-linecap="round"/>
+ <path d="M12 39H23" stroke="#8b6b32" stroke-width=".7"/>
+ </g></symbol><symbol id="tile-2s" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#souzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#souzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#souzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g transform="translate(10 15) rotate(-10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 31) rotate(10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g></symbol><symbol id="tile-3s" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#souzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#souzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#souzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g transform="translate(10 12) rotate(-10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(16.5 22) rotate(0) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 32) rotate(10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g></symbol><symbol id="tile-4s" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#souzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#souzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#souzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g transform="translate(10 12) rotate(-10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 12) rotate(10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(10 32) rotate(10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 32) rotate(-10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g></symbol><symbol id="tile-5s" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#souzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#souzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#souzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g transform="translate(10 11) rotate(-12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 11) rotate(12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(16.5 22) rotate(0) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo-red)" stroke="#782b31" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#f1b0a0" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#9e3037" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#b74849" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(10 33) rotate(12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 33) rotate(-12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g></symbol><symbol id="tile-6s" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#souzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#souzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#souzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g transform="translate(10 11) rotate(-12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 11) rotate(12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(10 22) rotate(12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 22) rotate(-12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(10 33) rotate(-12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 33) rotate(12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g></symbol><symbol id="tile-7s" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#souzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#souzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#souzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g transform="translate(10 10) rotate(-12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 10) rotate(12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(10 20) rotate(12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 20) rotate(-12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(10 30) rotate(-12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(16.5 35) rotate(0) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 30) rotate(12) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g></symbol><symbol id="tile-8s" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#souzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#souzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#souzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g transform="translate(10 10) rotate(-10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 10) rotate(10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(10 18) rotate(10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 18) rotate(-10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(10 27) rotate(-10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 27) rotate(10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(10 35) rotate(10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(23 35) rotate(-10) scale(1)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g></symbol><symbol id="tile-9s" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#souzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#souzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#souzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g transform="translate(9 10) rotate(-10) scale(0.86)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(16.5 10) rotate(0) scale(0.86)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(24 10) rotate(10) scale(0.86)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(9 22) rotate(10) scale(0.86)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(16.5 22) rotate(0) scale(0.86)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(24 22) rotate(-10) scale(0.86)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(9 34) rotate(-10) scale(0.86)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(16.5 34) rotate(0) scale(0.86)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g><g transform="translate(24 34) rotate(10) scale(0.86)">
+   <rect x="-1.75" y="-4.55" width="3.5" height="9.1" rx="1.15" fill="url(#souzu-bamboo)" stroke="#154c38" stroke-width=".38"/>
+   <path d="M-1.45 -1.55H1.45M-1.45 1.75H1.45" stroke="#d7e1b8" stroke-width=".7" opacity=".9"/>
+   <path d="M-.62 -3.4V3.7" stroke="#f1f5d8" stroke-width=".38" opacity=".8"/>
+   <path d="M-1.35 -4.1Q0 -4.8 1.35 -4.1M-1.35 4.1Q0 4.8 1.35 4.1" stroke="#245b3c" stroke-width=".55" fill="none"/>
+   <path d="M-1 -3.7Q-3.1 -5.4 -4 -4.7M1 3.7Q3.1 5.4 4 4.7" stroke="#2e724b" stroke-width=".65" fill="none" stroke-linecap="round"/>
+ </g></symbol></svg>

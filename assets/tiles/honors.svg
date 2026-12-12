@@ -1,1 +1,105 @@
-<svg xmlns="http://www.w3.org/2000/svg"><symbol id="tile-east" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRs4BAABXRUJQVlA4IMIBAACQCgCdASohAC8APrFInUmnJKKhLjgOYOAWCWcA0NK1Ar14GfgB3Axzn+w8ZX0z7BP6y/7BGLm9+BzGnuEbIxMNkoyzny4ht1dbz/cDFD3zy0F9r7/Uionf/fi+njgA/vtg4nN6ZvghD4J1pjdt7R8NTZ0HPAacJNRXPByOcfl4vx4mp9/Zn2/hng90cua8VDhxtona4iSpHDRd0qeZ0eazVfyi6je39rI2sogKpg+v/YL9fb6PKpZ9NlsxXnEVpOEDragIVK486vr0Q6fXUCjLSXH6AMBdcx5i+/hqaQL8Za0rDySGLafeBpU/RYGCVkgw44eV/l2oiHeWp9+Gmzv13+048muMcCH1ZXclDxok0lL21RL3tJn+Pzn/y3meduLbNkC3NRgzDpX0RuwaapFR+MakXgH3k6VCfMI2CMW26azkREBSL9bObthW6JvlBX6KrpnJL14hM0i4bsXbQyZ9Z0j9mBegDpIRqzDKLFBBovVAidPJnusf1dGLZ+wWE8vO76/fdwSqBkBDSp4VMcwlB3GFxpTzkIgVKamLp+FZJqLmSpsVW8HtU2a9n4jeOmH+NkzA6DNQqK1dgXcBqkgAAAA="/></symbol><symbol id="tile-south" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRtgBAABXRUJQVlA4IMwBAACwCQCdASohAC8APrVSn0wnJKKiKrVcAOAWiWcAzYq3H4BPSa5Wbe+Nn6Z9gj9UjSdniE21bLRKCmBQKFZjmhLulOFXM+Y88KcEgQ5IlPGJx9hxTeIKIAD++lfI3ohuIrTxUu84R4q2M0L6glOCCiJBn+BB9+tqzyRUzRIcqDN6v8kKAdDIUMn9+Ttyn/196KD1rl1xRTv9EGVuGA5geuB+9YjgpT+KVW4SkOshSPyp/7vZ7L59XDMvAbmonu+fwFAfik3wGMfqSenL719P6kvw+huqr8Tjy9YqE/vf/S0m58zn/T7hKdEO8TEpMVvMZxxkITSfqO9ZBFgGEx5Vz+2jeMXvuZlHMIvUIqKof8uQ/eTUTT//h7wfi6LZWrCS1a/mgsD53HbJIx9aa24MZS1pdkOk8Pk9VKdPPrWMhItrT+47cvOvb82szJ2l9kMmxxw32WAvumkIHHnN+hZx2BvuNG7QfMTRJ5Fb6j9r/ttqftAxY0mP1wkmiHVv/Wn+dcDW01Mdnvg5tOwLINeH6J6dMV9vKt3cNLXzsueHsDuBdznv8ArbA2fTo+els8wurYlVgxuzVNkbyhDZgBBAQ5B4/cQqJ+yMmGSC9gAA"/></symbol><symbol id="tile-west" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRqQBAABXRUJQVlA4IJgBAABQCACdASohAC8APrVMn0mnJCKhJy7Y4BaJZwDOAAgYrhwEs66bAc8KWzvWIdQOOAVsfmiTcWkF9kDAmlb4UevQc6Kkw22yWC+sVgAA/vpYfToBFk3UF3GgAx89x1Z+Fe7c8yvvPwi8vTf/mmUr+7nkOxQ7Nn6Gd5Pb4L49FW2XId/BNm/ur0YnfJ2UZ/ihANp8vn+bmt+gt6f2sntaWFwzJ++LW4xlDMJqVdI+vRfGKJkD9FdjIeRHqwy3mdCfMrRicIDd+J/IaSzVK64G7otlASFFiKhCcxWmLyPj+sSo+zKYmUxQhiQ20/d4OOAXHJpnnjqt3y2Esv11NRdn+VpcEb2K9EvTYjFofZQUQ9F5t+hjKy9tTv+KZxxJugkf42auTNWfBMRK3eLOfLAPkV4e9PEGP8wJ6ln78g57d3tjbxSxsnsl1k6fhR62k+Nelxo7XRXwL92oJ+6Lq67WXOUrhLHl8MuHtZDwznYdWyyBBH8JJf5vnXt2DRpJfNWdOdq1jv3XZXLFZY0SXylz+BYpg89oQEsAAAA="/></symbol><symbol id="tile-north" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRqoBAABXRUJQVlA4IJ4BAADwCACdASohAC8APrVKnUqnJCKhrjQOYOAWiWcAyVKhQfVfhWoCmUeM60OGBZGcXdQmDT+DEGDbdt6W7J67QGEuWfsoJLXeZT7CMwrT2qesIAD++10FKFmGcTcHPiJDoDJ1tDxvd+X6dL/r0RfgnEaRRzLNx8nEyZ34epEOQp36rYBO3Le2+Iro6Hf1K6Yf6eb7Z38r13mY8VOd3+/2xng4kaLxBg3l6CrTXCmtz51o1XObSXNAXuwwseTNcM2w9svyX/KaEhvrxg8FOJ7ESXwB9RR/Hk/gfGxn9izE3s7J4r/vIhH81zjY/obrOeQ+33e2rLAqd+QFfkHOArPSpbg7EiPyV7SUZPZsewRdgkwxs7X05GYyopWYM787nt9YT/oFTWeL6mmfOYMrSnwrjjqdOA5ZLpqoanXmCJn0GrAjJt5Tk3Rs8mG25ACWBQKMcC3bFkPinIvEmRRDqbK+lUnqib3Quc0qeOcOmukcgDXS8X2+7rHBZfR+oZ5rXyemsLreRneQ/6GdXmZxNAaVOOM48ZdtvEeL/P46OYNv4AA"/></symbol><symbol id="tile-white" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAwBQCdASohAC8APq1GmEmmI6IhMcoAwBWJZwDScCWTZyRK7IIEGpyxqQe4xnupyblWAAD+9V2U/c2VDc72/vU9hXAi3qLP8e0icUU35T7Hae0Gi0k3KkC0tHbiVWtZPSEAeNY/d29yHHTQAAA="/></symbol><symbol id="tile-green" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRu4BAABXRUJQVlA4IOIBAACQCQCdASohAC8APrVQoEynJKMiJzgMkOAWiWcAw3ahoedEAQzHxZfQ/sCfrEXbmE7F2opFSDyDPkncNlyXg9nm/UpKPR+U01rC9B8vEyHpfUzxKsygAP76VfkRaBmQJIsRyKBN/cU39tIA4W8faRgv9EUU8VRINoDGAvea+r1NBi6G6sdj3pfm6BiUMmX//qmNQ2/hv/Z/5v4Jc/2KNEV155ffXYcl0JsVCOrcx//2ngkCYg4Bc5/500MlNbjcvknnvLRziH81rj7N6/E/lA95X9jIE+AhggE95Y/3X7CazN785hYxe8LyKr5Mki8l5o1vHqYI8cSzzXGvgIQz6xbmStLYy3Ge3+Ho74epxJPxe9R+e8Z0j+pznvx6okgrLCsGdgdGOod8wZZ8FCIIcY2cEWg4qwge26CIEiDeaR+imKi/dbKsy073ydSZgu+xjFrbk7EXilvlhAh10j2cYP+Sodr528PRhI54i8df+73AJ93vm9jhZDBHiKUPzhDPWXa3Jw5R5mVHCI89mf6kkpfO/cBYo2r3gkAbEsmkuBjk+xwabN0WnHQ4+MEiA0v/hG3JrdSph+brpt3iy+UBOumfCIII54T8+yF7iC7dwXurDf216QgvIlZRL/O8tHu2zdW4AA=="/></symbol><symbol id="tile-red" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRpQBAABXRUJQVlA4IIgBAAAwCACdASohAC8APqlGm0mmJCKhMdmd+MAVCWIAyNWoYZ6WcJs0C17CHf2Il8um8zmyZJSaUHP8n83r9Mzl07W/CSDn5oXL6IYJwAD++Qf5kxlZkUkw/D2LKjte33SDUy/4uV/otjhFnTO1OHwHO2JdEIpx1MN9D6FUCnUbomiOG3AeYk50bFrTkpnERibCNJoTMkafwIfBDlqZYRhuoeyt67sk42phX8psLkzE1LmzOMtw0/q/gRK4vDlwa9XfGCPQMjwQfXNBmxyFMHqDzfWLoHQgVmmC3uHGbf1+YZxLTALspF/b9vuJSd2rS6ORK6+EtLES3MbABS9CgMkaTc/6lcPy4d9fzyknoZ/6LOluc2fyWvTU+rgtB0m+UpeQ9n4mmt4XhVl2K684r/DrhVcFZJayzqpCiqGRIvHsZakt7txqNOPhGwDdRjbTZyWd6FlJbGR760Y35uus/dBWTIEgwRvbw7L4GI1pBJvFmR8k3MAI2HHzO2zylODv8zhKN+s0u+bPDxgAAA=="/></symbol></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 47"><defs>
+  <linearGradient id="honors-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f2e4"/><stop offset=".72" stop-color="#d8cfbd"/><stop offset="1" stop-color="#a99d87"/></linearGradient>
+  <linearGradient id="honors-face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffef9"/><stop offset=".48" stop-color="#fbfaf2"/><stop offset="1" stop-color="#eae5d9"/></linearGradient>
+  <linearGradient id="honors-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c2b69f"/><stop offset=".18" stop-color="#fffef8"/><stop offset=".82" stop-color="#f4f0e6"/><stop offset="1" stop-color="#b5a991"/></linearGradient>
+  <radialGradient id="honors-pip"><stop offset="0" stop-color="#fff9e8"/><stop offset=".28" stop-color="#c7d7d0"/><stop offset=".68" stop-color="#4e8581"/><stop offset="1" stop-color="#234c50"/></radialGradient>
+  <radialGradient id="honors-red"><stop offset="0" stop-color="#fff1df"/><stop offset=".25" stop-color="#ed9a7e"/><stop offset=".7" stop-color="#b82f37"/><stop offset="1" stop-color="#70212b"/></radialGradient>
+  <linearGradient id="honors-bamboo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#154a38"/><stop offset=".32" stop-color="#8ebc8a"/><stop offset=".56" stop-color="#2a8058"/><stop offset="1" stop-color="#123e31"/></linearGradient>
+  <linearGradient id="honors-bamboo-red" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7e242b"/><stop offset=".42" stop-color="#ed806a"/><stop offset="1" stop-color="#8f252e"/></linearGradient>
+</defs><symbol id="tile-east" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g>
+   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
+     font-size="20.5" font-weight="700" fill="#1d1c1a" stroke="#1d1c1a" stroke-width=".16">東</text>
+   
+   </symbol><symbol id="tile-south" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g>
+   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
+     font-size="18" font-weight="700" fill="#1d1c1a" stroke="#1d1c1a" stroke-width=".16">南</text>
+   
+   </symbol><symbol id="tile-west" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g>
+   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
+     font-size="20.5" font-weight="700" fill="#1d1c1a" stroke="#1d1c1a" stroke-width=".16">西</text>
+   
+   </symbol><symbol id="tile-north" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g>
+   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
+     font-size="18" font-weight="700" fill="#1d1c1a" stroke="#1d1c1a" stroke-width=".16">北</text>
+   
+   </symbol><symbol id="tile-white" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g>
+   <rect x="6.4" y="7.2" width="20.2" height="32.3" rx="1.2" fill="none" stroke="#e1ddd3" stroke-width=".55"/>
+   <path d="M8 9H25" stroke="#fff" stroke-width=".7"/></symbol><symbol id="tile-green" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g>
+   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
+     font-size="20.5" font-weight="700" fill="#1e6b42" stroke="#1e6b42" stroke-width=".16">發</text>
+   <path d="M9 36H24" stroke="#66936d" stroke-width=".6"/>
+   </symbol><symbol id="tile-red" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#honors-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#honors-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#honors-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g>
+   <text x="16.5" y="26" text-anchor="middle" dominant-baseline="middle" font-family="Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, serif"
+     font-size="20.5" font-weight="700" fill="#a21e2b" stroke="#a21e2b" stroke-width=".16">中</text>
+   
+   <path d="M9 37H24" stroke="#b85c5a" stroke-width=".6"/></symbol></svg>

@@ -1,1 +1,403 @@
-<svg xmlns="http://www.w3.org/2000/svg"><symbol id="tile-0p" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRoICAABXRUJQVlA4IHYCAADwDACdASohAC8APqFClUmmJCIhNV1dUMAUCWYAw+AODHnr4ACiudEmuZs2TF1QQzbxd/UHsFeVJ7HvRkICHzCw+CvsavM8aYmGNmX+bGpuOHOjcEsX856VCB9ByoA7sP18jPv7Jkv9T9T4BG2EEiYAAP74PTsb6WYzOkXNZ/pr75AY1o/FerZma0jnEU4JIY/lL+6XoSp+64BeCwPD65xaH3TYZpunh4vRCw83r6sCOqPZ4jBHei1GV76tCgHvYquEIp+irK7r5u7mAXCgdpC36htm/TiYazesQT0V1LKO4Yn9hEZfMW8J1I92nU0YTON9iansAzQvhnT6fTMy3MnaqmtUPM51S8zafepyJeJah/vWJ/lZjJ48SpXK+yYqY7D6+qtd2zuNjhy7TsS5g+P/H3XYrWJQi18gzObxOAhgXWtpaLsocXgs8DMP7o+pTz7rMnxSIput2cKi7/mF4u2aozs5fS1ZbMNmf1f4vYsiNyW9eAloYDHwOHaFj7HKS1j1ZvKQXTEKL/1NtfeaktYy+e2Q7etG0WtYRl/MdcwAbOsW0ETSumTbllDtekGPSrDPsPquN7jI3Fpv4SvrIfrm0QuoR3irr5Yec+GACqub9mZC6GX7m3i08SJkvQK+uE584xzpsOS6OcS/LDTfOJVq1ux2ypxehPvsorNc0fRIuObyY3j8yRbLeymb/z9rQyHRechFxf5X1vpfNcaoZl+icKyFudU8NOC5BsUK+UIZT3N5PHXFThhceFm3i3DbgddRVW4Y8tIcTQJhdeH4wBNCUVIVqgh5RisnBIP4611SnzzNHmqEJk8/EnXx+tz1DtWPWAwAAAA="/></symbol><symbol id="tile-1p" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRk4CAABXRUJQVlA4IEICAADQCwCdASohAC8APrVQn0wnJKKiJyyQ4BaJQBihcRAtL+2GgYCtplgaQKdF/h/1z85Xz77A/619DN7L37KmbJtt7P8zAhMTshyXGuRXPxYzW8YD7ttY7MuvlQTArXNy2vhqh0RtPnDwAP78QVkdMKDW38EQiW53cydWuepoRBGtb/w36YJs1hJyIfw4uZskHK+0kUGSgMugqKOG6ZQUZ3bpXlZKPO7hjaee38JePo2oyLw6CFmQBG9iAyO+Ubre7JqHYXeuZV/uXDV21+3HhhKR9rV7K1G7/fVhrHOOFBIJFF+PZ4INJ+ErtqooyfZwtpnlF1H/W7pjbVby4az1Y5tSXTD1NtpsH3vr693HAJhNYE3xO2yWlXGyqezvo/4SMbnPtyCuD6hZoW6MAXE6b3tI/PgCEdaZ5RiKoeN0YyKHg7kHmHa7vysyHpB4iwE1045zyj0odyVNnrLK7/stIG3zKtuQY/3inCH2EWNCpMSff4Fy871cpiks4g4KEHlaZwPQMOBsT85d8zl8dhyaHWcssgdrnu0fxzRsFa39z1h3JXbJilECoIepLjtcpMwvjy+bRpD9Pcq9uTyAg9x4OrDLNyxSk91Wrk3JDkTxaNzhhLDjqS+PAh/t2qDW6GCD+NE5nS4otgX57fyvvDtXZvdfeUxeqMhbJvZzm+827zlstt6TfZYooC3kTrR/Fx9rQk0uexU3/B/kkpBS+h+f1WgS0CYd3d3MUUQ3GzHM5rdy8aqfRsDGqBd+83GUzbw/GxAAAA=="/></symbol><symbol id="tile-2p" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRh4CAABXRUJQVlA4IBICAAAwCwCdASohAC8APqE+l0mmIyIhNV1dUMAUCWUAuzQKjgK4CVBDF/+r/XvO/8/ewV/KP7LvqH7GEX1twDq1j3yKZ7FbOAEL1zjkRoZHcjlq+n0mWV+To5L+IGCEUqWx1bx6MAD++QDRuZmyb9xgDeHrNts+zlCrDTze2SXNSLepu4HIesrdOZOpCp3/R/xC/P/Z/Vb3MrE7sh65NBCxbyDpL51JhqCxK9GrEpc224o7c6u6/84yDE745M3LBRSnTsG6QtEDz7cPNQTtYhW88qscWK3eKyVbKI/+QUVivrZURU35aP6Z+Tvs/cH1UnTPuA84khUwWF3M5AWIyfA4jvgugrXCR36GhBwMsSv7cjOwG52/G7v4HuXqiupoOh8vP6cXwspCDEf74FCkX17CubDRT7Ka5DhovVq9TzYhY898MjnxzOfbUb30SlABuCb5v9YRGdMeZki5gfz9JgJ852LZj2SYX4cMCA9xPRFThf7vBQLkrrEErwxC3+H6Xr+Gb6zxlc95ycb9HZGoujv1GP/VQTjMkDgFtQxpVZSM9INDOmp9ro9+/gfNEu1LZ6d67tV0AodQKDWkJoXUb44EIid+Qcy0NrPYZplBc7G1ffwn9uYQnWNw1JqTuxJf39b2k7OwRsfifgfogqcjpMSVe8xpCFwvA67N94KSQp6Pk7SA9c0tB0pZT6YCqi93LSOWgcAAAA=="/></symbol><symbol id="tile-3p" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRs4BAABXRUJQVlA4IMIBAABQCgCdASohAC8APrVUoUwnJKMiKrqpWOAWiWMAxETTpM0iBdASqeZd4yvpPf8frl7GYYDCTsOhl5N53WvB7k1hwEQiIPmgpKXFgDPb2GXhj+x69QN5v8NLUYOAAP72c4bkKGhOSpygACJPXnHEzGGiA1rSU1uh2umWWHjv1ej4srRKvD6s3Auv0EkpBXoy0fNoVQpYCtPRh46F1SrXFnI2Hg3lwlHa3eqCKa60wA7q7f6TtkUstyIw7+QtKc1lMKrXJBBHus8HEQBVfrlm3GCyMdbQI8XdGQpdVdVZ83pomRthC8rDzb7nz5R5nGan+CPbD6+SdU8K8HJy5YeGOpUaGUITkOfAWebwOB/WeSFJBIlNMWkBP5uoPrp5iusFsHI/WerUnjwzFCIrogZs3dvztaHuaC+8jqv8AfogsEPfHLOscPhaIPSZSdbpdWPR/XOS3r26kqhhAC9N5UA4VFDLV/a5N6oJ2ZDZwYVm+cUWZztOi1yORON9aFY7wXo20Yhzv/wywduuu18ryg5pSMxJZRs0wGoCgOJtpPDjIdavZjgLawYMHR2zn/g94Acg3FbbY2mzyu1/TO4+f2qRZFWDDAA="/></symbol><symbol id="tile-4p" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRiwCAABXRUJQVlA4ICACAAAQDACdASohAC8APrVEmkmnI6IhLisw4BaJZQC7IWrmj/uWNE6S3MywNIFMx8XH0h0zvsU9Df9jBdQpSWJe8ENDIrdF2rTrxQnoggQrNLTR2f1ggFhU+Oh5iYWvJ3O4bGzL45YWYnZwGwAA/vZziEYoyT4lys1EH+Wp/ALgic6lid4Ot8rzV+m0swoWym93KX9ZS7ms9WzmhxIGu0OvjlpIB/iLxVxiZ8/eQO9Cf13cGXQlQrBT0KQAJW8vPOp1S84G1Pjh4+uEnicOT8/vRzjeZyztyh3/zicM+KhtuBLxheADe05e/5dZOBUCo8Ll2j0sMJs108n5grrUket876cM+OfvdxRVAUjeYsPxktWTHFVHnrRnNV/wL/Ta0SaFMY9X9i/cX++JdqQMvAP1wtDVBEjql9//L45/EDpBBgclcL026/0e/r61T/mCeWivjmv90MapS5wLblzQjZkVzzCF0HjFsVu4SQcQc1OaVlKbqyS76VBY7qJ7oAgrmT9VdU5iOQyUS6rvsqdgItBsz2H8OjiqIstv1na4PPWvMhLHiMx3Ji5C4t27MB7jbsnypfN/3BtWD5GWvPberJFFKyyQz8b2NpHg4SXbwuetiG9Hu1kLHDM8c3yIfXBuj+KttWc3ymXEBvXjM63/KoGfnphwR/OG916gxUMyknrEfmjEgw4WV673Xnycta6usIrOqBs2Zr+V+sRETi8BHsgPaAAA"/></symbol><symbol id="tile-5p" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRooCAABXRUJQVlA4IH4CAACQDACdASohAC8APqlAmEmmI6IhNV1YAMAVCWMAvnuk/k61z5c8BcBKk50/+O8Wv0h7BnlO+uT0QByUZD2XsZyG9uV6vBVsN1KciW6M3rqIzBON/Fgg3Cxjips9N2p7IbXltpOntAUdEAZU9IIAAP74PTm3/BIrW7p1YJLgLJrUikk/0Ojd1IRA77XwuBKCSJyoBjwYHYq2ATkNrSxp8mhopyhLRjAhJOJIzQAkhT4GxoU+EpcDIHER4al0fPwdn2nJSALTxYnST8ocMZwksPsZv+tbmbnUagAYukCe/36exZrpvEPY6qhJi+hD/56jSfxdGm9sGTk3lcUa3jtFPxKV0diO8gH2L6n9oLPkoqcgD/UtzIy13OmfEBAm7pAcMOKBawz28aBrb1URbKefn/FP4V7p4CXwp+bJ21vTGtboWppv86EULz6Wmn8/FreCf53DXnpfKxbOsoxclpEZXLzi7ny3aiiB/S9uMqJ/JDhmtQVNUhDBsCUzkcoOvej4mJLfzhoaHjHtubvTPHY3Ddj3Ba24mtIxCj9xVbWmSLt1OmCTW4Wl17TqBjGtqABeDko4JAk1lv8nvmDEIZz9YjjrCpGVvUPcJWA29Qav2arj9i2wolkD/Jtxjdm7iKuOvkohlunxi4thS0RNfm+2nhM3j/Mi8l5w58BUJobUs5yw/EARmAL8wOGtlOBArGnMr3KzEf3FXEACFmMVZHiarfaJn0PcuLeI0+tYnRlqbmjCM1E4wNq29ByOokhc+JwkaveHXuq20Lt8JXHvtr+fTsYqNwkkw2qYdtO1DByOhDYs4DxBAj7CYjU2ardvwiXX5lOwNyHfounoOAmzwySAAA=="/></symbol><symbol id="tile-6p" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRi4CAABXRUJQVlA4ICICAABwCwCdASohAC8APqFGlkmmJCIhNV1dUMAUCUAYwV5E++OPXASrkZX4x/p3gR+ir+sxCQf1NTBwyfbX5xgP5jOF5DDCOJlGqxiqzYfNw80/UIycwjEkv329DyPYAIR4ZGElIT0wAP74PTsaAaIGjfuaiyHWdTnvthggx4ATQ+p2s3sqcZP3ZfVqWuIW7xfK28uot4JhpygCiQIyQ/3X+94uxRz5xGq63yXz67iO/6deiTav4AILT3FqT57N/xtqAtINw7MKf3PLwM+3doO4SG1eAL9IvI4bkGt/YSctJFbH5kYd3GYST2HMAOZiZj4vkTiO7xSttgFq3F/odRe8W6sjNgpP9SqW1SiT0tFyU+02pQKN4W6lcckpzqwxvOke4LjSPQES17b/sWjmDBPuyoz8cyOoVfUMGPeZiQxCfc96BtdbDXsw6qPN630Z8yojww4vfgxu+EErkvCqC6LzsV9QUfhrrPJn1GuNI0FGpzOMou7htXNp9OD4kfkkNuLMd02dnqagxp8BADuuJG86KYJ0R+AciOlGta2tRqqUKC8uXZjB58AFM8YbBAtwR8JPNPl3HSodB+Wc5MHjDSOiKpL4sj0zm5imJurmbgqV7pAtz8/vb6MCGrsD2a9xUniKI9THmM26l4bE3LsQwbxwa7fYgrHmWR+xweRBEa5QvkgfvLHCTT9/475ERzfnhMx8b9feanX5yyHTOF0Fmyj3peroAAA="/></symbol><symbol id="tile-7p" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRvoBAABXRUJQVlA4IO4BAACQCgCdASohAC8APrVIm0mnJCIhMdmaAOAWiUAYOgEDslzAlTY0zxiUWHsPDjwEnT+7YqYDK3oiiyKwM3exczlKiT2xhWQXPDtijHEcVtTyO/f17r8vcua0PDioSYAA/vdmHCA+qqBHr3qRrgfDjq5O7e3yqMbPLUuGtum35mUfqxqKrPDil8PWmqVJZoB4RX0CfmohcRGzvWQ3T1J9MmCZJ545Y7vN5Igz7P/mX2WQTWHfUamibUVD4i+bMAwMzB9VENLgMTxE/QY7ynH8wORmAaVXSH65wvFM/oZBvrnnNa/RsAFbGtHLN6tlOMIy4IpqrHv6BLo7s5N9VwWmcH4z9ti2QLSUQcH1pdog/XAuiGANy8lGghpvsmJ0i0tJFQgDYU2Ict2z4petiXkRXKvUObqhn/8bcgzfgA6Iq+9piF6cs94+xeLuIbUMyaetH9FXXA6apjMn+YNAXzKJeq+6RSMwTNUi0Bhd2dd9w+ZsKvvWGSPownR4Je8xZ1y4u0LYyQxcS56r8txqUsF1c/m2PVqet52/CIdH+vtTbZyTpDqj5BCcMDm6JFEON5/4goTXtBUhcgbnKoeeCRVjrO3zcJ2d6uvX6MMdNK2Fmkeo1SBV/rMFyJq/JU1VI2/bIdsi99GUZtp/SYPfTMAAAA=="/></symbol><symbol id="tile-8p" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRggCAABXRUJQVlA4IPwBAABwCgCdASohAC8APqE+lUmmI6IhNU1QwBQJZQDB0AmFmGYEqWGh+Lj6s6ar2AftiSSOO8AMJwbXgScoLwj+6bE+chF0+2YsC5dPTgxFBRqY//BnxujGEWMmq0j0wAD++D055Ap2TCj2ddC/wD2dY27upRN+4Kj2uX/ITbC7kb4Bvq8cdVY4MNvwItV6vJaXsge8JrZTsfCbCZNs0zb/RMEwwAxiYtjuI7BZCti89kprPM3sPdSCbHZ8Ki3lDYBnB4kzDDwG2l16jXPnZTmnVR9u/bLfsy3aHiGhq9gCV+SmEPOa2yRD7Abiu8561HbsrSH//v/yC/SUTVB52p1oax0cVkng66KXiQKiyHV4RwbVHhQVjE8UnsQ/3RU3BfGxOd0734sUXF+iPSlzOU4QpJE1iXE+Uv5J9AXBCP6Gm3UcYhtjsUowE9iddZxGFpDafez+NEX6iIVX4CPm1oSs9BDl3cfQ54vipevTrnp9DZEiNoKu7gXzTEYGyWkyzumjJCxbY3Dvpx18MgJqdx+L15R+ei2KYxd9W5TbgmrOw9WhDF2JwOH6xldaKN02F5AWljo5cSSpDLXENpF6c87VNfDJCN2Dl27HC4EqQZBRgrVPoxCrXmtw/6XgYNtPmlUj3ySXmXMIw6RCEc0bCYRz3G9YcaC6/lLCmVfQn7wA"/></symbol><symbol id="tile-9p" viewBox="0 0 33 47"><image width="33" height="47" href="data:image/webp;base64,UklGRngCAABXRUJQVlA4IGwCAACQCwCdASohAC8APqVAmUmmI6KiNUgAwBSJZQC7B21fA+s76BWgywNJZNN8ZX1l01/rsHC/MyUngeyc5EfTylrJ4pL6QvdHvfHfswyByfOGDfSNPOIpvnre0kJnvuL3+qM1OgRYAAD++D06EZdF+g9Q+6WbB7xsFVVV3lMNsR1iiGHmrr6xCyIoh4jZrnLlfM//R+yTXtw1Z2WAWB4imCzJRHc9MNXlglvqzLfbxidftWp9726W1ovlhOgPRNsKEs2W0/q+hpqYh0tpxHGeFVJJ84jyTJeazfZOQqDISZa0/QBtYiWVEj7FTaM50X2heYL3EphpC+888RBECwHJOeDH1iXz/Tkm4Af/9N/AmLiCM4CaanNE/dZhjlgmnIoinfZv37gm8Y6boqvPHqdaMffHe8USbOPeYpdED4QnOHUJKgcPlHPJulxOkm1TnNd21OUz0hb49APDPjY3KnRItywlj53OdXyBFq4sf5/5noMq75dyh+8Z/Ef3XyfYt/CHMe8KhD8sqKrefvl1xPcZH7nuoB0an1tnXmTFXEL3rjcRQUTJ5vNAm7Vur6F/qJHmLkLYV6e5N++GfGDp2ExRTK7KKZ73PiBz9Ei5gvlH+KWlTno4yImPg+VAMkfGZJB9Ohjg/uL+4WhJtaeYcJKAihrU2hFLtNf7Mn4v6xMaBU4AdvTWlIwSqhBR3T7kWcvuTE5MX+2lEfXYfgl9CWEKhky3yPYMpgQ59Di5W0XWuXw+XLTJxK3sAkZvQrTexoRLarGRrRI15flim7MBBngPj/CP5LQ+8yJsx3dAdIvj58S/QeVqwDXubrl00r/AAA=="/></symbol></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 47"><defs>
+  <linearGradient id="pinzu-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f2e4"/><stop offset=".72" stop-color="#d8cfbd"/><stop offset="1" stop-color="#a99d87"/></linearGradient>
+  <linearGradient id="pinzu-face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffef9"/><stop offset=".48" stop-color="#fbfaf2"/><stop offset="1" stop-color="#eae5d9"/></linearGradient>
+  <linearGradient id="pinzu-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c2b69f"/><stop offset=".18" stop-color="#fffef8"/><stop offset=".82" stop-color="#f4f0e6"/><stop offset="1" stop-color="#b5a991"/></linearGradient>
+  <radialGradient id="pinzu-pip"><stop offset="0" stop-color="#fff9e8"/><stop offset=".28" stop-color="#c7d7d0"/><stop offset=".68" stop-color="#4e8581"/><stop offset="1" stop-color="#234c50"/></radialGradient>
+  <radialGradient id="pinzu-red"><stop offset="0" stop-color="#fff1df"/><stop offset=".25" stop-color="#ed9a7e"/><stop offset=".7" stop-color="#b82f37"/><stop offset="1" stop-color="#70212b"/></radialGradient>
+  <linearGradient id="pinzu-bamboo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#154a38"/><stop offset=".32" stop-color="#8ebc8a"/><stop offset=".56" stop-color="#2a8058"/><stop offset="1" stop-color="#123e31"/></linearGradient>
+  <linearGradient id="pinzu-bamboo-red" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7e242b"/><stop offset=".42" stop-color="#ed806a"/><stop offset="1" stop-color="#8f252e"/></linearGradient>
+</defs><symbol id="tile-0p" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#pinzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#pinzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#pinzu-face)" stroke="#df9589" stroke-width=".85"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g><g transform="translate(16.5 12) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-red)" stroke="#9c2731" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#f2c2a4" stroke-width=".48"/>
+   <circle r="1.25" fill="#a82f37" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.2 22) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-red)" stroke="#9c2731" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#f2c2a4" stroke-width=".48"/>
+   <circle r="1.25" fill="#a82f37" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 22) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-red)" stroke="#9c2731" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#f2c2a4" stroke-width=".48"/>
+   <circle r="1.25" fill="#a82f37" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(16.5 32) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-red)" stroke="#9c2731" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#f2c2a4" stroke-width=".48"/>
+   <circle r="1.25" fill="#a82f37" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g></g></symbol><symbol id="tile-1p" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#pinzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#pinzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#pinzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g><g transform="translate(16.5 22) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g></g></symbol><symbol id="tile-2p" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#pinzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#pinzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#pinzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g><g transform="translate(9.2 13) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 32) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g></g></symbol><symbol id="tile-3p" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#pinzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#pinzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#pinzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g><g transform="translate(9.2 11) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(16.5 22) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-red)" stroke="#9c2731" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#f2c2a4" stroke-width=".48"/>
+   <circle r="1.25" fill="#a82f37" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 33) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g></g></symbol><symbol id="tile-4p" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#pinzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#pinzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#pinzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g><g transform="translate(9.3 12) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.7 12) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.3 33) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.7 33) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g></g></symbol><symbol id="tile-5p" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#pinzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#pinzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#pinzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g><g transform="translate(9.3 12) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.7 12) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(16.5 22.5) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-red)" stroke="#9c2731" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#f2c2a4" stroke-width=".48"/>
+   <circle r="1.25" fill="#a82f37" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.3 33) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.7 33) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g></g></symbol><symbol id="tile-6p" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#pinzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#pinzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#pinzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g><g transform="translate(9.2 10.5) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 10.5) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.2 22) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 22) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.2 33.5) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 33.5) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g></g></symbol><symbol id="tile-7p" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#pinzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#pinzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#pinzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g><g transform="translate(9.2 10) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 10) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.2 20) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 20) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.2 30) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(16.5 35) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 30) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g></g></symbol><symbol id="tile-8p" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#pinzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#pinzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#pinzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g><g transform="translate(9.2 10) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 10) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.2 17.5) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 17.5) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.2 25) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 25) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.2 32.5) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 32.5) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g></g></symbol><symbol id="tile-9p" viewBox="0 0 33 47">
+  <g>
+    <rect x="1.1" y="1.55" width="30.8" height="44.8" rx="3.1" fill="#827a6d" opacity=".28"/>
+    <rect x="1" y=".55" width="31" height="45.2" rx="3.4" fill="url(#pinzu-side)" stroke="#aaa08e" stroke-width=".55"/>
+    <path d="M4 44.7H29.1" stroke="#a89c85" stroke-width=".7" opacity=".85"/>
+    <rect x="1.65" y=".85" width="29.7" height="42.6" rx="3" fill="url(#pinzu-edge)" stroke="#fdfbf4" stroke-width=".55"/>
+    <rect x="2.65" y="1.75" width="27.7" height="40.3" rx="2.25" fill="url(#pinzu-face)" stroke="#e0dbcf" stroke-width=".55"/>
+    <path d="M4.2 3.2H28.7" stroke="#fff" stroke-width=".65" opacity=".95"/>
+    <path d="M4.2 40.8H28.7" stroke="#d8d0c0" stroke-width=".5" opacity=".55"/>
+    <path d="M3.3 5V38" stroke="#fff" stroke-width=".45" opacity=".6"/>
+  </g><g><g transform="translate(9.2 10) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(16.5 10) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 10) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.2 22) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(16.5 22) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 22) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(9.2 34) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(16.5 34) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g><g transform="translate(23.8 34) scale(1)">
+   <circle r="3.05" fill="url(#pinzu-pip)" stroke="#31585a" stroke-width=".52"/>
+   <circle r="2.27" fill="none" stroke="#e0e8db" stroke-width=".48"/>
+   <circle r="1.25" fill="#23515a" opacity=".88"/>
+   <circle r=".53" fill="#fff9eb" opacity=".92"/>
+   <path d="M-1.95 -1.55Q0 -2.95 1.7 -1.4" fill="none" stroke="#fff" stroke-width=".42" opacity=".75"/>
+ </g></g></symbol></svg>
