@@ -95,13 +95,31 @@ const assert = require("node:assert/strict");
   await page.locator("#meldRank").selectOption("3");
   assert.deepEqual(await page.locator("#meldPreview .meld-preview-tile small").allTextContents(), ["三筒","四筒","五筒"],
     "chi preview must clearly show three consecutive pinzu tiles");
+  await page.locator("#meldRed").check();
+  assert.deepEqual(await page.locator("#meldPreview .meld-preview-tile small").allTextContents(), ["三筒","四筒","赤五筒"],
+    "red chi preview must replace the included five with exactly one red five");
+  await page.locator("#addMeld").click();
+  assert.match(await page.locator("#meldList").innerText(), /チー：三筒・四筒・赤五筒/,
+    "red chi must remain marked red after it is added");
+  await page.locator("#meldList [data-meld-remove]").click();
+  await page.locator("#meldRed").uncheck();
   await page.locator("#addMeld").click();
   assert.match(await page.locator("#meldList").innerText(), /チー：三筒・四筒・五筒/,
-    "chi must be added as a meld with the generated sequence");
+    "chi must still add normal fives when the red checkbox is off");
   assert.equal(await page.locator("#handCount").innerText(), "0 / 10枚",
     "integrated meld entry must update the concealed hand size");
   await page.locator("#meldList [data-meld-remove]").click();
   await page.locator("#meldType").selectOption("triplet");
+  await page.locator("#meldSuit").selectOption("p");
+  await page.locator("#meldRank").selectOption("5");
+  await page.locator("#meldRed").check();
+  assert.deepEqual((await page.locator("#meldPreview .meld-preview-tile small").allTextContents()).sort(), ["五筒","五筒","赤五筒"].sort(),
+    "red pon preview must contain one red five and two normal fives");
+  await page.locator("#addMeld").click();
+  assert.match(await page.locator("#meldList").innerText(), /ポン：赤五筒・五筒・五筒/,
+    "red pon must remain marked red after it is added");
+  await page.locator("#meldList [data-meld-remove]").click();
+  await page.locator("#meldRed").uncheck();
   await page.locator("#meldSuit").selectOption("z");
   await page.locator("#meldRank").selectOption("5");
   assert.equal(await page.locator("#meldPreview .meld-preview-tile").count(), 3,
@@ -185,6 +203,50 @@ const assert = require("node:assert/strict");
   const tenpaiText = await page.locator("#discardResult .discard-current-status").innerText();
   assert.match(tenpaiText, /ツモ前の13枚は聴牌/, "tenpai before a non-winning draw must be identified");
   assert.doesNotMatch(tenpaiText, /ツモ和了成立/, "a non-winning draw must not be called agari");
+
+  // End-to-end: a red five in a called chi is scored as one aka-dora.
+  await page.locator("#clearHand").click();
+  await page.locator("#meldType").selectOption("run");
+  await page.locator("#meldSuit").selectOption("p");
+  await page.locator("#meldRank").selectOption("3");
+  await page.locator("#meldRed").check();
+  await page.locator("#addMeld").click();
+  for (const tile of ["1m","2m","3m","1s","2s","3s","5z","5z","4p","4p"]) {
+    await page.locator('[data-tile="' + tile + '"]').click();
+  }
+  await page.locator("#targetWin").click();
+  await page.locator('[data-tile="5z"]').click();
+  await page.locator("#calculate").click();
+  assert.equal(await page.locator("#calcError").isVisible(), false,
+    "red chi score calculation must succeed: " + await page.locator("#calcError").innerText());
+  const redChiScore = await page.locator("#calcResult").innerText();
+  assert.match(redChiScore, /赤ドラ[\s\S]*1翻/,
+    "one red five in a called chi must add one red-dora han: " + redChiScore);
+  assert.match(redChiScore, /2翻/,
+    "open white-dragon yaku plus the red chi must total two han: " + redChiScore);
+
+  // End-to-end: a red five in a called pon follows the same scoring path.
+  await page.locator("#clearHand").click();
+  await page.locator("#meldList [data-meld-remove]").click();
+  await page.locator("#meldType").selectOption("triplet");
+  await page.locator("#meldSuit").selectOption("p");
+  await page.locator("#meldRank").selectOption("5");
+  await page.locator("#meldRed").check();
+  assert.deepEqual((await page.locator("#meldPreview .meld-preview-tile small").allTextContents()).sort(), ["五筒","五筒","赤五筒"].sort());
+  await page.locator("#addMeld").click();
+  for (const tile of ["1m","2m","3m","1s","2s","3s","5z","5z","4p","4p"]) {
+    await page.locator('[data-tile="' + tile + '"]').click();
+  }
+  await page.locator("#targetWin").click();
+  await page.locator('[data-tile="5z"]').click();
+  await page.locator("#calculate").click();
+  assert.equal(await page.locator("#calcError").isVisible(), false,
+    "red pon score calculation must succeed: " + await page.locator("#calcError").innerText());
+  const redPonScore = await page.locator("#calcResult").innerText();
+  assert.match(redPonScore, /赤ドラ[\s\S]*1翻/,
+    "one red five in a called pon must add one red-dora han: " + redPonScore);
+  assert.match(redPonScore, /2翻/,
+    "open white-dragon yaku plus the red pon must total two han: " + redPonScore);
   await page.reload({ waitUntil: "networkidle" });
   await page.locator("#players").selectOption("3");
   assert.equal(await page.locator('#tilePalette [data-tile="2m"]').count(), 0, "sanma palette must omit 2m");
