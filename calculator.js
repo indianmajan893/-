@@ -123,30 +123,58 @@ function renderTiles(){
 }
 function showError(s){$("calcError").textContent=s;$("calcError").hidden=false;$("calcResult").hidden=true;}
 function clearError(){$("calcError").hidden=true;}
-function validTileCode(s){return /^(?:[1-9][mps]|[1-7]z|0[mps])$/.test(s);}
-function parseTileList(value){
- const items=value.split(/[\s,、]+/).filter(Boolean);
- if(items.some(x=>!validTileCode(x)))throw new Error("牌の入力形式が正しくありません。例：1m,2m,3m / 1p / 5z");
- return items;
+function meldInputOptions(){
+ const type=$("meldType").value,suit=$("meldSuit").value,chi=type==="run";
+ $("meldRankLabel").textContent=chi?"順子の開始数字":"数字・字牌";
+ $("meldSuit").querySelector('option[value="z"]').disabled=chi;
+ if(chi&&suit==="z")$("meldSuit").value="m";
+ const actualSuit=$("meldSuit").value,max=chi?7:(actualSuit==="z"?7:9);
+ const labels=actualSuit==="z"?["東","南","西","北","白","發","中"]:Array.from({length:max},(_,i)=>String(i+1));
+ const select=$("meldRank"),prev=select.value;
+ select.innerHTML=labels.map((label,i)=>'<option value="'+(i+1)+'">'+label+'</option>').join("");
+ if([...select.options].some(o=>o.value===prev))select.value=prev;
+ const rank=Number(select.value),allowRed=actualSuit!=="z"&&(chi?rank<=5&&rank+2>=5:rank===5);
+ $("meldRedWrap").hidden=!allowRed;if(!allowRed)$("meldRed").checked=false;
+ $("meldFromWrap").hidden=type==="ankan";
+ const three=$("players").value==="3",chiOption=$("meldType").querySelector('option[value="run"]');
+ chiOption.disabled=three;chiOption.hidden=three;
+ if(three&&type==="run")$("meldType").value="triplet";
+ renderMeldPreview();
+}
+function selectedMeldTiles(){
+ const type=$("meldType").value,suit=$("meldSuit").value,rank=Number($("meldRank").value);
+ if(!rank)return [];
+ if(type==="run"){
+  if(suit==="z")throw new Error("チーは萬子・筒子・索子のみです。");
+  const tiles=[rank,rank+1,rank+2].map(n=>n+suit);
+  if($("meldRed").checked){const i=tiles.indexOf("5"+suit);if(i>=0)tiles[i]="0"+suit;}
+  return tiles;
+ }
+ const count=["daiminkan","shouminkan","ankan"].includes(type)?4:3;
+ const tiles=Array(count).fill(rank+suit);
+ if($("meldRed").checked&&rank===5&&suit!=="z")tiles[0]="0"+suit;
+ return tiles;
+}
+function renderMeldPreview(){
+ const preview=$("meldPreview");if(!preview)return;
+ try{const tiles=selectedMeldTiles();preview.innerHTML='<span class="meld-preview-label">追加される牌</span><div>'+tiles.map(t=>'<span class="meld-preview-tile">'+tileFace(t)+'<small>'+tileName(t)+'</small></span>').join("")+'</div>';}
+ catch(e){preview.textContent=e.message;}
 }
 function addMeld(){
  try{
   if(state.melds.length>=4)throw new Error("鳴き面子・槓は合計4組までです。");
-  const type=$("meldType").value,tiles=parseTileList($("meldTiles").value);
-  const expected=type==="daiminkan"||type==="shouminkan"||type==="ankan"?4:3;
-  if(tiles.length!==expected)throw new Error(`${type.includes("kan")?"槓":"面子"}は${expected}枚入力してください。`);
+  const type=$("meldType").value,tiles=selectedMeldTiles(),expected=["daiminkan","shouminkan","ankan"].includes(type)?4:3;
+  if(tiles.length!==expected)throw new Error("面子・槓の牌数が正しくありません。");
   const players=Number($("players").value);
   if(players===3&&type==="run")throw new Error("三麻ではチーできません。");
   if(players===3&&tiles.some(t=>t[1]==="m"&&Number(t[0])>=2&&Number(t[0])<=8))throw new Error("三麻では二萬〜八萬を使用できません。");
   if(players===3&&tiles.includes("0m"))throw new Error("三麻では赤五萬を使用できません。");
-  const all=[...state.hand,...(state.win?[state.win]:[]),...state.melds.flatMap(m=>m.tiles),...tiles];
-  const counts={};
+  const all=[...state.hand,...(state.win?[state.win]:[]),...state.melds.flatMap(m=>m.tiles),...tiles],counts={};
   all.forEach(t=>{const key=t[0]==="0"?"5"+t[1]:t;counts[key]=(counts[key]||0)+1;});
   if(Object.values(counts).some(n=>n>4))throw new Error("同じ種類の牌は合計4枚までです。");
-  const from=$("meldFrom").value;
-  const meld=type==="ankan"?createMeld({type,tiles}):createMeld({type,tiles,from});
+  const from=$("meldFrom").value,meld=type==="ankan"?createMeld({type,tiles}):createMeld({type,tiles,from});
   state.melds.push({...meld,label:({run:"チー",triplet:"ポン",daiminkan:"明槓",shouminkan:"加槓",ankan:"暗槓"})[type]});
-  $("meldTiles").value="";renderTiles();clearError();
+  renderTiles();meldInputOptions();clearError();refreshAnalysisIfVisible();
  }catch(e){showError(e.message);}
 }
 function ceil100(v){return Math.ceil(v/100)*100;}
@@ -481,9 +509,13 @@ function setup(){
  $("seat").addEventListener("change",()=>updatePlayerOptions("seat"));
  $("selfRole").addEventListener("change",()=>updatePlayerOptions("role"));
  $("winType").addEventListener("change",updatePlayerOptions);
- $("meldType").addEventListener("change",updatePlayerOptions);
+ $("meldType").addEventListener("change",()=>{meldInputOptions();updatePlayerOptions();});
+ $("meldSuit").addEventListener("change",meldInputOptions);
+ $("meldRank").addEventListener("change",renderMeldPreview);
+ $("meldRed").addEventListener("change",renderMeldPreview);
  $("doubleRiichi").addEventListener("change",()=>{if($("doubleRiichi").checked)$("riichi").checked=true;});
  $("riichi").addEventListener("change",()=>{if(!$("riichi").checked)$("doubleRiichi").checked=false;});
  updatePlayerOptions();
+ meldInputOptions();
 }
 setup();
