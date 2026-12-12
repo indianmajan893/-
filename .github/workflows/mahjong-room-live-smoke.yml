@@ -114,7 +114,7 @@ jobs:
                 null, { timeout: 20000 });
 
               // Exercise the actual in-room save button with the full 14-card map,
-              // including the renamed 道連れ key that previously failed server validation.
+              // Preserve the stable 道連れ card key while validating 大外れ as the probability tier.
               await page.locator('#chanceSettings').waitFor({ state: 'visible', timeout: 15000 });
               await page.locator('#chanceSettings > summary').click();
               await page.locator('#chanceEditor input').first().waitFor({ state: 'visible', timeout: 10000 });
@@ -151,9 +151,9 @@ jobs:
               }, createdCode);
               assert.equal(savedChance?.chance_card_settings?.道連れ, true);
               const savedOdds = savedChance?.chance_probabilities || {};
-              assert.ok(Number.isInteger(Number(savedOdds.道連れ)));
+              assert.ok(Number.isInteger(Number(savedOdds.大外れ)));
               assert.equal(Object.values(savedOdds).reduce((sum, value) => sum + Number(value), 0), 100);
-              assert.equal(savedOdds.大外れ, undefined);
+              assert.equal(savedOdds.道連れ, undefined);
 
               await page.locator('#dissolveButton').waitFor({ state: 'visible', timeout: 15000 });
               page.once('dialog', dialog => dialog.accept());
