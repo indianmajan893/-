@@ -145,7 +145,7 @@ test("server chance-settings validation accepts 道連れ for both card and prob
 
 test("all fourteen original manga chance-card illustrations are used without emoji substitution", () => {
   assert.match(game, /function chanceCardArtMarkup\(cardName\)/);
-  assert.match(game, /assets\/chance-card-\"\+String\(index\+1\)\.padStart\(2,\"0\"\)\+\"\.webp\?v=20261213-chance-card-mobile-img-v1/);
+  assert.match(game, /assets\/chance-card-\"\+String\(index\+1\)\.padStart\(2,\"0\"\)\+\"\.webp\?v=20261213-chance-card-realesrgan-v2/);
   assert.doesNotMatch(game, /chance-card-art-symbol/);
   const art = fs.readFileSync("assets/chance-art.svg", "utf8");
   for (let i = 1; i <= 14; i++) {
@@ -155,5 +155,5 @@ test("all fourteen original manga chance-card illustrations are used without emo
   }
   assert.match(css, /\.chance-card-option \.chance-card-art\{[^}]*height:112px/s);
   assert.match(html, /style\.css\?v=20261212-mobile-header-row-v1/);
-  assert.match(html, /game\.js\?v=20261213-chance-card-mobile-img-v1/);
+  assert.match(html, /game\.js\?v=20261213-chance-card-realesrgan-v2/);
 });
