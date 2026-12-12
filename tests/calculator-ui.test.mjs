@@ -97,6 +97,12 @@ for (const players of [3,4]) {
 
 
 assert.ok(html.includes('class="meld-input-area"'), "meld and kan inputs must be integrated into the hand panel");
+assert.ok(html.includes("赤五（赤ドラ）を1枚含める"), "meld entry must clearly identify the optional aka-dora inclusion");
+assert.ok(js.includes('if($("meldRed").checked){const i=tiles.indexOf("5"+suit);if(i>=0)tiles[i]="0"+suit;}'),
+  "chi must substitute exactly one included five with the red five");
+assert.ok(js.includes('if($("meldRed").checked&&rank===5&&suit!=="z")tiles[0]="0"+suit;'),
+  "pon/kan must substitute exactly one selected five with the red five");
+
 assert.ok(!html.includes('id="meldTiles"'), "legacy free-text meld input must be removed");
 for (const id of ["meldType","meldSuit","meldRank","meldRed","meldFrom","meldPreview","meldList","addMeld"]) {
   assert.ok(html.includes('id="' + id + '"'), "meld input control missing: " + id);
