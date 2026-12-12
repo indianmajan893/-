@@ -1,0 +1,127 @@
+name: Live Mahjong room creation smoke test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'game.js'
+      - 'index.html'
+      - 'style.css'
+      - '.github/workflows/mahjong-room-live-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mahjong-room-live-smoke
+  cancel-in-progress: false
+jobs:
+  live-room-create:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for GitHub Pages to publish the latest app
+        env:
+          PAGE_URL: https://indianmajan893.github.io/-
+        run: |
+          set -euo pipefail
+          expected='20261212-manga-independent-cards-v20'
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error "$PAGE_URL/" -o /tmp/live-index.html 2>/dev/null && grep -q "$expected" /tmp/live-index.html; then
+              echo "Latest Mahjong asset version is published"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Timed out waiting for the latest Pages deployment"
+          exit 1
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Create and dissolve a real production room
+        env:
+          PAGE_URL: https://indianmajan893.github.io/-
+        run: |
+          cat > /tmp/mahjong-live-room-smoke.cjs <<'EOF'
+          const { chromium } = require('playwright');
+          const assert = require('node:assert/strict');
+
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const page = await browser.newPage();
+            page.setDefaultTimeout(30000);
+            const pageErrors = [];
+            page.on('pageerror', error => pageErrors.push(error.message));
+            let createdCode = null;
+            let dissolved = false;
+            try {
+              await page.goto(process.env.PAGE_URL + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+              await page.waitForFunction(() =>
+                window.__mahjongAppReady === true &&
+                document.getElementById('connectionStatus')?.textContent === 'オンライン',
+                null, { timeout: 60000 });
+
+              const name = '本番検証' + Date.now().toString().slice(-8);
+              await page.locator('#name').fill(name);
+              await page.locator('#createButton').click();
+
+              await page.waitForFunction(() => {
+                const toast = document.getElementById('toast')?.textContent || '';
+                return toast.includes('ルームを作成しました') ||
+                  toast.includes('ルーム作成エラー') ||
+                  toast.includes('チャンスカード設定を確認') ||
+                  toast.includes('NGカードが不足');
+              }, null, { timeout: 45000 });
+
+              const firstResult = await page.locator('#toast').innerText();
+              if (!firstResult.includes('ルームを作成しました')) {
+                throw new Error('Production create-room failed before success: ' + firstResult);
+              }
+
+              await page.waitForFunction(() =>
+                document.getElementById('gamePanel')?.hidden === false &&
+                /^\\d{6}$/.test(document.getElementById('roomCode')?.textContent?.trim() || ''),
+                null, { timeout: 30000 });
+
+              createdCode = (await page.locator('#roomCode').innerText()).trim();
+              assert.match(createdCode, /^\\d{6}$/);
+              await page.waitForFunction(() =>
+                document.getElementById('playerCount')?.textContent?.includes('1 /'),
+                null, { timeout: 20000 });
+
+              await page.locator('#dissolveButton').waitFor({ state: 'visible', timeout: 15000 });
+              page.once('dialog', dialog => dialog.accept());
+              await page.locator('#dissolveButton').click();
+              await page.waitForFunction(() =>
+                document.getElementById('gamePanel')?.hidden === true &&
+                document.getElementById('toast')?.textContent?.includes('ルームを解散しました'),
+                null, { timeout: 20000 });
+              dissolved = true;
+
+              assert.deepEqual(pageErrors, []);
+              console.log('LIVE_MAHJONG_ROOM_CREATE_OK', JSON.stringify({
+                roomCode: createdCode,
+                playerCount: '1',
+                dissolved,
+                pageErrors: pageErrors.length
+              }));
+            } finally {
+              if (createdCode && !dissolved) {
+                try {
+                  await page.evaluate(async code => {
+                    if (typeof rpcWithAuth === 'function') {
+                      await rpcWithAuth('dissolve_game_room', { p_code: code });
+                    }
+                  }, createdCode);
+                } catch (cleanupError) {
+                  console.error('ROOM_CLEANUP_FAILED', cleanupError.message);
+                }
+              }
+              await browser.close();
+            }
+          })().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          EOF
+          NODE_PATH="$PWD/node_modules" PAGE_URL="$PAGE_URL" node /tmp/mahjong-live-room-smoke.cjs
