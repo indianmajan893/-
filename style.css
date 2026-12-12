@@ -589,7 +589,7 @@ select:focus {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 25px;
+  bottom: calc(25px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100% - 30px);
@@ -1220,3 +1220,16 @@ fieldset.home-rule-fields{border:0}
 .chance-card-name{position:relative;z-index:2;text-shadow:0 2px 5px #000}
 .chance-card-effect,.chance-card-visual small{position:relative;z-index:2}
 .chance-card-frame .chance-card-art{object-fit:cover}
+
+
+/* Keep keyboard focus visible on custom switches and disclosure controls. */
+.toggle-row input:focus-visible + .toggle-switch {
+  outline: 3px solid #ffd76b;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 2px rgba(255,215,107,.2);
+}
+summary:focus-visible {
+  outline: 3px solid #ffd76b;
+  outline-offset: 3px;
+  border-radius: 8px;
+}
