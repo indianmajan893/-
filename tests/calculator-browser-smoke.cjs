@@ -58,6 +58,38 @@ const assert = require("node:assert/strict");
     "each icon must display one complete original tile design");
   assert.ok(requiredTileAssets.every(file => tileAssetResponses.some(item => item.path.endsWith("/"+file) && item.status===200)),
     "all original tile artwork resources must load successfully: " + JSON.stringify(tileAssetResponses));
+  // Integrated meld entry: chi creates the selected three consecutive suited tiles.
+  await page.locator("#meldType").selectOption("run");
+  await page.locator("#meldSuit").selectOption("p");
+  await page.locator("#meldRank").selectOption("3");
+  assert.deepEqual(await page.locator("#meldPreview .meld-preview-tile small").allTextContents(), ["三筒","四筒","五筒"],
+    "chi preview must clearly show three consecutive pinzu tiles");
+  await page.locator("#addMeld").click();
+  assert.match(await page.locator("#meldList").innerText(), /チー：三筒・四筒・五筒/,
+    "chi must be added as a meld with the generated sequence");
+  assert.equal(await page.locator("#handCount").innerText(), "0 / 10枚",
+    "integrated meld entry must update the concealed hand size");
+  await page.locator("#meldList [data-meld-remove]").click();
+  await page.locator("#meldType").selectOption("triplet");
+  await page.locator("#meldSuit").selectOption("z");
+  await page.locator("#meldRank").selectOption("5");
+  assert.equal(await page.locator("#meldPreview .meld-preview-tile").count(), 3,
+    "pon preview must contain three identical honor tiles");
+  await page.locator("#addMeld").click();
+  assert.match(await page.locator("#meldList").innerText(), /ポン：白・白・白/,
+    "honor pon must be generated from the rank selector");
+  await page.locator("#meldList [data-meld-remove]").click();
+  await page.locator("#meldType").selectOption("ankan");
+  await page.locator("#meldSuit").selectOption("s");
+  await page.locator("#meldRank").selectOption("1");
+  assert.equal(await page.locator("#meldPreview .meld-preview-tile").count(), 4,
+    "kan preview must contain four identical tiles");
+  assert.equal(await page.locator("#meldFromWrap").isHidden(), true,
+    "concealed kan must not request a called-from opponent");
+  await page.locator("#addMeld").click();
+  assert.match(await page.locator("#meldList").innerText(), /暗槓：一索・一索・一索・一索/,
+    "concealed kan must be added with four generated tiles");
+  await page.locator("#meldList [data-meld-remove]").click();
   await page.locator("#seat").selectOption("east");
   await page.locator("#doraSuit").selectOption("z");
   await page.locator("#doraRank").selectOption("5");
@@ -99,6 +131,14 @@ const assert = require("node:assert/strict");
   assert.ok(analysisTileSurfaces.length > 0, "discard analysis must render cut and wait tile surfaces");
   assert.ok(analysisTileSurfaces.every(tile => tile.background === "none" && tile.border === "0px" && tile.shadow === "none"),
     "discard and wait tiles must not have a second CSS tile shell behind the original artwork");
+  const waitRects = await page.locator("#discardResult .discard-wait").evaluateAll(nodes => nodes.map(node => {
+    const r=node.getBoundingClientRect(),tile=node.querySelector("svg")?.getBoundingClientRect();
+    return {x:r.x,y:r.y,width:r.width,height:r.height,tileX:tile?.x,tileY:tile?.y,tileWidth:tile?.width,tileHeight:tile?.height};
+  }));
+  assert.ok(waitRects.length>0,"wait tile row must render actual wait tiles");
+  assert.ok(waitRects.every(r=>r.tileWidth>0&&r.tileHeight>0&&Math.abs((r.x+r.width/2)-(r.tileX+r.tileWidth/2))<2),
+    "wait tile artwork must be horizontally centered within each wait tile slot");
+
 
 
   await page.reload({ waitUntil: "networkidle" });
