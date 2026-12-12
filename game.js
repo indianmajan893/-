@@ -555,7 +555,12 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=
     requestAnimationFrame(()=>overlay.classList.add("active"));
     playChanceActivationSound();
   },startDelay);
-  chanceUseRevealTimer=setTimeout(()=>{overlay.classList.remove("active");overlay.hidden=true;},startDelay+6500);
+  chanceUseRevealTimer=setTimeout(()=>{
+    chanceUseRevealTimer=null;
+    overlay.classList.remove("active");overlay.hidden=true;
+    // The card-specific reveal is deliberately delayed until the host has advanced the round.
+    cards.forEach((card,index)=>showChanceReveal({...card,id:String(key)+":"+String(card.player_id||index)}));
+  },startDelay+6500);
 }
 let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
