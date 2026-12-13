@@ -1,56 +1,125 @@
 const fs = require("node:fs");
+const vm = require("node:vm");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const game = fs.readFileSync("game.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const style = fs.readFileSync("style.css", "utf8");
-const autoUseMigration = fs.readFileSync("supabase/migrations/20261211125049_automatic_chance_card_use_on_next_hand.sql", "utf8");
-const finalHandMigration = fs.readFileSync("supabase/migrations/20261211125108_prevent_chance_draw_without_next_hand.sql", "utf8");
-const noTimingMigration = fs.readFileSync("supabase/migrations/20261211125240_disable_manual_chance_card_timing.sql", "utf8");
-
-const optInMigration = fs.readFileSync("supabase/migrations/20261212082712_participant_chance_card_opt_in.sql", "utf8");
+const migration = fs.readFileSync("supabase/migrations/20261213024218_defer_chance_card_draw_until_next_hand.sql", "utf8");
 const privateChoiceMigration = fs.readFileSync("supabase/migrations/20261212084408_private_chance_card_use_choices.sql", "utf8");
-const secureWrapperMigration = fs.readFileSync("supabase/migrations/20261212084506_secure_chance_choice_rpc_wrappers.sql", "utf8");
-const invokerWrapperMigration = fs.readFileSync("supabase/migrations/20261212084629_use_invoker_for_private_choice_wrappers.sql", "utf8");
 
-test("player choices stay private and are only revealed as activated cards after round advance", () => {
-  assert.match(privateChoiceMigration, /private\.chance_card_use_choices/);
-  assert.match(privateChoiceMigration, /enable row level security/);
-  assert.match(privateChoiceMigration, /revoke all on table private\.chance_card_use_choices from public, anon, authenticated/);
-  assert.match(privateChoiceMigration, /get_chance_card_use_choice/);
-  assert.match(privateChoiceMigration, /delete from public\.game_events[\s\S]*chance_card_use_selected/);
-  assert.match(secureWrapperMigration, /security definer/);
-  assert.match(invokerWrapperMigration, /security invoker/);
-  assert.match(invokerWrapperMigration, /grant execute on function private\.set_chance_card_use/);
-  assert.match(game, /rpcWithAuth\("get_chance_card_use_choice"/);
-  assert.match(game, /使用選択は非公開/);
-  assert.doesNotMatch(game, /chance_card_use_selected/);
-  assert.doesNotMatch(game, /chance_card_use_cancelled/);
-  assert.doesNotMatch(game, /reservedCount/);
-  assert.match(game, /結果を確認しました。次局へ進みますか？/);
-  assert.doesNotMatch(game, /使用予定のチャンスカード/);
-  assert.match(privateChoiceMigration, /c\.round_no=v_room\.round_no and c\.use_card=true/);
-  assert.match(game, /showChanceUseReveal\(row\.payload/);
+function extractFunction(source, name) {
+  const start = source.indexOf("function " + name + "(");
+  assert.notEqual(start, -1, "missing function " + name);
+  const brace = source.indexOf("{", start);
+  let depth = 0;
+  for (let i = brace; i < source.length; i++) {
+    if (source[i] === "{") depth++;
+    if (source[i] === "}") {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error("unterminated function " + name);
+}
+
+test("the chance-card panel describes reservation and next-hand activation, without a manual use button", () => {
+  assert.match(html, /次局開始時に予約したプレイヤー分を抽選します/);
+  assert.match(html, /その局で効果が必ず発動します/);
+  assert.doesNotMatch(game, /次局で使用する/);
+  assert.doesNotMatch(game, /data-chance-use/);
+  assert.doesNotMatch(game, /chance-use-choice/);
+  assert.doesNotMatch(game, /setChanceCardUse/);
+  assert.doesNotMatch(game, /set_chance_card_use/);
+  assert.doesNotMatch(game, /chanceUseSelections/);
 });
 
-test("the next-hand activation event still carries each player's card and effect for synchronized reveal", () => {
+test("pressing draw reserves only; it does not append or reveal a card immediately", async () => {
+  const notices = [];
+  const rpcCalls = [];
+  const existingDraws = [{ id: "previous", card_name: "旧カード" }];
+  const sandbox = {
+    busy: false,
+    currentCode: "123456",
+    chanceRealtimeReady: true,
+    chanceDrawRequested: false,
+    chanceDraws: existingDraws,
+    rpcWithAuth: async (name, args) => {
+      rpcCalls.push({ name, args });
+      return { data: { reserved: true, round_no: 1 }, error: null };
+    },
+    refreshRoom: async () => { sandbox.refreshed = true; },
+    renderChanceDraw: () => {},
+    notify: message => notices.push(message),
+    $: id => ({ disabled: false, id })
+  };
+  const fn = extractFunction(game, "drawChanceCard");
+  await vm.runInNewContext(fn + "\n drawChanceCard();", sandbox);
+  assert.deepEqual(rpcCalls, [{ name: "draw_chance_card", args: { p_code: "123456" } }]);
+  assert.equal(sandbox.chanceDrawRequested, true);
+  assert.equal(sandbox.refreshed, true);
+  assert.equal(existingDraws.length, 1, "reservation must not append a revealed card");
+  assert.equal(notices.at(-1), "次局開始時にチャンスカードを抽選し、その局で効果を発動します。");
+  assert.doesNotMatch(fn, /chanceDraws/);
+  assert.doesNotMatch(fn, /showChanceReveal/);
+});
+
+test("the owner's reservation is restored privately after refresh", () => {
+  assert.match(game, /rpcWithAuth\("get_chance_card_use_choice",\{p_code:currentCode\}\)/);
+  assert.match(game, /chanceDrawRequested=!ownChoice\.error&&ownChoice\.data\?\.selected===true/);
+  assert.match(game, /抽選を予約しました。次局開始時にカードが抽選・公開され/);
+  assert.match(game, /drawChanceButton"\)\.hidden=!canReserve/);
+  assert.match(game, /const canReserve=!revealed&&!own&&!chanceDrawRequested/);
+});
+
+test("database reservation has no card identity; card drawing happens in the next-round transaction", () => {
+  const reserveStart = migration.indexOf("create or replace function private.draw_chance_card(p_code text)");
+  const reserveEnd = migration.indexOf("$function$;", reserveStart) + "$function$;".length;
+  assert.ok(reserveStart >= 0 && reserveEnd > reserveStart);
+  const reserveFn = migration.slice(reserveStart, reserveEnd);
+  assert.match(reserveFn, /insert into private\.chance_card_use_choices/);
+  assert.match(reserveFn, /use_card=true/);
+  assert.match(reserveFn, /'reserved',true/);
+  assert.doesNotMatch(reserveFn, /insert into public\.game_events/);
+  assert.doesNotMatch(reserveFn, /chance_card_drawn/);
+
+  assert.match(migration, /create or replace function private\.draw_chance_card_for_player/);
+  assert.match(migration, /private\.draw_chance_card_for_player\(p_code,v_request\.player_id\)/);
+  assert.match(migration, /'chance_card_drawn'/);
+  assert.match(migration, /'chance_cards_activated'/);
+  assert.match(migration, /'to_wind',v_target_wind/);
+  assert.match(migration, /'to_hand_no',v_target_hand/);
+});
+
+test("the actual reveal animation remains driven by the next-hand activation event", () => {
   assert.match(game, /showChanceUseReveal\(row\.payload,chanceActivationKey\(row\.payload,row\.half_no\),row\.created_at\)/);
   assert.match(game, /NEXT HAND ACTIVATION/);
+  assert.match(game, /playActivatedChanceCardReveals\(cards,key\)/);
+  assert.match(game, /function playActivatedChanceCardReveals/);
   assert.match(game, /chanceCardDisplayName\(c\.card_name/);
   assert.match(game, /esc\(c\.effect_text\|\|""\)/);
 });
 
-test("player NG-card area also shows that player's chance-card effect", () => {
+test("draw reservation remains private until activation and the old secure table rules remain", () => {
+  assert.match(privateChoiceMigration, /private\.chance_card_use_choices/);
+  assert.match(privateChoiceMigration, /enable row level security/);
+  assert.match(privateChoiceMigration, /revoke all on table private\.chance_card_use_choices from public, anon, authenticated/);
+  assert.match(migration, /revoke all on function private\.draw_chance_card_for_player\(text,uuid\) from public, anon, authenticated/);
+  assert.match(migration, /create or replace function private\.set_chance_card_use/);
+  assert.match(migration, /個別選択はできません/);
+});
+
+test("player display still shows the card effect once the next-hand event arrives", () => {
   assert.match(game, /player-chance-effect/);
   assert.match(game, /chance\.effect_text/);
   assert.match(style, /\.player-chance-effect/);
 });
 
-test("players cannot draw a card on a final hand that has no guaranteed next hand", () => {
-  assert.match(finalHandMigration, /最終局では次局がないためチャンスカードを引けません/);
+test("final hand without a guaranteed next hand cannot reserve a card", () => {
+  assert.match(migration, /最終局では次局がないためチャンスカードを予約できません/);
   assert.match(game, /finalHandWithoutGuaranteedRepeat/);
-  assert.match(game, /最終局では引けません/);
+  assert.match(game, /最終局では次局がないため予約できません/);
 });
 
 test("existing chance probability controls, NG-card settings, and room entry remain present", () => {
@@ -60,4 +129,5 @@ test("existing chance probability controls, NG-card settings, and room entry rem
   assert.match(game, /function rebalanceChanceProbabilities/);
   assert.match(game, /function joinRoom/);
   assert.match(game, /function dissolveRoom/);
+  assert.match(game, /function nextRound/);
 });
