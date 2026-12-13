@@ -608,7 +608,7 @@ function chanceUseImpactMarkup(cards,roster,nextDealerSeat=null){
     return `<article class="chance-impact-player">
       <div class="chance-impact-row"><strong>${esc(p.player_name)}</strong><b class="${tone}">固定点数変動 ${value}点</b></div>
       <div class="chance-impact-details">
-        <p>本人のカード：${esc(personal)} ／ 全員共通カード：${esc(global)}</p>
+        <p>本人が引いたカード：${esc(personal)} ／ 全員に作用するカード：${esc(global)}</p>
         <p>固定点数の内訳：${esc(deltaBreakdown)}</p>
         <p>和了時の合算倍率（各効果を乗算）</p>
         <div class="chance-impact-scenarios">${scenarios}</div>
