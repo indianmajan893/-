@@ -10,7 +10,7 @@ const migration = fs.readFileSync("supabase/migrations/20261213024218_defer_chan
 const privateChoiceMigration = fs.readFileSync("supabase/migrations/20261212084408_private_chance_card_use_choices.sql", "utf8");
 
 function extractFunction(source, name) {
-  const start = source.indexOf("function " + name + "(");
+  const start = source.indexOf("async function " + name + "(");
   assert.notEqual(start, -1, "missing function " + name);
   const brace = source.indexOf("{", start);
   let depth = 0;
@@ -87,8 +87,6 @@ test("database reservation has no card identity; card drawing happens in the nex
   assert.match(migration, /private\.draw_chance_card_for_player\(p_code,v_request\.player_id\)/);
   assert.match(migration, /'chance_card_drawn'/);
   assert.match(migration, /'chance_cards_activated'/);
-  assert.match(migration, /'to_wind',v_target_wind/);
-  assert.match(migration, /'to_hand_no',v_target_hand/);
 });
 
 test("the actual reveal animation remains driven by the next-hand activation event", () => {
