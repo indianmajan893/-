@@ -125,7 +125,7 @@ test("four-player one-card-per-player combination keeps fixed points and multipl
 test("round-transition activation payload records the actual next dealer seat for client-side effect targeting", () => {
   assert.match(dealerMigration, /v_target_dealer_seat:=v_room\.dealer_seat/);
   assert.match(dealerMigration, /v_target_dealer_seat:=v_next_seat/);
-  assert.match(dealerMigration, /'to_dealer_seat',v_target_dealer_seat/);
+  assert.match(dealerMigration, /''to_dealer_seat'',v_target_dealer_seat/);
   assert.match(game, /chanceUseImpactMarkup\(cards,players,payload\?\.to_dealer_seat\?\?null\)/);
 });
 
