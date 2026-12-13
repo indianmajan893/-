@@ -662,7 +662,7 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=
     playActivatedChanceCardReveals(cards,key);
   },startDelay+6500);
 }
-let refreshTimer=null,busy=false,refreshing=false,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
+let refreshTimer=null,busy=false,refreshing=false,refreshPromise=null,editingSettings={...CARD_DEFAULTS},settingsDirty=false,lastSettingsKey="";
 let editingChance={...CHANCE_DEFAULTS},chanceDirty=false,lastChanceKey="";
 let lastEventId=null,lastRoomRules=null,rulePresetWriteKey="";
 let chanceEnabledValue=false,chanceGlobalEnabledValue=false;
@@ -1099,28 +1099,49 @@ async function enterRoom(code,reconnect=false){
   refreshTimer=setInterval(refreshRoom,2500);
   if(reconnect)notify("前回のルームに再接続しました");
 }
-async function refreshRoom(){
-  if(!currentCode||refreshing)return;refreshing=true;
+function refreshRoom(force=false){
+  if(refreshPromise){
+    if(!force)return refreshPromise;
+    const queued=refreshPromise.catch(()=>{}).then(()=>performRoomRefresh());
+    refreshPromise=queued;
+    return queued.finally(()=>{if(refreshPromise===queued)refreshPromise=null;});
+  }
+  const task=performRoomRefresh();
+  refreshPromise=task;
+  return task.finally(()=>{if(refreshPromise===task)refreshPromise=null;});
+}
+async function performRoomRefresh(){
+  if(!currentCode)return;
+  const requestedCode=currentCode;
+  refreshing=true;
   try{
-    const {data,error}=await rpcWithAuth("get_game_state",{p_code:currentCode});if(error)throw error;
+    const {data,error}=await rpcWithAuth("get_game_state",{p_code:requestedCode});if(error)throw error;
+    if(currentCode!==requestedCode)return;
     if(!data?.room)throw new Error("ルームが見つかりません");
     currentRoom=data.room;players=data.players||[];cards=data.cards||[];latestResult=data.latest_result||null;events=data.events||[];
+    const roomId=currentRoom.id,halfNo=currentRoom.half_no;
     const {data:chanceRows,error:chanceRowsError}=await withConnectionTimeout(client.from("game_events")
       .select("id,player_id,half_no,event_type,payload,created_at")
-      .eq("room_id",currentRoom.id).eq("half_no",currentRoom.half_no)
+      .eq("room_id",roomId).eq("half_no",halfNo)
       .in("event_type",["chance_card_drawn","chance_card_use_locked","chance_cards_activated","game_started","game_finished"])
       .order("created_at",{ascending:true}),8000,"チャンスカード履歴の読み込みがタイムアウトしました");
+    if(currentCode!==requestedCode)return;
     if(!chanceRowsError){
       const fresh=(chanceRows||[]).filter(x=>x.event_type==="chance_card_drawn").map(chanceDrawFromRow);
       const ids=new Set(fresh.map(x=>x.id));
-      chanceDraws=[...fresh,...chanceDraws.filter(x=>x.half_no===currentRoom.half_no&&!ids.has(x.id))];
+      chanceDraws=[...fresh,...chanceDraws.filter(x=>x.half_no===halfNo&&!ids.has(x.id))];
       chanceUsedPlayerIds=new Set();
       (chanceRows||[]).filter(x=>x.event_type==="chance_card_use_locked").forEach(x=>{
         const roundNo=Number(x.payload?.round_no);
-        if(Number.isInteger(roundNo)&&roundNo>0)chanceUseLockedRounds.add(String(currentRoom.id)+":"+String(x.half_no)+":"+roundNo);
+        if(Number.isInteger(roundNo)&&roundNo>0)chanceUseLockedRounds.add(String(roomId)+":"+String(x.half_no)+":"+roundNo);
       });
-      const ownChoice=await rpcWithAuth("get_chance_card_use_choice",{p_code:currentCode});
-      chanceDrawRequested=!ownChoice.error&&ownChoice.data?.selected===true;
+      try{
+        const ownChoice=await rpcWithAuth("get_chance_card_use_choice",{p_code:requestedCode});
+        if(currentCode!==requestedCode)return;
+        chanceDrawRequested=!ownChoice.error&&ownChoice.data?.selected===true;
+      }catch(choiceError){
+        console.warn("チャンスカード予約状態の同期に失敗しました。ゲーム結果の更新は続行します",choiceError);
+      }
       (chanceRows||[]).filter(x=>x.event_type==="chance_cards_activated").forEach(x=>
         (Array.isArray(x.payload?.cards)?x.payload.cards:[]).forEach(card=>{if(card.player_id)chanceUsedPlayerIds.add(card.player_id);})
       );
@@ -1137,6 +1158,7 @@ async function refreshRoom(){
     }
     else console.warn("チャンスカード履歴を取得できません",chanceRowsError);
     persistRoomRulesSnapshot(currentRoom);
+    if(currentCode!==requestedCode)return;
     if(!players.some(p=>p.user_id===currentUser.id)){leaveLocal("ルームから退出しています");return;}
     render();announceEvents();
   }catch(e){
@@ -1466,14 +1488,61 @@ async function exchangeCard(){
   catch(e){notify("交換できません："+e.message);}finally{busy=false;await refreshRoom();}
 }
 async function submitResult(){
-  if(busy||!isHost())return;const type=selectedResultType();
+  if(busy){notify("別の処理が完了するまでお待ちください");return;}
+  if(!currentCode||!currentRoom){notify("ルーム情報を確認できません。再接続してください");return;}
+  if(!isHost()){notify("結果を確定できるのはホストのみです");return;}
+
+  const type=selectedResultType();
   let winner=null,tenpai=null;
-  if(type==="normal"||type==="ng"){winner=document.querySelector('input[name="winnerId"]:checked')?.value||"";if(!winner){notify("和了者を選択してください");return;}}
-  if(type==="draw")tenpai=document.querySelector('input[name="dealerTenpai"]:checked')?.value==="true";
+  if(type==="normal"||type==="ng"){
+    winner=document.querySelector('input[name="winnerId"]:checked')?.value||"";
+    if(!winner||!players.some(player=>player.id===winner)){
+      notify("和了者を選択してください");
+      return;
+    }
+  }
+  if(type==="draw"){
+    const selected=document.querySelector('input[name="dealerTenpai"]:checked');
+    if(!selected){notify("親のテンパイ状況を選択してください");return;}
+    tenpai=selected.value==="true";
+  }
   if(!confirm((type==="normal"?"通常和了":type==="ng"?"NG和了":"流局")+"で結果を確定しますか？"))return;
-  busy=true;$("submitResultButton").disabled=true;
-  try{const {error}=await rpcWithAuth("record_game_result",{p_code:currentCode,p_result_type:type,p_winner_id:winner,p_dealer_tenpai:tenpai});if(error)throw error;await refreshRoom();notify("結果を保存しました。全員で確認してください。");}
-  catch(e){notify("結果登録エラー："+e.message);}finally{busy=false;await refreshRoom();}
+
+  const resultCode=currentCode;
+  busy=true;
+  $("submitResultButton").disabled=true;
+  $("submitResultButton").textContent="結果を保存しています…";
+  try{
+    const {error}=await rpcWithAuth("record_game_result",{
+      p_code:resultCode,p_result_type:type,p_winner_id:winner,p_dealer_tenpai:tenpai
+    });
+    if(error)throw error;
+
+    // Force a fresh state read after the write. A timer refresh may already be
+    // in flight; refreshRoom(true) queues a second read instead of returning early.
+    await refreshRoom(true);
+    if(currentCode===resultCode&&!isRevealed())await refreshRoom(true);
+
+    if(currentCode!==resultCode){
+      notify("結果は保存されました。ルーム状態を再確認してください。");
+    }else if(isRevealed()){
+      notify("結果を保存しました。全員で確認してください。");
+    }else{
+      notify("結果送信は完了しました。画面の同期を確認しています。数秒後に状態が更新されます。");
+    }
+  }catch(e){
+    // A response timeout can happen after the database commit. Read back before
+    // reporting failure so a successful result is never presented as unsaved.
+    await refreshRoom(true);
+    if(currentCode===resultCode&&isRevealed())
+      notify("結果は既に登録されています。全員で確認してください。");
+    else
+      notify("結果登録エラー："+e.message);
+  }finally{
+    busy=false;
+    $("submitResultButton").textContent="結果を確定する";
+    if(currentCode)render();
+  }
 }
 async function nextRound(){
   if(busy||!isHost())return;if(!isRevealed()){notify("先に結果を確定してください");return;}
@@ -1570,11 +1639,23 @@ async function dissolveRoom(){
   }finally{busy=false;$("dissolveButton").disabled=false;}
 }
 async function leaveRoom(){
-  if(!currentCode)return;if(!confirm("ルームから退出しますか？"))return;
+  if(!currentCode)return;
+  if(busy){notify("別の処理が完了するまでお待ちください");return;}
+  if(!confirm("ルームから退出しますか？"))return;
   const code=currentCode;
-  try{const {error}=await rpcWithAuth("leave_game_room",{p_code:code});if(error)throw error;}
-  catch(e){notify("退出エラー："+e.message);return;}
-  leaveLocal("ルームから退出しました");
+  busy=true;
+  $("leaveButton").disabled=true;
+  try{
+    const {error}=await rpcWithAuth("leave_game_room",{p_code:code});
+    if(error)throw error;
+    leaveLocal("ルームから退出しました");
+  }catch(e){
+    console.error(e);
+    notify("退出エラー："+e.message);
+  }finally{
+    busy=false;
+    $("leaveButton").disabled=false;
+  }
 }
 function leaveLocal(msg){
   if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;closeChanceChannel();chanceDraws=[];chanceDrawRequested=false;chanceUsedPlayerIds=new Set();sessionStorage.removeItem("indianMahjongRoom");
