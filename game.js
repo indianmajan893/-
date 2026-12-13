@@ -1540,6 +1540,7 @@ async function submitResult(){
       notify("結果登録エラー："+e.message);
   }finally{
     busy=false;
+    $("submitResultButton").disabled=false;
     $("submitResultButton").textContent="結果を確定する";
     if(currentCode)render();
   }
