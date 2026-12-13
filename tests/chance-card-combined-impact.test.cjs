@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const game = fs.readFileSync("game.js", "utf8");
+const dealerMigration = fs.readFileSync("supabase/migrations/20261213030219_include_next_dealer_in_chance_activation.sql", "utf8");
 const start = game.indexOf("const CHANCE_POINT_EFFECTS=");
 const end = game.indexOf("\nfunction showChanceUseReveal", start);
 assert.ok(start >= 0 && end > start, "combined impact calculation block must exist");
@@ -118,4 +119,12 @@ test("four-player one-card-per-player combination keeps fixed points and multipl
     [2, 2, 2, 2]
   );
   assert.equal(byId.c.winMultiplier * byId.c.dealerMultiplier * byId.c.tsumoMultiplier, 2.25);
+});
+
+
+test("round-transition activation payload records the actual next dealer seat for client-side effect targeting", () => {
+  assert.match(dealerMigration, /v_target_dealer_seat:=v_room\.dealer_seat/);
+  assert.match(dealerMigration, /v_target_dealer_seat:=v_next_seat/);
+  assert.match(dealerMigration, /'to_dealer_seat',v_target_dealer_seat/);
+  assert.match(game, /chanceUseImpactMarkup\(cards,players,payload\?\.to_dealer_seat\?\?null\)/);
 });

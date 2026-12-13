@@ -461,55 +461,100 @@ const CHANCE_POINT_EFFECTS={
 };
 const CHANCE_WIN_MULTIPLIERS={"追い風":1.5,"倍プッシュ":2};
 const CHANCE_GLOBAL_WIN_MULTIPLIERS={"全員祝福":1.5,"大荒れ":1.5};
-function calculateChanceUseImpact(cards,roster){
+function calculateChanceUseImpact(cards,roster,nextDealerSeat=null){
   const activeCards=Array.isArray(cards)?cards:[];
   const participants=Array.isArray(roster)?roster:[];
+  const parsedDealerSeat=nextDealerSeat===null||nextDealerSeat===undefined?null:Number(nextDealerSeat);
+  const hasNextDealerSeat=Number.isInteger(parsedDealerSeat)&&parsedDealerSeat>0;
   const byId=new Map();
-  const makePlayer=(id,name)=>({
-    player_id:id,player_name:name||"プレイヤー",delta:0,deltaSources:[],winBonus:0,
+  const makePlayer=(id,name,seat=null)=>({
+    player_id:id,player_name:name||"プレイヤー",seat:seat===null||seat===undefined?null:Number(seat),
+    delta:0,deltaSources:[],winBonus:0,
     winMultiplier:1,winMultiplierSources:[],dealerMultiplier:1,dealerSources:[],
     tsumoMultiplier:1,tsumoSources:[],ngPenaltyMultiplier:1,ngPenaltySources:[],
-    conditionalBonuses:[]
+    conditionalBonuses:[],ownedCards:[],globalCards:[],
+    isNextDealer:hasNextDealerSeat?Number(seat)===parsedDealerSeat:null,
+    dealerMultiplierApplies:false,effectiveDealerMultiplier:1,
+    scenarioMultipliers:{normal:1,dealer:1,tsumo:1,dealerTsumo:1}
   });
-  participants.forEach(p=>{if(p?.id)byId.set(p.id,makePlayer(p.id,p.display_name||p.player_name));});
+  participants.forEach(p=>{
+    if(p?.id)byId.set(p.id,makePlayer(p.id,p.display_name||p.player_name,p.seat));
+  });
   activeCards.forEach(card=>{
-    if(card?.player_id&&!byId.has(card.player_id))byId.set(card.player_id,makePlayer(card.player_id,card.player_name));
+    if(card?.player_id&&!byId.has(card.player_id))
+      byId.set(card.player_id,makePlayer(card.player_id,card.player_name,card.seat));
   });
   const players=[...byId.values()];
   const addMultiplier=(player,key,factor,source)=>{
     player[key]*=factor;
-    const sourceKey={winMultiplier:"winMultiplierSources",dealerMultiplier:"dealerSources",tsumoMultiplier:"tsumoSources",ngPenaltyMultiplier:"ngPenaltySources"}[key];
+    const sourceKey={
+      winMultiplier:"winMultiplierSources",
+      dealerMultiplier:"dealerSources",
+      tsumoMultiplier:"tsumoSources",
+      ngPenaltyMultiplier:"ngPenaltySources"
+    }[key];
     player[sourceKey].push({card_name:source,factor});
   };
+
+  // Personal cards only affect their holder unless the card is explicitly global.
   activeCards.forEach(card=>{
     const owner=byId.get(card?.player_id);
-    const pointEffect=CHANCE_POINT_EFFECTS[card?.card_name];
+    const name=card?.card_name;
+    const pointEffect=CHANCE_POINT_EFFECTS[name];
     if(pointEffect){
       players.forEach(player=>{
         const delta=player.player_id===card.player_id?pointEffect.self:pointEffect.others;
         player.delta+=delta;
-        player.deltaSources.push({card_name:card.card_name,delta});
+        player.deltaSources.push({card_name:name,delta});
       });
     }
     if(!owner)return;
-    const name=card.card_name;
+    owner.ownedCards.push(name);
     if(CHANCE_WIN_MULTIPLIERS[name])addMultiplier(owner,"winMultiplier",CHANCE_WIN_MULTIPLIERS[name],name);
     if(name==="親の威光")addMultiplier(owner,"dealerMultiplier",2,name);
     if(name==="ツモ神")addMultiplier(owner,"tsumoMultiplier",2,name);
     if(name==="祝儀袋")owner.winBonus+=2000;
-    if(name==="下剋上")owner.conditionalBonuses.push({card_name:name,low:6000,normal:3000,condition:"最下位なら＋6,000点、それ以外は＋3,000点"});
-    if(name==="門前清")owner.conditionalBonuses.push({card_name:name,amount:3000,condition:"門前（鳴きなし）で和了すると＋3,000点"});
+    if(name==="下剋上")owner.conditionalBonuses.push({
+      card_name:name,low:6000,normal:3000,
+      condition:"最下位なら＋6,000点、それ以外は＋3,000点"
+    });
+    if(name==="門前清")owner.conditionalBonuses.push({
+      card_name:name,amount:3000,
+      condition:"門前（鳴きなし）で和了すると＋3,000点"
+    });
     if(name==="鉄壁")addMultiplier(owner,"ngPenaltyMultiplier",.5,name);
   });
+
+  // 全員祝福 and 大荒れ apply to every player, including players without a card.
   activeCards.forEach(card=>{
     const name=card?.card_name;
-    if(!CHANCE_GLOBAL_WIN_MULTIPLIERS[name]&&name!=="大荒れ")return;
+    if(!CHANCE_GLOBAL_WIN_MULTIPLIERS[name])return;
     players.forEach(player=>{
+      player.globalCards.push(name);
       addMultiplier(player,"winMultiplier",CHANCE_GLOBAL_WIN_MULTIPLIERS[name],name);
       if(name==="大荒れ")addMultiplier(player,"ngPenaltyMultiplier",2,name);
     });
   });
-  return {players,cardCount:activeCards.length};
+
+  // 親の威光 is conditional on its holder being the dealer in the hand that starts now.
+  players.forEach(player=>{
+    player.dealerMultiplierApplies=player.dealerSources.length>0&&
+      (hasNextDealerSeat?player.isNextDealer:true);
+    player.effectiveDealerMultiplier=player.dealerMultiplierApplies?player.dealerMultiplier:1;
+    player.scenarioMultipliers={
+      normal:player.winMultiplier,
+      dealer:player.winMultiplier*player.effectiveDealerMultiplier,
+      tsumo:player.winMultiplier*player.tsumoMultiplier,
+      dealerTsumo:player.winMultiplier*player.effectiveDealerMultiplier*player.tsumoMultiplier
+    };
+  });
+
+  const nextDealer=hasNextDealerSeat?players.find(player=>player.seat===parsedDealerSeat)||null:null;
+  return {
+    players,cardCount:activeCards.length,
+    nextDealerSeat:hasNextDealerSeat?parsedDealerSeat:null,
+    nextDealerName:nextDealer?.player_name||""
+  };
 }
 function chanceMultiplierText(value){
   return "×"+(Math.round(value*100)/100).toLocaleString("ja-JP",{maximumFractionDigits:2});
@@ -517,25 +562,68 @@ function chanceMultiplierText(value){
 function chanceSourceText(sources){
   return sources.map(s=>chanceCardDisplayName(s.card_name)+" "+chanceMultiplierText(s.factor)).join(" × ");
 }
-function chanceUseImpactMarkup(cards,roster){
-  const impact=calculateChanceUseImpact(cards,roster);
+function chanceUseImpactMarkup(cards,roster,nextDealerSeat=null){
+  const impact=calculateChanceUseImpact(cards,roster,nextDealerSeat);
   if(!impact.players.length)return "";
+  const nextDealerLine=impact.nextDealerName
+    ?`<p class="chance-impact-next-dealer">次局の親：<strong>${esc(impact.nextDealerName)}</strong></p>`
+    :"";
   const rows=impact.players.map(p=>{
     const value=p.delta>0?"+"+p.delta.toLocaleString("ja-JP"):p.delta.toLocaleString("ja-JP");
     const tone=p.delta>0?"positive":p.delta<0?"negative":"zero";
     const winSources=p.winMultiplierSources.length?chanceSourceText(p.winMultiplierSources):"倍率カードなし";
-    const deltaBreakdown=p.deltaSources.length?p.deltaSources.map(s=>chanceCardDisplayName(s.card_name)+" "+(s.delta>0?"+":"")+s.delta.toLocaleString("ja-JP")).join(" ／ "):"固定点数カードなし";
-    const dealer=p.dealerSources.length?`<p>親で和了：${chanceMultiplierText(p.dealerMultiplier)}（${esc(chanceSourceText(p.dealerSources))}）</p>`:"";
-    const tsumo=p.tsumoSources.length?`<p>ツモ和了：${chanceMultiplierText(p.tsumoMultiplier)}（${esc(chanceSourceText(p.tsumoSources))}）</p>`:"";
-    const combinedDealerTsumo=p.winMultiplier*p.dealerMultiplier*p.tsumoMultiplier;
-    const combinedConditional=(p.dealerSources.length||p.tsumoSources.length)
-      ?`<p>親かつツモで和了した場合の総合倍率：<strong>${chanceMultiplierText(combinedDealerTsumo)}</strong></p>`:"";
-    const penalty=p.ngPenaltySources.length?`<p>NGペナルティ：${chanceMultiplierText(p.ngPenaltyMultiplier)}（${esc(chanceSourceText(p.ngPenaltySources))}）</p>`:"";
-    const bonus=p.winBonus?`<p>次の和了ボーナス：+${p.winBonus.toLocaleString("ja-JP")}点（倍率適用後に加算）</p>`:"";
-    const conditional=p.conditionalBonuses.map(b=>`<p>${esc(chanceCardDisplayName(b.card_name))}：${esc(b.condition)}</p>`).join("");
-    return `<article class="chance-impact-player"><div class="chance-impact-row"><strong>${esc(p.player_name)}</strong><b class="${tone}">固定点数変動 ${value}点</b></div><div class="chance-impact-details"><p>固定点数の内訳：${esc(deltaBreakdown)}</p><p>次の和了倍率：<strong>${chanceMultiplierText(p.winMultiplier)}</strong>（${esc(winSources)}）</p>${dealer}${tsumo}${combinedConditional}${bonus}${conditional}${penalty}</div></article>`;
+    const deltaBreakdown=p.deltaSources.length
+      ?p.deltaSources.map(s=>chanceCardDisplayName(s.card_name)+" "+(s.delta>0?"+":"")+s.delta.toLocaleString("ja-JP")).join(" ／ ")
+      :"固定点数カードなし";
+    const personal=p.ownedCards.length?p.ownedCards.map(chanceCardDisplayName).join("・"):"なし";
+    const global=p.globalCards.length?p.globalCards.map(chanceCardDisplayName).join("・"):"なし";
+    const scenarios=[
+      ["通常和了",p.scenarioMultipliers.normal],
+      ["親の和了",p.scenarioMultipliers.dealer],
+      ["ツモ和了",p.scenarioMultipliers.tsumo],
+      ["親ツモ",p.scenarioMultipliers.dealerTsumo]
+    ].map(([label,multiplier])=>`<div class="chance-impact-scenario"><span>${label}</span><strong>${chanceMultiplierText(multiplier)}</strong></div>`).join("");
+    const dealerNote=p.dealerSources.length
+      ?p.dealerMultiplierApplies
+        ?`<p class="chance-impact-condition">親の威光：次局は本人が親のため、親で和了すると追加で${chanceMultiplierText(p.dealerMultiplier)}。</p>`
+        :impact.nextDealerName
+          ?`<p class="chance-impact-condition">親の威光：次局の親は${esc(impact.nextDealerName)}。本人は親ではないため、この局は適用対象外です。</p>`
+          :`<p class="chance-impact-condition">親の威光：本人が親として和了した場合に${chanceMultiplierText(p.dealerMultiplier)}。</p>`
+      :"";
+    const tsumo=p.tsumoSources.length
+      ?`<p class="chance-impact-condition">ツモ神：本人のツモ和了に${chanceMultiplierText(p.tsumoMultiplier)}。</p>`
+      :"";
+    const penalty=p.ngPenaltySources.length
+      ?`<p>NGペナルティ：<strong>${chanceMultiplierText(p.ngPenaltyMultiplier)}</strong>（${esc(chanceSourceText(p.ngPenaltySources))}）</p>`
+      :`<p>NGペナルティ：変更なし（${chanceMultiplierText(p.ngPenaltyMultiplier)}）</p>`;
+    const bonus=p.winBonus
+      ?`<p>祝儀袋：次の和了倍率を適用した後に<strong>+${p.winBonus.toLocaleString("ja-JP")}点</strong>。</p>`
+      :"";
+    const conditional=p.conditionalBonuses.map(b=>{
+      const label=b.card_name==="下剋上"
+        ?`下剋上：最下位なら<strong>+${b.low.toLocaleString("ja-JP")}点</strong>、それ以外なら<strong>+${b.normal.toLocaleString("ja-JP")}点</strong>。`
+        :`門前清：門前（鳴きなし）で和了した場合に<strong>+${b.amount.toLocaleString("ja-JP")}点</strong>。`;
+      return `<p class="chance-impact-condition">${label}</p>`;
+    }).join("");
+    return `<article class="chance-impact-player">
+      <div class="chance-impact-row"><strong>${esc(p.player_name)}</strong><b class="${tone}">固定点数変動 ${value}点</b></div>
+      <div class="chance-impact-details">
+        <p>本人のカード：${esc(personal)} ／ 全員共通カード：${esc(global)}</p>
+        <p>固定点数の内訳：${esc(deltaBreakdown)}</p>
+        <p>和了時の合算倍率（各効果を乗算）</p>
+        <div class="chance-impact-scenarios">${scenarios}</div>
+        <p>通常和了倍率の内訳：${esc(winSources)}</p>
+        ${dealerNote}${tsumo}${bonus}${conditional}${penalty}
+      </div>
+    </article>`;
   }).join("");
-  return `<section class="chance-use-impact"><h3>同時使用の相乗効果・合算結果</h3><p>倍率は加算ではなく乗算。固定点数・次の和了ボーナス・条件付き倍率・NGペナルティ倍率を分けて集計しています。</p><div class="chance-impact-rows">${rows}</div><div class="chance-impact-note"><small>「固定点数変動」は超大当たり等の本人・他者への固定点数効果を全員分合算した値で、和了倍率とは別に扱います。和了点数は通常の麻雀点数を基準に、次の和了倍率×（親なら親倍率）×（ツモならツモ倍率）で計算し、祝儀袋ボーナスは倍率適用後に加算します。門前清・下剋上は条件成立時のみ別途加算し、NGペナルティ倍率はNG和了時だけ適用します。</small></div></section>`;
+  return `<section class="chance-use-impact">
+    <h3>同時発動したカードの組み合わせ・各プレイヤーへの影響</h3>
+    <p>固定点数は全カード分を合算。和了倍率は加算せず乗算し、条件付き効果とNGペナルティは別に計算しています。</p>
+    ${nextDealerLine}
+    <div class="chance-impact-rows">${rows}</div>
+    <div class="chance-impact-note"><small>通常和了・親の和了・ツモ和了・親ツモの倍率を個別表示しています。祝儀袋は倍率適用後に加算。下剋上と門前清は条件成立時のみ加算。NGペナルティ倍率はNG和了時だけ適用します。アプリでは現在の持ち点順位を記録していないため、下剋上の最下位判定は卓上の順位で確認してください。</small></div>
+  </section>`;
 }
 function playActivatedChanceCardReveals(cards,key){
   if(!key||shownChanceActivationCardRevealKeys.has(key))return;
@@ -555,7 +643,7 @@ function showChanceUseReveal(payload,key=chanceActivationKey(payload),createdAt=
   if(chanceUseRevealStartTimer)clearTimeout(chanceUseRevealStartTimer);
   const names=cards.map(c=>`<div class="chance-use-card"><span class="chance-use-card-icon">${esc(c.emoji||"🃏")}</span><div><strong>${esc(c.player_name||"プレイヤー")} が使用！</strong><b>${esc(chanceCardDisplayName(c.card_name||"チャンスカード"))}</b><small>${esc(c.effect_text||"")}</small></div></div>`).join("");
   const nextLabel=payload?.to_wind&&payload?.to_hand_no?esc(payload.to_wind+payload.to_hand_no+"局"):"次局";
-  const impact=chanceUseImpactMarkup(cards,players);
+  const impact=chanceUseImpactMarkup(cards,players,payload?.to_dealer_seat??null);
   overlay.onclick=event=>{event.preventDefault();event.stopPropagation();dismissChanceUseReveal();};
   overlay.setAttribute("aria-label","タップまたはクリックで閉じる");
   overlay.innerHTML=`<div class="chance-use-backdrop"></div><div class="chance-use-content"><span class="eyebrow">NEXT HAND ACTIVATION</span><h2>🎴 チャンスカード発動！</h2><p class="chance-use-subtitle">${nextLabel}から効果スタート！</p><div class="chance-use-list">${names}</div>${impact}<p class="chance-use-footer">卓のみんなで効果を確認しよう！</p></div>`;

@@ -1033,6 +1033,16 @@ fieldset.home-rule-fields{border:0}
 .chance-impact-note p{margin:5px 0;color:#e1e3ec}
 .chance-impact-note small{color:#c3c7d5}
 
+.chance-impact-next-dealer{margin:0 0 10px!important;padding:8px 10px;border:1px solid rgba(245,215,142,.26);border-radius:9px;background:rgba(245,215,142,.07);color:#f5d78e!important;text-align:center!important;font-size:13px!important}
+.chance-impact-next-dealer strong{color:#fff}
+.chance-impact-scenarios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:2px 0 5px}
+.chance-impact-scenario{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:7px 9px;border-radius:8px;background:rgba(255,255,255,.055);font-size:11px}
+.chance-impact-scenario span{color:#cbd0df}
+.chance-impact-scenario strong{color:#f5d78e;font-variant-numeric:tabular-nums}
+.chance-impact-condition{color:#ffe1a2}
+@media(max-width:480px){.chance-impact-scenarios{grid-template-columns:repeat(2,minmax(0,1fr))}.chance-impact-scenario{font-size:10px;padding:7px 6px}}
+
+
 
 /* 番号入力だけで参加できるクイック参加欄 */
 .quick-join-panel{display:grid;gap:10px;margin:18px 0 24px;padding:17px;border:1px solid var(--gold);border-radius:12px;background:linear-gradient(145deg,rgba(233,200,120,.12),rgba(0,0,0,.16))}
