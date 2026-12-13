@@ -276,7 +276,7 @@ test("room reconnect clears stale overlays before replaying current lifecycle ev
 
 
 test("game lifecycle events are replayed from room history and delivered over realtime", () => {
-  const refresh=extractFunction("refreshRoom");
+  const refresh=extractFunction("performRoomRefresh");
   const subscribe=extractFunction("subscribeChanceChannel");
   assert.ok(refresh.includes('"game_started","game_finished"'));
   assert.ok(refresh.includes('x.event_type==="game_started"'));
