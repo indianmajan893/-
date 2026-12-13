@@ -68,7 +68,7 @@ test("pressing draw reserves only; it does not append or reveal a card immediate
 });
 
 test("the owner's reservation is restored privately after refresh", () => {
-  assert.match(game, /rpcWithAuth\("get_chance_card_use_choice",\{p_code:currentCode\}\)/);
+  assert.match(game, /rpcWithAuth\("get_chance_card_use_choice",\{p_code:requestedCode\}\)/);
   assert.match(game, /chanceDrawRequested=!ownChoice\.error&&ownChoice\.data\?\.selected===true/);
   assert.match(game, /抽選を予約しました。次局開始時にカードが抽選・公開され/);
   assert.match(game, /drawChanceButton"\)\.hidden=!canReserve/);
