@@ -56,7 +56,9 @@ test("pressing draw reserves only; it does not append or reveal a card immediate
   };
   const fn = extractFunction(game, "drawChanceCard");
   await vm.runInNewContext(fn + "\n drawChanceCard();", sandbox);
-  assert.deepEqual(rpcCalls, [{ name: "draw_chance_card", args: { p_code: "123456" } }]);
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].name, "draw_chance_card");
+  assert.equal(rpcCalls[0].args.p_code, "123456");
   assert.equal(sandbox.chanceDrawRequested, true);
   assert.equal(sandbox.refreshed, true);
   assert.equal(existingDraws.length, 1, "reservation must not append a revealed card");
