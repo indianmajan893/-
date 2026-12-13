@@ -109,10 +109,53 @@ test("draw reservation remains private until activation and the old secure table
   assert.match(migration, /個別選択はできません/);
 });
 
-test("player display still shows the card effect once the next-hand event arrives", () => {
-  assert.match(game, /player-chance-effect/);
+test("player display shows only the effect activated for the current round", () => {
+  assert.match(game, /const chance=inTargetHand\?chanceActiveCards\.find/);
   assert.match(game, /chance\.effect_text/);
   assert.match(style, /\.player-chance-effect/);
+});
+
+test("a chance-card effect is active in its target hand only and clears on the following hand", () => {
+  const rows = [
+    {
+      event_type: "chance_cards_activated",
+      half_no: 2,
+      created_at: "2026-12-13T01:00:00.000Z",
+      payload: { to_round: 5, cards: [{ player_id: "p1", card_name: "追い風" }] }
+    },
+    {
+      event_type: "chance_cards_activated",
+      half_no: 2,
+      created_at: "2026-12-13T00:00:00.000Z",
+      payload: { to_round: 4, cards: [{ player_id: "p2", card_name: "倍プッシュ" }] }
+    },
+    {
+      event_type: "chance_cards_activated",
+      half_no: 1,
+      created_at: "2026-12-13T02:00:00.000Z",
+      payload: { to_round: 5, cards: [{ player_id: "p3", card_name: "ハズレ" }] }
+    }
+  ];
+  const start = game.indexOf("function chanceCardsActiveForRound(");
+  assert.notEqual(start, -1);
+  const brace = game.indexOf("{", start);
+  let depth = 0, end = -1;
+  for (let i = brace; i < game.length; i++) {
+    if (game[i] === "{") depth++;
+    if (game[i] === "}" && --depth === 0) { end = i + 1; break; }
+  }
+  assert.ok(end > start);
+  const sandbox = {};
+  vm.runInNewContext(game.slice(start, end) + "\nthis.pick=chanceCardsActiveForRound;", sandbox);
+
+  const targetHand = sandbox.pick(rows, 2, 5);
+  assert.deepEqual(JSON.parse(JSON.stringify(targetHand)), [
+    { player_id: "p1", card_name: "追い風" }
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.pick(rows, 2, 6))), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.pick(rows, 1, 5))), [
+    { player_id: "p3", card_name: "ハズレ" }
+  ]);
 });
 
 test("final hand without a guaranteed next hand cannot reserve a card", () => {

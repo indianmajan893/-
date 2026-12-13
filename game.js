@@ -44,6 +44,7 @@ function clearChanceRevealTimers(){
 }
 const shownChanceEventIds=new Set(),shownChanceActivationKeys=new Set();
 let chanceDrawRequested=false,chanceUsedPlayerIds=new Set(),chanceUseLockedRounds=new Set(),chanceUseTransitionPending=false;
+let chanceActiveCards=[],chanceActiveRoundNo=0,chanceActiveHalfNo=0;
 let chanceUseRevealTimer=null,chanceUsePendingCardReveal=null;
 const shownChanceActivationCardRevealKeys=new Set();
 let chanceAudioContext=null,chanceAudioUnlocked=false,chanceAudioMasterGain=null;
@@ -942,8 +943,8 @@ async function resumeRoom(){
 function returnToHome(event){
   event?.preventDefault();
   const code=currentCode||sessionStorage.getItem("indianMahjongRoom");
-  if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;closeChanceChannel();chanceDraws=[];
-  currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];chanceDraws=[];
+  if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;closeChanceChannel();chanceDraws=[];chanceActiveCards=[];chanceActiveRoundNo=0;chanceActiveHalfNo=0;
+  currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];chanceDrawRequested=false;chanceUsedPlayerIds=new Set();
   $("gamePanel").hidden=true;$("loginPanel").hidden=false;
   if(code)showResumeOption(code);
   refreshRuleChoiceFromSaved(true);
@@ -1091,6 +1092,7 @@ async function joinRoom(){
 async function enterRoom(code,reconnect=false){
   closeChanceChannel();
   currentCode=String(code);sessionStorage.setItem("indianMahjongRoom",currentCode);
+  chanceDraws=[];chanceUsedPlayerIds=new Set();chanceActiveCards=[];chanceActiveRoundNo=0;chanceActiveHalfNo=0;
   settingsDirty=false;chanceDirty=false;lastSettingsKey="";lastChanceKey="";chanceDrawRequested=false;
   $("loginPanel").hidden=true;$("gamePanel").hidden=false;$("roomCode").textContent=currentCode;
   await refreshRoom();
@@ -1120,6 +1122,9 @@ async function performRoomRefresh(){
     if(!data?.room)throw new Error("ルームが見つかりません");
     currentRoom=data.room;players=data.players||[];cards=data.cards||[];latestResult=data.latest_result||null;events=data.events||[];
     const roomId=currentRoom.id,halfNo=currentRoom.half_no;
+    chanceActiveCards=[];
+    chanceActiveRoundNo=Number(currentRoom.round_no);
+    chanceActiveHalfNo=Number(halfNo);
     const {data:chanceRows,error:chanceRowsError}=await withConnectionTimeout(client.from("game_events")
       .select("id,player_id,half_no,event_type,payload,created_at")
       .eq("room_id",roomId).eq("half_no",halfNo)
@@ -1127,6 +1132,7 @@ async function performRoomRefresh(){
       .order("created_at",{ascending:true}),8000,"チャンスカード履歴の読み込みがタイムアウトしました");
     if(currentCode!==requestedCode)return;
     if(!chanceRowsError){
+      chanceActiveCards=chanceCardsActiveForRound(chanceRows,halfNo,currentRoom.round_no);
       const fresh=(chanceRows||[]).filter(x=>x.event_type==="chance_card_drawn").map(chanceDrawFromRow);
       const ids=new Set(fresh.map(x=>x.id));
       chanceDraws=[...fresh,...chanceDraws.filter(x=>x.half_no===halfNo&&!ids.has(x.id))];
@@ -1170,6 +1176,14 @@ async function performRoomRefresh(){
     message("通信エラー："+e.message);$("connectionStatus").textContent="再接続中…";
   }
   finally{refreshing=false;}
+}
+function chanceCardsActiveForRound(rows,halfNo,roundNo){
+  return (rows||[])
+    .filter(row=>row?.event_type==="chance_cards_activated"&&
+      Number(row.half_no)===Number(halfNo)&&
+      Number(row.payload?.to_round)===Number(roundNo))
+    .sort((a,b)=>Date.parse(a.created_at||"")-Date.parse(b.created_at||""))
+    .flatMap(row=>Array.isArray(row.payload?.cards)?row.payload.cards:[]);
 }
 function chanceDrawFromRow(row){
   const p=row?.payload||{};
@@ -1576,9 +1590,9 @@ function renderPlayers(){
   $("players").innerHTML=players.map(p=>{
     const own=p.user_id===currentUser.id,dealerSeat=Number(p.seat)===Number(currentRoom.dealer_seat),card=cards.find(c=>c.player_id===p.id);
     const cardText=!isDealt()?"配布待ち":!isRevealed()?(own?"？？？":card?.card_name||"未配布"):card?.card_name||"カード情報なし";
-    const chance=chanceDraws.find(d=>d.player_id===p.id);
-    const chanceStatus=chance?(chanceUsedPlayerIds.has(p.id)?"発動済み":"次局開始時に自動発動"):"";
-    const chanceEffect=chance?`<div class="player-chance-effect"><strong>チャンスカード効果 · ${esc(chanceStatus)}</strong><small>${esc(chance.effect_text||"")}</small></div>`:"";
+    const inTargetHand=Number(chanceActiveRoundNo)===Number(currentRoom.round_no)&&Number(chanceActiveHalfNo)===Number(currentRoom.half_no);
+    const chance=inTargetHand?chanceActiveCards.find(d=>d.player_id===p.id):null;
+    const chanceEffect=chance?`<div class="player-chance-effect"><strong>チャンスカード効果 · この局で発動</strong><small>${esc(chance.effect_text||"")}</small></div>`:"";
     return `<div class="player-card"><div class="player-name">${esc(p.display_name)}</div><div class="player-role">${own?"あなた":""}${dealerSeat?"　親":""}${Number(p.seat)===1?"　ホスト":""}</div><div class="card-value ${own&&!isRevealed()?"hidden-card":""}">${esc(cardText)}</div>${chanceEffect}</div>`;
   }).join("");
 }
@@ -1659,7 +1673,7 @@ async function leaveRoom(){
   }
 }
 function leaveLocal(msg){
-  if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;closeChanceChannel();chanceDraws=[];chanceDrawRequested=false;chanceUsedPlayerIds=new Set();sessionStorage.removeItem("indianMahjongRoom");
+  if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;closeChanceChannel();chanceDraws=[];chanceDrawRequested=false;chanceUsedPlayerIds=new Set();chanceActiveCards=[];chanceActiveRoundNo=0;chanceActiveHalfNo=0;sessionStorage.removeItem("indianMahjongRoom");
   currentCode=null;currentRoom=null;players=[];cards=[];latestResult=null;events=[];
   $("gamePanel").hidden=true;$("loginPanel").hidden=false;$("resumePanel").hidden=true;refreshRuleChoiceFromSaved(true);notify(msg);
 }
