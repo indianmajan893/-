@@ -154,5 +154,5 @@ test("all fourteen original manga chance-card illustrations are used without emo
   }
   assert.match(css, /\.chance-card-option \.chance-card-art\{[^}]*height:112px/s);
   assert.match(html, /style\.css\?v=20261212-mobile-header-row-v1/);
-  assert.match(html, /game\.js\?v=20261213-big-miss-tier-restored-v5/);
+  assert.match(html, /game\.js\?v=20261213-chance-card-next-hand-v1/);
 });
