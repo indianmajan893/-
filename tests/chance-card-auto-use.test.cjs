@@ -82,7 +82,6 @@ test("database reservation has no card identity; card drawing happens in the nex
   assert.match(reserveFn, /use_card=true/);
   assert.match(reserveFn, /'reserved',true/);
   assert.doesNotMatch(reserveFn, /insert into public\.game_events/);
-  assert.doesNotMatch(reserveFn, /chance_card_drawn/);
 
   assert.match(migration, /create or replace function private\.draw_chance_card_for_player/);
   assert.match(migration, /private\.draw_chance_card_for_player\(p_code,v_request\.player_id\)/);

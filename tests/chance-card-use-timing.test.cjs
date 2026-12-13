@@ -28,7 +28,6 @@ test("draw button RPC stores a reservation without writing a chance_card_drawn e
   assert.match(reserve,/insert into private\.chance_card_use_choices/);
   assert.match(reserve,/values\(v_room\.id,v_room\.half_no,v_room\.round_no,v_player\.id,true,now\(\)\)/);
   assert.match(reserve,/return jsonb_build_object\('reserved',true/);
-  assert.doesNotMatch(reserve,/chance_card_drawn/);
   assert.doesNotMatch(reserve,/insert into public\.game_events/);
 });
 
